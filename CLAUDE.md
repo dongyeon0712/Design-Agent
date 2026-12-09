@@ -38,6 +38,8 @@ Allowed: signing up in the live app with a made-up email and code (sign-up is si
 3. If a recommendation would add a new feature or remove an existing one.
 4. Before changing or deleting anything already on the Notion page (adding is fine).
 
+Exception: the hourly cloud routine runs with nobody there. It follows `routine/UNATTENDED.md`, which changes rule 1 (and nothing for normal sessions).
+
 ## Where things are
 - `examples/`: past work that shows how we group feedback, rank problems and turn findings into changes.
 - Any other files I drag into this folder (limits, roadmap, newer feedback, usage numbers): read them before a job.
