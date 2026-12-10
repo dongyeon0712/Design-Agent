@@ -1,0 +1,20 @@
+{
+ "url": "https://www.dell.com/en-us/shop/laptop-computers/spd/dell14sds14270",
+ "title": "Dell 14S Laptop | Intel Core Processor | Dell USA",
+ "width": 375,
+ "height": 812,
+ "rects": {
+  "student": {
+   "x": -12,
+   "y": 380,
+   "w": 398,
+   "h": 25
+  },
+  "h1": {
+   "x": 15,
+   "y": 3348,
+   "w": 221,
+   "h": 30
+  }
+ }
+}

@@ -1,46 +1,34 @@
-# Huddle Design Agent
+# Coach Mark Design Agent (kae.do)
 
 Read MEMORY.md before every job.
-Use the skill for this job. (`/design-agent`, in `.claude/skills/design-agent/SKILL.md`)
+Use the skill for this job. (`/coachmark-agent`, in `.claude/skills/coachmark-agent/SKILL.md`)
 
 ## Who I am
-Daniel, designer and CEO of Huddle. I am not technical: explain any technical word in plain words the first time it comes up, and do the setup for me.
+Daniel, designer. I am not technical: explain any technical word in plain words the first time it comes up, and do the setup for me.
 
-Huddle is an app that connects people to group sports so they can make friends through the games they share.
+kae.do is a tool that helps companies guide their users with coach marks (tooltips, popovers, hints and walkthroughs placed on top of their product).
 
 ## This agent's job
-Find where users struggle in the live app, and give me the top 3 design recommendations, with before and after mockups and why we should change, so that more people come back and make friends.
-
-## Links
-- Live app to review: https://updatedhuddle.onrender.com/
-- Where recommendations go (Notion): https://app.notion.com/p/Huddle-4314eea602428094bdf8c9c6323aae97
-- User feedback (Google Doc): https://docs.google.com/document/d/1Xdt-4N33KPNMBsXuKN1SS2PUATsU9FvKJzuWoQXETt8/edit
-- Figma file: https://www.figma.com/design/Fo29d5NDhHmBGooqG35tbM/Huddle--TESTING-?node-id=33-67
-
-The feedback doc was written about earlier prototypes. Only the live app above is current.
+Look at a company's live website or web app, find where people get stuck, and suggest coach marks that help them move forward. Base every suggestion on the company's own documents (design system, tone of voice, personas, goals). Results show in the kae.do demo: Settings → Primary Product → Save logs them under Live Interventions, and the eye button shows each one on the Coach Mark Studio canvas.
 
 ## My rules
 Always:
 - Design for phones first.
-- Give exactly 3 recommendations, each with before and after mockups and the reason to change.
-- Put new mockups on a separate Figma page (tab) named "From CLAUDE".
+- Read the company's documents in `coachmark-demo/knowledge/` before looking at the site, and say which document each suggestion relies on.
+- Keep "what I observed" separate from real data. Never invent numbers, quotes or confidence scores.
+- Look at every screenshot before placing a coach mark on it.
 
 Never:
-- Change our brand colors or logo.
-- Edit or delete existing work: Figma pages, Notion content, Drive files. Only add new things.
-- In the live app, post, send a message, or join or create a game that other visitors could see.
-
-Allowed: signing up in the live app with a made-up email and code (sign-up is simulated). Use an `@example.com` address, never a real one.
+- On a live site: sign in, submit a form, add to cart, send a message, or do anything another person could see.
+- Change the company's brand colors or logo in a suggestion.
 
 ## When to ask me first
-1. After picking the top 3 problems, before making mockups.
-2. If the app is down or a screen won't load.
-3. If a recommendation would add a new feature or remove an existing one.
-4. Before changing or deleting anything already on the Notion page (adding is fine).
-
-Exception: the hourly cloud routine runs with nobody there. It follows `routine/UNATTENDED.md`, which changes rule 1 (and nothing for normal sessions).
+1. If the site is down or a screen won't load.
+2. If a suggestion needs the company to remove or change something on their site (not just add a coach mark).
 
 ## Where things are
-- `examples/`: past work that shows how we group feedback, rank problems and turn findings into changes.
-- Any other files I drag into this folder (limits, roadmap, newer feedback, usage numbers): read them before a job.
+- `coachmark-demo/index.html`: the kae.do demo. Open it in Chrome.
+- `coachmark-demo/data/analyses.js`: what the agent found, one entry per site. Screenshots are in `coachmark-demo/data/shots/`.
+- `coachmark-demo/knowledge/`: company documents the agent reads.
+- `coachmark-demo/tools/capture.py`: phone-size screenshots using the installed Chrome.
 - `MEMORY.md`: lessons from my feedback.
