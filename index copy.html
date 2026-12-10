@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kae.do — Coachmark Wireframe V3</title>
+<!-- Tailwind (v4 browser build) + Lucide icons, matching the Figma Make source -->
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<script src="https://unpkg.com/lucide@0.511.0/dist/umd/lucide.min.js"></script>
+<style type="text/tailwindcss">
+  @layer base {
+    html { font-size: 16px; }
+    *, ::before, ::after { border-color: #0000001a; }
+    h1 { font-size: 1.5rem; font-weight: 500; line-height: 1.5; }
+    h2 { font-size: 1.25rem; font-weight: 500; line-height: 1.5; }
+    button { font-size: 1rem; font-weight: 500; line-height: 1.5; cursor: pointer; }
+    button:disabled { cursor: default; }
+    label { font-weight: 500; }
+    input, textarea, select { font-weight: 400; }
+  }
+  [data-switch][data-on="true"] .sw-off, [data-switch][data-on="false"] .sw-on { display: none; }
+</style>
+</head>
+<body>
+<div id="root">
+
+<!-- =====================================================================
+     SIGN UP  (#/signup — full screen, outside the app shell)
+====================================================================== -->
+<div id="signup" class="hidden min-h-screen bg-gray-50 flex" style="font-family: system-ui, sans-serif;">
+  <!-- Form column -->
+  <div class="flex-1 flex flex-col bg-white">
+    <div class="h-[72px] flex items-center px-8 gap-3">
+      <div class="w-8 h-8 bg-gray-900 rounded flex items-center justify-center"><span class="text-white text-sm leading-none" style="font-weight: 600;">k</span></div>
+      <span class="text-sm text-gray-900" style="font-weight: 600;">kae.do</span>
+    </div>
+    <div class="flex-1 flex items-center justify-center px-8 py-10">
+      <div class="w-full max-w-[400px]">
+        <h1 class="text-gray-900">Create your account</h1>
+        <p class="text-sm text-gray-400 mt-0.5 mb-6">Start building AI-guided coach marks in minutes. Free for 14 days.</p>
+
+        <div class="grid grid-cols-2 gap-2 mb-5">
+          <button type="button" class="flex items-center justify-center gap-2 border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"><span class="w-4 h-4 rounded-full border border-gray-300 flex items-center justify-center text-gray-600" style="font-size: 10px; font-weight: 700;">G</span>Google</button>
+          <button type="button" class="flex items-center justify-center gap-2 border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"><i data-icon="key-round text-gray-500" s="14"></i>SSO / SAML</button>
+        </div>
+        <div class="flex items-center gap-3 mb-5"><div class="flex-1 h-px bg-gray-200"></div><span class="text-xs text-gray-400">or sign up with email</span><div class="flex-1 h-px bg-gray-200"></div></div>
+
+        <form id="signup-form" novalidate class="space-y-4">
+          <div>
+            <label for="su-name" class="text-xs text-gray-500 block mb-1">Full name</label>
+            <input id="su-name" name="name" autocomplete="name" placeholder="Jane Doe" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300">
+            <p data-err="name" class="hidden text-xs text-red-500 mt-1">Enter your name.</p>
+          </div>
+          <div>
+            <label for="su-email" class="text-xs text-gray-500 block mb-1">Work email</label>
+            <input id="su-email" name="email" type="email" autocomplete="email" placeholder="jane@company.com" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300">
+            <p data-err="email" class="hidden text-xs text-red-500 mt-1">Enter a valid email address.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="su-company" class="text-xs text-gray-500 block mb-1">Company</label>
+              <input id="su-company" name="company" autocomplete="organization" placeholder="Acme Corp" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300">
+              <p data-err="company" class="hidden text-xs text-red-500 mt-1">Enter your company.</p>
+            </div>
+            <div>
+              <label for="su-role" class="text-xs text-gray-500 block mb-1">Role</label>
+              <select id="su-role" name="role" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 bg-white outline-none focus:border-blue-300">
+                <option>Product Manager</option><option>Product Designer</option><option>UX Writer</option><option>Developer</option><option>Growth Manager</option><option>Admin</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="su-password" class="text-xs text-gray-500 block mb-1">Password</label>
+            <div class="relative">
+              <input id="su-password" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" class="w-full border border-gray-200 rounded pl-3 pr-9 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300">
+              <button type="button" id="su-toggle-pw" aria-label="Show password" class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600"><span data-pw="show"><i data-icon="eye" s="14"></i></span><span data-pw="hide" class="hidden"><i data-icon="eye-off" s="14"></i></span></button>
+            </div>
+            <div class="flex gap-1 mt-2" id="su-strength"><div class="h-1 flex-1 rounded bg-gray-100"></div><div class="h-1 flex-1 rounded bg-gray-100"></div><div class="h-1 flex-1 rounded bg-gray-100"></div><div class="h-1 flex-1 rounded bg-gray-100"></div></div>
+            <p id="su-strength-label" class="text-xs text-gray-400 mt-1">Use 8+ characters with a mix of letters, numbers and symbols.</p>
+            <p data-err="password" class="hidden text-xs text-red-500 mt-1">Password must be at least 8 characters.</p>
+          </div>
+          <div>
+            <label class="flex items-start gap-2 text-xs text-gray-500" style="font-weight: 400;"><input id="su-terms" type="checkbox" class="mt-0.5 accent-blue-600"><span>I agree to the <a href="#/signup" class="text-blue-600 hover:underline">Terms of Service</a> and <a href="#/signup" class="text-blue-600 hover:underline">Privacy Policy</a>.</span></label>
+            <p data-err="terms" class="hidden text-xs text-red-500 mt-1">Please accept the terms to continue.</p>
+          </div>
+          <button type="submit" id="su-submit" class="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white text-sm rounded px-4 py-2.5">Create account</button>
+        </form>
+        <p class="text-sm text-gray-500 text-center mt-5">Already have an account? <a href="#/" class="text-blue-600 hover:underline">Sign in</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Preview column -->
+  <div class="hidden lg:flex w-[46%] max-w-[640px] bg-gray-50 border-l border-gray-200 flex-col justify-center px-12 py-10">
+    <div class="bg-white border border-gray-200 rounded p-5 mb-8">
+      <div class="flex items-center gap-2 mb-4"><div class="w-2 h-2 rounded-full bg-gray-200"></div><div class="w-2 h-2 rounded-full bg-gray-200"></div><div class="w-2 h-2 rounded-full bg-gray-200"></div><div class="ml-3 h-4 flex-1 rounded bg-gray-100"></div></div>
+      <div class="grid grid-cols-[90px_1fr] gap-4">
+        <div class="space-y-2"><div class="h-3 rounded bg-gray-100"></div><div class="h-3 rounded bg-gray-100 w-4/5"></div><div class="h-3 rounded bg-gray-100"></div><div class="h-3 rounded bg-gray-100 w-3/5"></div></div>
+        <div class="relative">
+          <div class="h-5 rounded bg-gray-100 w-2/3 mb-3"></div>
+          <div class="grid grid-cols-3 gap-2 mb-3"><div class="h-14 rounded bg-gray-100"></div><div class="h-14 rounded bg-gray-100"></div><div class="h-14 rounded border-2 border-blue-500 bg-blue-50"></div></div>
+          <div class="h-3 rounded bg-gray-100 w-full mb-2"></div><div class="h-3 rounded bg-gray-100 w-5/6"></div>
+          <div class="absolute right-0 top-[92px] w-[200px] bg-white border border-gray-200 rounded shadow-lg p-3">
+            <div class="absolute -top-1.5 right-10 w-3 h-3 bg-white border-l border-t border-gray-200 rotate-45"></div>
+            <p class="text-xs text-gray-900 mb-1" style="font-weight: 600;">Export is here</p>
+            <p class="text-xs text-gray-500 mb-2">Download reports as CSV or PDF in one click.</p>
+            <div class="flex items-center justify-between"><span class="text-xs text-gray-400">Step 1 of 3</span><span class="text-xs bg-blue-600 text-white rounded px-2 py-0.5">Next</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <h2 class="text-gray-900 mb-4">Guidance that knows your product</h2>
+    <div class="space-y-3">
+      <div class="flex items-start gap-3"><div class="w-7 h-7 rounded bg-white border border-gray-200 flex items-center justify-center flex-shrink-0"><i data-icon="brain text-blue-600" s="14"></i></div><div><p class="text-sm text-gray-800" style="font-weight: 500;">AI-generated strategies</p><p class="text-xs text-gray-400">Spot drop-off and get on-brand coach mark variants automatically.</p></div></div>
+      <div class="flex items-start gap-3"><div class="w-7 h-7 rounded bg-white border border-gray-200 flex items-center justify-center flex-shrink-0"><i data-icon="pen-tool text-gray-500" s="14"></i></div><div><p class="text-sm text-gray-800" style="font-weight: 500;">Visual Coach Mark Studio</p><p class="text-xs text-gray-400">Design tooltips, hotspots and walkthroughs without code.</p></div></div>
+      <div class="flex items-start gap-3"><div class="w-7 h-7 rounded bg-white border border-gray-200 flex items-center justify-center flex-shrink-0"><i data-icon="book-open text-gray-500" s="14"></i></div><div><p class="text-sm text-gray-800" style="font-weight: 500;">One Knowledge Base</p><p class="text-xs text-gray-400">Goals, personas, tone and tokens keep every message consistent.</p></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="app" class="flex h-screen bg-gray-50 overflow-hidden" style="font-family: system-ui, sans-serif;">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="w-[260px] flex-shrink-0 bg-white border-r border-gray-200 flex flex-col z-10">
+    <div class="h-[72px] flex items-center px-4 border-b border-gray-200 gap-3">
+      <div class="w-8 h-8 bg-gray-900 rounded flex items-center justify-center flex-shrink-0"><span class="text-white text-sm leading-none" style="font-weight: 600;">k</span></div>
+      <span class="text-sm text-gray-900" style="font-weight: 600;">kae.do</span>
+    </div>
+    <nav class="flex-1 overflow-y-auto py-2 px-2" id="nav">
+      <a data-route="dashboard" href="#/" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="layout-dashboard" s="15"></i><span class="flex-1">Dashboard</span></a>
+      <a data-route="studio" href="#/studio" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="pen-tool" s="15"></i><span class="flex-1">Coach Mark Studio</span></a>
+      <a data-route="knowledge-base" href="#/knowledge-base" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="book-open" s="15"></i><span class="flex-1">Knowledge Base</span></a>
+      <a data-route="settings" href="#/settings" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="settings" s="15"></i><span class="flex-1">Settings</span></a>
+    </nav>
+    <div class="border-t border-gray-200 p-3">
+      <div class="flex items-center gap-2 p-1 hover:bg-gray-50 rounded cursor-pointer">
+        <div data-user-initials class="w-7 h-7 rounded-full bg-gray-200 border border-gray-300 flex items-center justify-center text-xs text-gray-600 flex-shrink-0">JD</div>
+        <div class="flex-1 min-w-0"><p data-user-name class="text-xs text-gray-900 truncate" style="font-weight: 500;">Jane Doe</p><p data-user-role class="text-xs text-gray-400">Product Manager</p></div>
+        <a href="#/signup" title="Sign out" class="p-1 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100"><i data-icon="log-out" s="13"></i></a>
+      </div>
+    </div>
+  </aside>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- ============ HEADER ============ -->
+    <header class="h-[72px] bg-white border-b border-gray-200 flex items-center px-6 gap-4 flex-shrink-0">
+      <div class="flex items-center gap-1 text-sm text-gray-500 flex-1 min-w-0"><span class="hidden sm:inline">kae.do</span><i data-icon="chevron-right hidden sm:inline" s="12"></i><span id="crumb" class="text-gray-900 truncate" style="font-weight: 500;">Dashboard</span></div>
+      <button class="flex items-center gap-2 border border-gray-200 rounded px-3 py-1.5 text-sm text-gray-400 hover:border-gray-300 w-48 flex-shrink-0"><i data-icon="search" s="13"></i><span>Search...</span><span class="ml-auto text-xs border border-gray-100 rounded px-1 bg-gray-50" style="font-size: 10px;">⌘K</span></button>
+      <button class="flex items-center gap-2 border border-gray-200 rounded px-3 py-1.5 text-sm text-gray-500 hover:border-blue-300 hover:text-blue-600 flex-shrink-0"><i data-icon="command" s="13"></i><span>AI</span></button>
+      <button class="p-2 hover:bg-gray-50 rounded flex-shrink-0"><i data-icon="circle-help text-gray-500" s="17"></i></button>
+      <div class="relative flex-shrink-0"><button class="flex items-center gap-2 hover:bg-gray-50 rounded px-2 py-1.5"><div data-user-initials class="w-7 h-7 rounded-full bg-gray-200 border border-gray-300 flex items-center justify-center text-xs text-gray-600">JD</div><i data-icon="chevron-down text-gray-400" s="11"></i></button></div>
+    </header>
+
+    <main class="flex-1 overflow-y-auto">
+
+<!-- =====================================================================
+     DASHBOARD
+====================================================================== -->
+<section data-page="dashboard" class="hidden">
+<div class="p-6 space-y-4">
+  <div class="flex items-center justify-between">
+    <div><h1 class="text-gray-900">Dashboard</h1><p class="text-sm text-gray-400 mt-0.5">Week of Jul 14–20, 2026 · Auto-synced from Amplitude</p></div>
+    <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 text-xs text-gray-500 border border-gray-200 rounded px-3 py-1.5"><i data-icon="brain text-blue-600" s="12"></i>AI Readiness 92%</div>
+      <button class="flex items-center gap-1.5 border border-gray-200 rounded px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-50"><i data-icon="refresh-cw" s="13"></i> Refresh</button>
+    </div>
+  </div>
+
+  <div class="bg-white border border-gray-200 rounded px-4 py-3">
+    <div class="flex items-center gap-2 flex-wrap">
+      <span class="text-xs text-gray-400 flex-shrink-0">Filters:</span>
+      <select class="text-xs border border-gray-200 rounded px-2 py-1.5 text-gray-600 bg-white"><option>All Journeys</option><option>Onboarding</option><option>Authentication</option><option>Feature Discovery</option><option>Checkout</option><option>Payments</option><option>Profile &amp; Account</option><option>Settings</option><option>Collaboration</option><option>Data Export</option><option>Subscription &amp; Billing</option><option>Support &amp; Help</option></select>
+      <select class="text-xs border border-gray-200 rounded px-2 py-1.5 text-gray-600 bg-white"><option>All Personas</option><option>New Users</option><option>Returning Users</option><option>Trial Users</option><option>First-Time Buyers</option><option>Power Users</option><option>Enterprise Admins</option><option>Team Managers</option></select>
+      <select class="text-xs border border-gray-200 rounded px-2 py-1.5 text-gray-600 bg-white"><option>All Status</option><option>Live</option><option>Scheduled</option><option>Paused</option><option>Draft</option><option>Expired</option><option>Killed</option></select>
+      <select class="text-xs border border-gray-200 rounded px-2 py-1.5 text-gray-600 bg-white"><option>All Campaigns</option><option>Q3 Retention Campaign</option><option>Dark Mode Launch</option><option>Onboarding v3</option><option>Feature Discovery</option></select>
+      <select class="text-xs border border-gray-200 rounded px-2 py-1.5 text-gray-600 bg-white"><option>All Environments</option><option>Development</option><option>Staging</option><option>Production</option></select>
+      <button class="flex items-center gap-1 text-xs rounded px-2.5 py-1.5 border transition-colors border-gray-200 text-gray-500 hover:bg-gray-50"><i data-icon="funnel" s="11"></i> Advanced ▼</button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-[1fr_280px] gap-5">
+    <div class="space-y-5">
+      <!-- Weekly AI Opportunity Queue -->
+      <div class="bg-white border border-gray-200 rounded">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-gray-200">
+          <div class="flex items-center gap-2"><i data-icon="brain text-blue-600" s="15"></i><span class="text-sm text-gray-900" style="font-weight: 600;">Weekly AI Opportunity Queue</span><span class="text-xs bg-blue-50 text-blue-600 border border-blue-100 rounded-full px-2">3 new</span><span class="text-xs bg-gray-50 text-gray-400 border border-gray-200 rounded px-2 py-0.5">AI analysis</span></div>
+          <button class="text-xs text-blue-600 hover:underline">View in Insights Hub →</button>
+        </div>
+        <div class="p-4 space-y-3">
+          <div class="border rounded transition-colors border-gray-200 hover:border-gray-300"><div class="flex items-start justify-between gap-3 p-4 cursor-pointer"><div class="flex-1 min-w-0"><div class="flex items-center gap-2 mb-1"><span class="text-xs rounded px-2 py-0.5 flex-shrink-0 bg-gray-800 text-white">Critical</span><span class="text-xs text-gray-500 border border-gray-100 rounded px-1.5">Checkout</span></div><p class="text-sm text-gray-900" style="font-weight: 500;">High drop-off at Step 3</p><div class="flex items-center gap-1.5 mt-1 text-xs text-gray-400"><i data-icon="users" s="11"></i> 6,412 / week</div></div><div class="flex items-stretch border border-gray-200 rounded bg-gray-50 flex-shrink-0 overflow-hidden"><div class="px-3 py-2 text-right"><p class="text-xs text-gray-400 leading-tight">Business Impact</p><p class="text-xs text-gray-700 mt-0.5" style="font-weight: 500;">Free-to-paid conversion</p><p class="text-xs text-blue-600 mt-0.5">Est. +4.1% conversion lift</p></div><div class="w-px bg-gray-200"></div><div class="px-3 py-2 text-center flex flex-col items-center justify-center"><p class="text-xs text-gray-400 leading-tight">Confidence</p><p class="text-sm text-blue-600 mt-0.5" style="font-weight: 700;">84%</p></div></div></div></div>
+          <div class="border rounded transition-colors border-gray-200 hover:border-gray-300"><div class="flex items-start justify-between gap-3 p-4 cursor-pointer"><div class="flex-1 min-w-0"><div class="flex items-center gap-2 mb-1"><span class="text-xs rounded px-2 py-0.5 flex-shrink-0 bg-gray-200 text-gray-700">High</span><span class="text-xs text-gray-500 border border-gray-100 rounded px-1.5">Feature Discovery</span></div><p class="text-sm text-gray-900" style="font-weight: 500;">Dark Mode not adopted after release (5 sessions)</p><div class="flex items-center gap-1.5 mt-1 text-xs text-gray-400"><i data-icon="users" s="11"></i> 3,104 / week</div></div><div class="flex items-stretch border border-gray-200 rounded bg-gray-50 flex-shrink-0 overflow-hidden"><div class="px-3 py-2 text-right"><p class="text-xs text-gray-400 leading-tight">Business Impact</p><p class="text-xs text-gray-700 mt-0.5" style="font-weight: 500;">D30 retention risk</p><p class="text-xs text-blue-600 mt-0.5">Est. +22% feature adoption</p></div><div class="w-px bg-gray-200"></div><div class="px-3 py-2 text-center flex flex-col items-center justify-center"><p class="text-xs text-gray-400 leading-tight">Confidence</p><p class="text-sm text-blue-600 mt-0.5" style="font-weight: 700;">71%</p></div></div></div></div>
+          <div class="border rounded transition-colors border-gray-200 hover:border-gray-300"><div class="flex items-start justify-between gap-3 p-4 cursor-pointer"><div class="flex-1 min-w-0"><div class="flex items-center gap-2 mb-1"><span class="text-xs rounded px-2 py-0.5 flex-shrink-0 bg-gray-200 text-gray-700">High</span><span class="text-xs text-gray-500 border border-gray-100 rounded px-1.5">Data Export</span></div><p class="text-sm text-gray-900" style="font-weight: 500;">Rage clicks on disabled Export button</p><div class="flex items-center gap-1.5 mt-1 text-xs text-gray-400"><i data-icon="users" s="11"></i> 870 / week</div></div><div class="flex items-stretch border border-gray-200 rounded bg-gray-50 flex-shrink-0 overflow-hidden"><div class="px-3 py-2 text-right"><p class="text-xs text-gray-400 leading-tight">Business Impact</p><p class="text-xs text-gray-700 mt-0.5" style="font-weight: 500;">Support escalation reduction</p><p class="text-xs text-blue-600 mt-0.5">Est. −18% support tickets</p></div><div class="w-px bg-gray-200"></div><div class="px-3 py-2 text-center flex flex-col items-center justify-center"><p class="text-xs text-gray-400 leading-tight">Confidence</p><p class="text-sm text-blue-600 mt-0.5" style="font-weight: 700;">91%</p></div></div></div></div>
+        </div>
+      </div>
+
+      <!-- Live Interventions -->
+      <div class="bg-white border border-gray-200 rounded">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-gray-200"><div class="flex items-center gap-2"><i data-icon="activity text-gray-500" s="15"></i><span class="text-sm text-gray-900" style="font-weight: 600;">Live Interventions</span></div><button class="text-xs text-blue-600 hover:underline">Full analytics →</button></div>
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead><tr class="border-b border-gray-100 bg-gray-50"><th class="text-left text-xs text-gray-400 px-4 py-2.5">Name</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Status</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Journey</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Type</th><th class="text-right text-xs text-gray-400 px-3 py-2.5">CTR</th><th class="text-right text-xs text-gray-400 px-3 py-2.5">Conv.</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Env</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Ver.</th><th class="text-right text-xs text-gray-400 px-3 py-2.5 w-40">Actions</th></tr></thead>
+            <tbody id="live-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right rail -->
+    <div class="space-y-4">
+      <div class="bg-white border border-gray-200 rounded">
+        <div class="flex items-center gap-2 px-4 py-3 border-b border-gray-200"><i data-icon="clock text-gray-400" s="14"></i><span class="text-sm text-gray-900" style="font-weight: 600;">Expiring Soon</span></div>
+        <div class="p-3 space-y-2">
+          <div class="flex items-center justify-between p-2 border border-gray-100 rounded hover:bg-gray-50"><div><p class="text-xs text-gray-700 truncate max-w-[140px]">Dark Mode Announcement</p><p class="text-xs text-red-500">3d remaining</p></div><button class="text-xs text-blue-600 hover:underline">Renew</button></div>
+          <div class="flex items-center justify-between p-2 border border-gray-100 rounded hover:bg-gray-50"><div><p class="text-xs text-gray-700 truncate max-w-[140px]">Onboarding Tooltip v2</p><p class="text-xs text-red-500">5d remaining</p></div><button class="text-xs text-blue-600 hover:underline">Renew</button></div>
+          <div class="flex items-center justify-between p-2 border border-gray-100 rounded hover:bg-gray-50"><div><p class="text-xs text-gray-700 truncate max-w-[140px]">Trial Expiry Warning</p><p class="text-xs text-gray-400">8d remaining</p></div><button class="text-xs text-blue-600 hover:underline">Renew</button></div>
+        </div>
+      </div>
+      <div class="bg-white border border-gray-200 rounded">
+        <div class="flex items-center gap-2 px-4 py-3 border-b border-gray-200"><i data-icon="calendar text-gray-400" s="14"></i><span class="text-sm text-gray-900" style="font-weight: 600;">Upcoming Deployments</span></div>
+        <div class="p-3 space-y-2">
+          <div class="flex items-center justify-between p-2 border border-gray-100 rounded"><div><p class="text-xs text-gray-700 truncate max-w-[140px]">Q3 Retention Campaign</p><p class="text-xs text-gray-400">Jul 22 · Production</p></div><button class="text-xs border border-gray-200 rounded px-2 py-0.5 text-gray-500 hover:bg-gray-50">Review</button></div>
+          <div class="flex items-center justify-between p-2 border border-gray-100 rounded"><div><p class="text-xs text-gray-700 truncate max-w-[140px]">Mobile Onboarding v3</p><p class="text-xs text-gray-400">Jul 25 · Staging</p></div><button class="text-xs border border-gray-200 rounded px-2 py-0.5 text-gray-500 hover:bg-gray-50">Review</button></div>
+          <div class="flex items-center justify-between p-2 border border-gray-100 rounded"><div><p class="text-xs text-gray-700 truncate max-w-[140px]">Rage Click Recovery</p><p class="text-xs text-gray-400">Aug 1 · Production</p></div><button class="text-xs border border-gray-200 rounded px-2 py-0.5 text-gray-500 hover:bg-gray-50">Review</button></div>
+        </div>
+      </div>
+      <div class="bg-white border border-gray-200 rounded">
+        <div class="flex items-center gap-2 px-4 py-3 border-b border-gray-200"><i data-icon="thumbs-up text-gray-400" s="14"></i><span class="text-sm text-gray-900" style="font-weight: 600;">Recent Approvals</span></div>
+        <div class="p-3 space-y-2">
+          <div class="p-2 border border-gray-100 rounded"><p class="text-xs text-gray-700 truncate">Onboarding Tooltip v2</p><div class="flex items-center justify-between mt-1"><span class="text-xs text-gray-400">J. Doe · 1h ago</span><span class="text-xs rounded px-1.5 py-0.5 bg-gray-100 text-gray-600">Approved</span></div></div>
+          <div class="p-2 border border-gray-100 rounded"><p class="text-xs text-gray-700 truncate">Trial Expiry Warning</p><div class="flex items-center justify-between mt-1"><span class="text-xs text-gray-400">M. Chen · 3h ago</span><span class="text-xs rounded px-1.5 py-0.5 bg-blue-50 text-blue-600">Pending</span></div></div>
+          <button class="text-xs text-blue-600 hover:underline w-full text-center pt-1">View all →</button>
+        </div>
+      </div>
+      <div class="bg-white border border-gray-200 rounded">
+        <div class="flex items-center gap-2 px-4 py-3 border-b border-gray-200"><i data-icon="activity text-gray-400" s="14"></i><span class="text-sm text-gray-900" style="font-weight: 600;">Activity Timeline</span></div>
+        <div class="p-3 space-y-2">
+          <div class="flex items-start gap-2"><div class="mt-0.5 flex-shrink-0 w-5 h-5 flex items-center justify-center"><i data-icon="chart-no-axes-column text-blue-500" s="12"></i></div><div><p class="text-xs text-gray-600 leading-snug">CM-001 reached 48.2K impressions this week</p><p class="text-xs text-gray-400 mt-0.5">2m ago</p></div></div>
+          <div class="flex items-start gap-2"><div class="mt-0.5 flex-shrink-0 w-5 h-5 flex items-center justify-center"><i data-icon="circle-check-big text-gray-500" s="12"></i></div><div><p class="text-xs text-gray-600 leading-snug">Jane Doe approved "Onboarding Tooltip v2" for production</p><p class="text-xs text-gray-400 mt-0.5">14m ago</p></div></div>
+          <div class="flex items-start gap-2"><div class="mt-0.5 flex-shrink-0 w-5 h-5 flex items-center justify-center"><i data-icon="triangle-alert text-gray-400" s="12"></i></div><div><p class="text-xs text-gray-600 leading-snug">AI detected anomaly: 22% drop-off at Checkout Step 3</p><p class="text-xs text-gray-400 mt-0.5">1h ago</p></div></div>
+          <div class="flex items-start gap-2"><div class="mt-0.5 flex-shrink-0 w-5 h-5 flex items-center justify-center"><i data-icon="message-square text-gray-400" s="12"></i></div><div><p class="text-xs text-gray-600 leading-snug">Mark Chen left a comment on "Dark Mode Announcement"</p><p class="text-xs text-gray-400 mt-0.5">2h ago</p></div></div>
+          <div class="flex items-start gap-2"><div class="mt-0.5 flex-shrink-0 w-5 h-5 flex items-center justify-center"><i data-icon="rocket text-blue-500" s="12"></i></div><div><p class="text-xs text-gray-600 leading-snug">CM-005 "Trial Expiry Warning" deployed to Production</p><p class="text-xs text-gray-400 mt-0.5">3h ago</p></div></div>
+          <button class="text-xs text-blue-600 hover:underline w-full text-center pt-1">View all activity →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- =====================================================================
+     COACH MARK STUDIO
+====================================================================== -->
+<section data-page="studio" class="hidden h-full">
+<div class="flex h-full overflow-hidden">
+  <!-- Intervention types tree -->
+  <div class="w-[210px] flex-shrink-0 bg-white border-r border-gray-200 flex flex-col overflow-y-auto">
+    <div class="px-3 py-3 border-b border-gray-200"><p class="text-xs text-gray-400 uppercase tracking-wide">Intervention Types</p></div>
+    <div class="flex-1 py-1" id="type-tree"></div>
+  </div>
+
+  <!-- Canvas -->
+  <div class="flex-1 flex flex-col min-w-0 bg-gray-50 border-r border-gray-200">
+    <div class="bg-white border-b border-gray-200 px-4 py-2.5 flex items-center gap-3">
+      <div class="flex-1 min-w-0"><div class="flex items-center gap-2 text-xs text-gray-400"><span class="text-gray-700" style="font-weight: 500;">Dark Mode Settings</span><i data-icon="chevron-right" s="11"></i><span>Feature Discovery</span><i data-icon="chevron-right" s="11"></i><span>Power Users</span></div></div>
+      <select id="viewport" class="text-xs border border-gray-200 rounded px-2 py-1.5 text-gray-600 bg-white"><option value="desktop">Desktop (1440)</option><option value="mobile">Mobile (375)</option></select>
+      <button class="flex items-center gap-1.5 text-xs rounded px-2 py-1.5 border transition-colors border-gray-200 text-gray-600 hover:bg-gray-50"><i data-icon="mouse-pointer" s="12"></i> Select Element</button>
+      <button class="flex items-center gap-1.5 text-xs border border-gray-200 rounded px-2 py-1.5 text-gray-600 hover:bg-gray-50"><i data-icon="plus" s="12"></i> Add</button>
+    </div>
+    <div id="anchor-bar" class="bg-white border-b border-gray-100 px-4 py-1.5 flex items-center gap-2"><i data-icon="target text-blue-500" s="11"></i><span class="text-xs text-gray-400">Anchor target:</span><code class="text-xs text-blue-600 bg-blue-50 border border-blue-100 rounded px-1.5 py-0.5">#settings-toggle</code><span class="text-xs text-gray-300">· Confidence: High</span><button class="ml-auto text-xs text-gray-400 hover:text-gray-600" onclick="document.getElementById('anchor-bar').remove()"><i data-icon="x" s="10"></i></button></div>
+    <div class="bg-white border-b border-gray-200 flex items-center gap-1 px-3 py-2 overflow-x-auto" id="steps"></div>
+    <div class="flex-1 overflow-auto p-6 flex items-start justify-center">
+      <div id="canvas" class="relative bg-white border rounded shadow-sm select-none" style="width: 900px; min-height: 560px;">
+        <div class="p-6 pt-8">
+          <div class="h-5 w-44 bg-gray-100 rounded mb-3"></div>
+          <div class="h-3.5 w-60 bg-gray-50 rounded mb-6"></div>
+          <div class="grid grid-cols-3 gap-3 mb-4" id="canvas-grid"><div class="h-20 border rounded border-gray-100 bg-gray-50"></div><div class="h-20 border rounded border-gray-100 bg-gray-50"></div><div class="h-20 border rounded border-gray-100 bg-gray-50"></div></div>
+          <div class="h-3.5 w-full bg-gray-50 rounded mb-2"></div>
+          <div class="h-3.5 w-5/6 bg-gray-50 rounded mb-2"></div>
+          <div class="h-3.5 w-4/6 bg-gray-50 rounded"></div>
+        </div>
+        <div id="coachmark" class="absolute cursor-grab active:cursor-grabbing z-20" style="left: 220px; top: 100px;">
+          <div class="bg-gray-900 text-white text-xs rounded px-3 py-2 shadow relative" style="max-width: 240px;">
+            <div class="flex items-start gap-2 mb-1"><span class="flex-1 leading-snug">Click here to explore the new Dark Mode setting</span><button class="opacity-40 hover:opacity-80 flex-shrink-0"><i data-icon="x" s="10"></i></button></div>
+            <button class="text-xs bg-white text-gray-900 rounded px-2 py-0.5 mt-1">Got it</button>
+            <div class="mt-1.5 text-gray-500 font-mono" style="font-size: 9px;">⚓ #settings-toggle</div>
+            <div class="absolute -bottom-1.5 left-4 w-2 h-2 bg-gray-900 rotate-45"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bg-white border-t border-gray-200 px-4 py-2 flex items-center justify-between">
+      <button id="prev" disabled class="text-xs border border-gray-200 rounded px-3 py-1 text-gray-500 disabled:opacity-30 hover:bg-gray-50">← Prev</button>
+      <span id="step-count" class="text-xs text-gray-400">Step 1 of 4</span>
+      <button id="next" class="text-xs border border-gray-200 rounded px-3 py-1 text-gray-500 disabled:opacity-30 hover:bg-gray-50">Next →</button>
+    </div>
+  </div>
+
+  <!-- Properties panel -->
+  <div class="w-[272px] flex-shrink-0 bg-white border-l border-gray-200 flex flex-col overflow-y-auto">
+    <div class="border-b border-gray-200 p-3 space-y-2">
+      <button class="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-200 text-white text-xs rounded py-2"><i data-icon="zap" s="12"></i>AI Generate</button>
+      <div class="flex gap-2">
+        <button class="flex-1 flex items-center justify-center gap-1.5 border border-gray-200 rounded py-1.5 text-xs text-gray-600 hover:bg-gray-50"><i data-icon="save" s="11"></i> Save to Workspace</button>
+        <button class="flex items-center gap-1 border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-500 hover:bg-gray-50"><i data-icon="figma" s="12"></i> Figma</button>
+      </div>
+    </div>
+    <div class="flex border-b border-gray-200">
+      <button data-tab="studio:config" class="flex-1 text-xs py-2.5 capitalize border-b-2 transition-colors border-blue-600 text-blue-600">Configuration</button>
+      <button data-tab="studio:variants" class="flex-1 text-xs py-2.5 capitalize border-b-2 transition-colors border-transparent text-gray-500 hover:text-gray-700">Variants</button>
+    </div>
+
+    <div data-panel="studio:config" class="flex-1 overflow-y-auto">
+      <div class="border-b border-gray-100">
+        <button data-acc class="w-full flex items-center justify-between px-3 py-2 hover:bg-gray-50"><div class="flex items-center gap-2"><i data-icon="type text-gray-400" s="12"></i><span class="text-xs text-gray-600" style="font-weight: 600;">Content</span></div><i data-icon="chevron-right text-gray-400 transition-transform rotate-90" s="11"></i></button>
+        <div class="px-3 pb-3"><div class="space-y-2">
+          <div><label class="text-xs text-gray-400 mb-1 block">Headline</label><input class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-700 outline-none focus:border-blue-300" value="Unlock more with Pro"></div>
+          <div><label class="text-xs text-gray-400 mb-1 block">Body</label><textarea rows="3" class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-700 resize-none outline-none focus:border-blue-300">Join 12,400 teams. Save progress, share with your team, and access priority support.</textarea></div>
+          <div><label class="text-xs text-gray-400 mb-1 block">CTA</label><input class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-700 outline-none" value="Upgrade to Pro"></div>
+          <div><label class="text-xs text-gray-400 mb-1 block">Secondary CTA</label><input class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-700 outline-none" value="Learn more"></div>
+          <div><p class="text-xs text-gray-400 mb-1.5">AI copy actions</p><div class="flex flex-wrap gap-1"><button class="text-xs border rounded px-2 py-0.5 transition-colors border-gray-200 text-gray-500 hover:bg-gray-50">Improve copy</button><button class="text-xs border rounded px-2 py-0.5 transition-colors border-gray-200 text-gray-500 hover:bg-gray-50">Shorten</button><button class="text-xs border rounded px-2 py-0.5 transition-colors border-gray-200 text-gray-500 hover:bg-gray-50">Make clearer</button><button class="text-xs border rounded px-2 py-0.5 transition-colors border-gray-200 text-gray-500 hover:bg-gray-50">More persuasive</button><button class="text-xs border rounded px-2 py-0.5 transition-colors border-gray-200 text-gray-500 hover:bg-gray-50">Alternative</button></div></div>
+        </div></div>
+      </div>
+      <div class="border-b border-gray-100">
+        <button data-acc class="w-full flex items-center justify-between px-3 py-2 hover:bg-gray-50"><div class="flex items-center gap-2"><i data-icon="sliders-vertical text-gray-400" s="12"></i><span class="text-xs text-gray-600" style="font-weight: 600;">Style</span></div><i data-icon="chevron-right text-gray-400 transition-transform" s="11"></i></button>
+        <div class="px-3 pb-3 hidden"><div class="space-y-2">
+          <div><label class="text-xs text-gray-400 mb-1 block">Theme</label><select class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>Dark</option><option>Light</option><option>Brand</option><option>System</option></select></div>
+          <div><label class="text-xs text-gray-400 mb-1 block">Radius</label><select class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>None</option><option>Small</option><option>Medium</option><option>Large</option><option>Full</option></select></div>
+          <div><label class="text-xs text-gray-400 mb-1 block">Icon</label><select class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>None</option><option>Zap</option><option>Info</option><option>Star</option><option>Check</option><option>Arrow</option></select></div>
+        </div></div>
+      </div>
+      <div class="border-b border-gray-100">
+        <button data-acc class="w-full flex items-center justify-between px-3 py-2 hover:bg-gray-50"><div class="flex items-center gap-2"><i data-icon="target text-gray-400" s="12"></i><span class="text-xs text-gray-600" style="font-weight: 600;">Placement</span></div><i data-icon="chevron-right text-gray-400 transition-transform" s="11"></i></button>
+        <div class="px-3 pb-3 hidden"><div class="space-y-2">
+          <div><label class="text-xs text-gray-400 mb-1 block">Anchor target</label><div class="flex gap-1"><input placeholder="#element-id or .class" class="flex-1 border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-700 outline-none font-mono" value="#settings-toggle"><button class="border border-gray-200 rounded px-2 text-gray-400 hover:bg-gray-50" title="Visual selector"><i data-icon="mouse-pointer" s="11"></i></button></div><p class="text-xs text-gray-300 mt-0.5">CSS selector for smart anchoring</p></div>
+          <div><label class="text-xs text-gray-400 mb-1 block">Position</label><select class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>Auto</option><option>Top</option><option>Bottom</option><option>Left</option><option>Right</option><option>Center</option></select></div>
+          <div><label class="text-xs text-gray-400 mb-1 block">Offset</label><div class="flex gap-1"><input class="flex-1 border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 outline-none" placeholder="X" value="8"><input class="flex-1 border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 outline-none" placeholder="Y" value="8"></div></div>
+        </div></div>
+      </div>
+      <div class="border-b border-gray-100">
+        <button data-acc class="w-full flex items-center justify-between px-3 py-2 hover:bg-gray-50"><div class="flex items-center gap-2"><i data-icon="zap text-gray-400" s="12"></i><span class="text-xs text-gray-600" style="font-weight: 600;">Trigger</span></div><i data-icon="chevron-right text-gray-400 transition-transform" s="11"></i></button>
+        <div class="px-3 pb-3 hidden"><div class="space-y-2">
+          <div><label class="text-xs text-gray-400 mb-1 block">Event</label><select class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>Hover &gt;3s</option><option>Click</option><option>Page Load</option><option>Scroll Depth</option><option>Idle User</option><option>Rage Click</option><option>Custom</option></select></div>
+          <div><label class="text-xs text-gray-400 mb-1 block">Audience</label><select class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>All users</option><option>New users</option><option>Returning users</option><option>Trial users</option><option>Power users</option><option>Enterprise admins</option><option>Custom</option></select></div>
+        </div></div>
+      </div>
+      <div class="border-b border-gray-100">
+        <button data-acc class="w-full flex items-center justify-between px-3 py-2 hover:bg-gray-50"><div class="flex items-center gap-2"><i data-icon="eye text-gray-400" s="12"></i><span class="text-xs text-gray-600" style="font-weight: 600;">Behavior</span></div><i data-icon="chevron-right text-gray-400 transition-transform" s="11"></i></button>
+        <div class="px-3 pb-3 hidden"><div class="space-y-2">
+          <div><label class="text-xs text-gray-400 mb-1 block">Frequency</label><select class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>Once</option><option>Every session</option><option>Every 7 days</option><option>Always</option></select></div>
+          <div><label class="text-xs text-gray-400 mb-1 block">Dismissal</label><select class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>Click X</option><option>Click outside</option><option>Escape key</option><option>Any interaction</option></select></div>
+          <div class="flex items-center justify-between"><span class="text-xs text-gray-600">Progress bar</span><button data-pillswitch="false" class="w-8 h-4 rounded-full relative flex-shrink-0 bg-gray-200"><span class="absolute top-0.5 left-0 w-3 h-3 bg-white rounded-full shadow transition-transform translate-x-0.5"></span></button></div>
+        </div></div>
+      </div>
+      <div class="border-b border-gray-100">
+        <button data-acc class="w-full flex items-center justify-between px-3 py-2 hover:bg-gray-50"><div class="flex items-center gap-2"><i data-icon="square-check-big text-gray-400" s="12"></i><span class="text-xs text-gray-600" style="font-weight: 600;">Accessibility</span></div><i data-icon="chevron-right text-gray-400 transition-transform" s="11"></i></button>
+        <div class="px-3 pb-3 hidden"><div class="space-y-2">
+          <div><label class="text-xs text-gray-400 mb-1 block">Screen-reader label</label><input class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-700 outline-none" value="Product hint dialog"></div>
+          <div><label class="text-xs text-gray-400 mb-1 block">Keyboard behavior</label><select class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>Esc to dismiss</option><option>Tab through CTA</option><option>Focus trap</option><option>None</option></select></div>
+          <div class="flex items-center gap-1.5 border border-gray-100 rounded px-2 py-1.5 bg-gray-50"><span class="text-xs text-gray-500">Contrast ratio</span><span class="ml-auto text-xs text-gray-700" style="font-weight: 500;">4.7:1 · WCAG AA</span><i data-icon="square-check-big text-gray-400" s="11"></i></div>
+        </div></div>
+      </div>
+      <div class="border-b border-gray-100">
+        <button data-acc class="w-full flex items-center justify-between px-3 py-2 hover:bg-gray-50"><div class="flex items-center gap-2"><i data-icon="layers text-gray-400" s="12"></i><span class="text-xs text-gray-600" style="font-weight: 600;">Advanced</span></div><i data-icon="chevron-right text-gray-400 transition-transform" s="11"></i></button>
+        <div class="px-3 pb-3 hidden"><div class="space-y-2">
+          <div><label class="text-xs text-gray-400 mb-1 block">DOM selector</label><input class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs font-mono text-gray-700 outline-none" value="#settings-toggle"></div>
+          <div><label class="text-xs text-gray-400 mb-1 block">Fallback selector</label><input class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs font-mono text-gray-600 outline-none" value=".settings-panel"></div>
+          <div><label class="text-xs text-gray-400 mb-1 block">SDK payload key</label><input class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs font-mono text-gray-600 outline-none" value="cm_dark_mode_v2"></div>
+        </div></div>
+      </div>
+    </div>
+
+    <div data-panel="studio:variants" class="flex-1 overflow-y-auto hidden">
+      <div class="p-3 space-y-2">
+        <div class="flex items-center justify-between mb-2"><p class="text-xs text-gray-400">Strategy Variants</p><span class="text-xs text-gray-300">Iteration 1</span></div>
+        <button data-variant class="w-full text-left p-2.5 rounded border transition-colors border-blue-300 bg-blue-50"><p class="text-xs text-gray-700" style="font-weight: 500;">P0 — Value Proposition</p><div class="flex items-center gap-2 mt-1"><span class="text-xs text-gray-400">Conf: <span class="text-blue-600">84%</span></span><span class="text-xs text-gray-300">Iter #1</span></div></button>
+        <button data-variant class="w-full text-left p-2.5 rounded border transition-colors border-gray-200 hover:border-gray-300"><p class="text-xs text-gray-700" style="font-weight: 400;">P1 — Social Proof</p><div class="flex items-center gap-2 mt-1"><span class="text-xs text-gray-400">Conf: <span class="text-blue-600">71%</span></span><span class="text-xs text-gray-300">Iter #1</span></div></button>
+        <button data-variant class="w-full text-left p-2.5 rounded border transition-colors border-gray-200 hover:border-gray-300"><p class="text-xs text-gray-700" style="font-weight: 400;">P2 — Urgency</p><div class="flex items-center gap-2 mt-1"><span class="text-xs text-gray-400">Conf: <span class="text-blue-600">61%</span></span><span class="text-xs text-gray-300">Iter #1</span></div></button>
+        <button class="w-full flex items-center justify-center gap-1.5 border border-dashed border-gray-200 rounded py-2 text-xs text-gray-400 hover:border-gray-300"><i data-icon="plus" s="11"></i> Save Variant</button>
+        <div class="border-t border-gray-100 pt-3 mt-3">
+          <p class="text-xs text-gray-400 mb-2">Version History</p>
+          <div class="flex items-start gap-2 mb-2"><div class="w-1.5 h-1.5 rounded-full bg-gray-300 mt-1.5 flex-shrink-0"></div><div class="flex-1"><div class="flex items-center gap-1"><span class="text-xs text-gray-700" style="font-weight: 500;">v3 (current)</span><span class="text-xs text-gray-300">· Today 14:22</span></div><p class="text-xs text-gray-400">Refined copy per PM feedback</p><div class="flex gap-2 mt-0.5"><button class="text-xs text-blue-600 hover:underline">View</button><button class="text-xs text-gray-400 hover:text-gray-600">Branch</button></div></div></div>
+          <div class="flex items-start gap-2 mb-2"><div class="w-1.5 h-1.5 rounded-full bg-gray-300 mt-1.5 flex-shrink-0"></div><div class="flex-1"><div class="flex items-center gap-1"><span class="text-xs text-gray-700" style="font-weight: 400;">v2</span><span class="text-xs text-gray-300">· Jul 18</span></div><p class="text-xs text-gray-400">Added mobile placement</p><div class="flex gap-2 mt-0.5"><button class="text-xs text-blue-600 hover:underline">View</button><button class="text-xs text-gray-400 hover:text-gray-600">Branch</button><button class="text-xs text-gray-400 hover:text-gray-600">Restore</button></div></div></div>
+          <div class="flex items-start gap-2 mb-2"><div class="w-1.5 h-1.5 rounded-full bg-gray-300 mt-1.5 flex-shrink-0"></div><div class="flex-1"><div class="flex items-center gap-1"><span class="text-xs text-gray-700" style="font-weight: 400;">v1</span><span class="text-xs text-gray-300">· Jul 17</span></div><p class="text-xs text-gray-400">Initial AI generation</p><div class="flex gap-2 mt-0.5"><button class="text-xs text-blue-600 hover:underline">View</button><button class="text-xs text-gray-400 hover:text-gray-600">Branch</button><button class="text-xs text-gray-400 hover:text-gray-600">Restore</button></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- =====================================================================
+     KNOWLEDGE BASE
+====================================================================== -->
+<section data-page="knowledge-base" class="hidden h-full">
+<div class="flex h-full overflow-hidden">
+  <div class="w-[200px] flex-shrink-0 bg-white border-r border-gray-200 p-3">
+    <p class="text-xs text-gray-400 uppercase tracking-wide px-2 mb-2">Knowledge Base</p>
+    <button data-tab="kb:business" class="w-full flex items-center gap-2.5 px-3 py-2 rounded text-sm mb-0.5 text-left transition-colors bg-blue-50 text-blue-600"><i data-icon="briefcase" s="14"></i>Business</button>
+    <button data-tab="kb:product" class="w-full flex items-center gap-2.5 px-3 py-2 rounded text-sm mb-0.5 text-left transition-colors text-gray-600 hover:bg-gray-50 hover:text-gray-900"><i data-icon="target" s="14"></i>Product</button>
+    <button data-tab="kb:design" class="w-full flex items-center gap-2.5 px-3 py-2 rounded text-sm mb-0.5 text-left transition-colors text-gray-600 hover:bg-gray-50 hover:text-gray-900"><i data-icon="pen-tool" s="14"></i>Design</button>
+    <button data-tab="kb:engineering" class="w-full flex items-center gap-2.5 px-3 py-2 rounded text-sm mb-0.5 text-left transition-colors text-gray-600 hover:bg-gray-50 hover:text-gray-900"><i data-icon="code-xml" s="14"></i>Engineering</button>
+    <button data-tab="kb:governance" class="w-full flex items-center gap-2.5 px-3 py-2 rounded text-sm mb-0.5 text-left transition-colors text-gray-600 hover:bg-gray-50 hover:text-gray-900"><i data-icon="shield" s="14"></i>Governance</button>
+  </div>
+  <div class="flex-1 overflow-y-auto">
+    <div class="sticky top-0 bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between z-10">
+      <h1 id="kb-title" class="text-gray-900" style="font-size: 18px;">Business</h1>
+      <div class="flex items-center gap-1.5 border border-gray-200 rounded px-2.5 py-1.5"><i data-icon="search text-gray-400" s="12"></i><input placeholder="Global search across Knowledge Base..." class="text-xs outline-none text-gray-700 w-56 placeholder-gray-300" value=""></div>
+    </div>
+
+    <!-- KB: Business -->
+    <div data-panel="kb:business" class="p-6"><div class="space-y-5">
+      <div class="bg-white border border-gray-200 rounded p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2"><i data-icon="target text-gray-500" s="16"></i><h2 class="text-gray-800" style="font-weight: 600; font-size: 15px;">Business Goals</h2></div>
+          <div class="flex items-center gap-2"><div class="flex items-center gap-1.5 border border-gray-200 rounded px-2 py-1"><i data-icon="search text-gray-400" s="11"></i><input placeholder="Search goals..." class="text-xs outline-none text-gray-600 w-28" value=""></div><button class="flex items-center gap-1 text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700"><i data-icon="plus" s="11"></i> Add Goal</button></div>
+        </div>
+        <table class="w-full">
+          <thead><tr class="border-b border-gray-100 bg-gray-50"><th class="text-left text-xs text-gray-400 px-3 py-2.5">Goal Name</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Priority</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Owner</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Success Metric</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Target Value</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Date Range</th><th class="text-left text-xs text-gray-400 px-3 py-2.5"></th></tr></thead>
+          <tbody id="goal-rows"></tbody>
+        </table>
+      </div>
+      <div class="bg-white border border-gray-200 rounded p-5">
+        <div class="flex items-center justify-between mb-4"><div class="flex items-center gap-2"><i data-icon="sliders-vertical text-gray-500" s="16"></i><h2 class="text-gray-800" style="font-weight: 600; font-size: 15px;">KPI Hierarchy</h2></div></div>
+        <div class="flex gap-1 mb-4 border-b border-gray-100 pb-3">
+          <button data-pill="kpi" class="text-xs rounded px-3 py-1.5 capitalize border bg-blue-50 border-blue-200 text-blue-600">primary</button>
+          <button data-pill="kpi" class="text-xs rounded px-3 py-1.5 capitalize border border-gray-200 text-gray-500 hover:bg-gray-50">secondary</button>
+          <button data-pill="kpi" class="text-xs rounded px-3 py-1.5 capitalize border border-gray-200 text-gray-500 hover:bg-gray-50">guardrail</button>
+        </div>
+        <div class="space-y-2">
+          <div class="flex items-center justify-between border border-gray-200 rounded px-3 py-2"><span class="text-sm text-gray-700">Monthly Transacting Users (MTU)</span><div class="flex items-center gap-1"><button class="p-1 hover:bg-gray-100 rounded text-gray-400"><i data-icon="pen" s="11"></i></button><button class="p-1 hover:bg-red-50 rounded text-gray-300"><i data-icon="trash-2" s="11"></i></button></div></div>
+          <div class="flex items-center justify-between border border-gray-200 rounded px-3 py-2"><span class="text-sm text-gray-700">D30 Retention Rate</span><div class="flex items-center gap-1"><button class="p-1 hover:bg-gray-100 rounded text-gray-400"><i data-icon="pen" s="11"></i></button><button class="p-1 hover:bg-red-50 rounded text-gray-300"><i data-icon="trash-2" s="11"></i></button></div></div>
+          <div class="flex items-center justify-between border border-gray-200 rounded px-3 py-2"><span class="text-sm text-gray-700">Free-to-Paid Conversion Rate</span><div class="flex items-center gap-1"><button class="p-1 hover:bg-gray-100 rounded text-gray-400"><i data-icon="pen" s="11"></i></button><button class="p-1 hover:bg-red-50 rounded text-gray-300"><i data-icon="trash-2" s="11"></i></button></div></div>
+        </div>
+        <button class="mt-3 flex items-center gap-1.5 text-xs border border-dashed border-gray-200 rounded px-3 py-1.5 text-gray-400 hover:border-gray-300"><i data-icon="plus" s="11"></i> Add KPI</button>
+      </div>
+      <div class="bg-white border border-gray-200 rounded p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2"><i data-icon="book-open text-gray-500" s="16"></i><h2 class="text-gray-800" style="font-weight: 600; font-size: 15px;">Business Glossary</h2></div>
+          <div class="flex items-center gap-2"><div class="flex items-center gap-1.5 border border-gray-200 rounded px-2 py-1"><i data-icon="search text-gray-400" s="11"></i><input placeholder="Search terms..." class="text-xs outline-none text-gray-600 w-28" value=""></div><button class="text-xs border border-gray-200 rounded px-2 py-1.5 text-gray-500 hover:bg-gray-50 flex items-center gap-1"><i data-icon="upload" s="11"></i> Import CSV</button><button class="text-xs border border-gray-200 rounded px-2 py-1.5 text-gray-500 hover:bg-gray-50">Export</button><button class="text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700 flex items-center gap-1"><i data-icon="plus" s="11"></i> Add Term</button></div>
+        </div>
+        <div class="space-y-2" id="glossary"></div>
+      </div>
+    </div></div>
+
+    <!-- KB: Product -->
+    <div data-panel="kb:product" class="p-6 hidden"><div class="space-y-5">
+      <div class="bg-white border border-gray-200 rounded p-5">
+        <div class="flex items-center justify-between mb-4"><div class="flex items-center gap-2"><i data-icon="shield text-gray-500" s="16"></i><h2 class="text-gray-800" style="font-weight: 600; font-size: 15px;">Persona Library</h2></div><button class="text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700 flex items-center gap-1"><i data-icon="plus" s="11"></i> New Persona</button></div>
+        <div class="grid grid-cols-2 gap-3" id="personas"></div>
+      </div>
+      <div class="bg-white border border-gray-200 rounded p-5">
+        <div class="flex items-center justify-between mb-4"><div class="flex items-center gap-2"><i data-icon="git-branch text-gray-500" s="16"></i><h2 class="text-gray-800" style="font-weight: 600; font-size: 15px;">Customer Journeys</h2></div><div class="flex gap-2"><button class="text-xs border border-gray-200 rounded px-3 py-1.5 text-gray-500 hover:bg-gray-50 flex items-center gap-1"><i data-icon="upload" s="11"></i> Import from GA</button><button class="text-xs border border-gray-200 rounded px-3 py-1.5 text-gray-500 hover:bg-gray-50 flex items-center gap-1"><i data-icon="upload" s="11"></i> Import from Mixpanel</button><button class="text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700 flex items-center gap-1"><i data-icon="plus" s="11"></i> New Journey</button></div></div>
+        <div class="space-y-2" id="journeys"></div>
+      </div>
+      <div class="bg-white border border-gray-200 rounded p-5">
+        <div class="flex items-center justify-between mb-4"><div class="flex items-center gap-2"><i data-icon="zap text-gray-500" s="16"></i><h2 class="text-gray-800" style="font-weight: 600; font-size: 15px;">Trigger Templates</h2></div><button class="text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700 flex items-center gap-1"><i data-icon="plus" s="11"></i> New Trigger</button></div>
+        <div class="flex gap-2 mb-4">
+          <button data-pill="trig" class="text-xs rounded px-3 py-1.5 border bg-blue-50 border-blue-200 text-blue-600">Library</button>
+          <button data-pill="trig" class="text-xs rounded px-3 py-1.5 border border-gray-200 text-gray-500 hover:bg-gray-50">Condition Builder</button>
+          <button data-pill="trig" class="text-xs rounded px-3 py-1.5 border border-gray-200 text-gray-500 hover:bg-gray-50">Simulation</button>
+        </div>
+        <div class="space-y-2" id="triggers"></div>
+      </div>
+    </div></div>
+
+    <!-- KB: Design -->
+    <div data-panel="kb:design" class="p-6 hidden"><div class="space-y-5">
+      <div class="bg-white border border-gray-200 rounded p-5">
+        <div class="flex items-center justify-between mb-4"><div class="flex items-center gap-2"><i data-icon="pen-tool text-gray-500" s="16"></i><h2 class="text-gray-800" style="font-weight: 600; font-size: 15px;">Design System Manager</h2></div><div class="flex items-center gap-2"><div class="text-xs text-gray-400 border border-gray-200 rounded px-3 py-1.5 flex items-center gap-1.5"><i data-icon="circle-check-big text-gray-400" s="11"></i>Figma — Synced Jul 18</div><button class="flex items-center gap-1.5 text-xs border border-gray-200 rounded px-3 py-1.5 text-gray-600 hover:bg-gray-50"><i data-icon="figma" s="12"></i> Import from Figma</button><button class="text-xs border border-gray-200 rounded px-3 py-1.5 text-gray-500 hover:bg-gray-50 flex items-center gap-1"><i data-icon="refresh-cw" s="11"></i> Sync with Figma</button></div></div>
+        <div class="flex gap-1 flex-wrap mb-4" id="token-tabs"></div>
+        <div class="grid grid-cols-3 gap-3" id="tokens"></div>
+      </div>
+      <div class="bg-white border border-gray-200 rounded p-5">
+        <div class="flex items-center justify-between mb-4"><div class="flex items-center gap-2"><i data-icon="message-square text-gray-500" s="16"></i><h2 class="text-gray-800" style="font-weight: 600; font-size: 15px;">Tone of Voice</h2></div><button class="text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700 flex items-center gap-1"><i data-icon="plus" s="11"></i> Add Tone</button></div>
+        <div class="grid grid-cols-2 gap-3" id="tones"></div>
+      </div>
+    </div></div>
+
+    <!-- KB: Engineering -->
+    <div data-panel="kb:engineering" class="p-6 hidden"><div class="space-y-5">
+      <div class="bg-white border border-gray-200 rounded p-5">
+        <div class="flex items-center justify-between mb-4"><div class="flex items-center gap-2"><i data-icon="eye text-gray-500" s="16"></i><h2 class="text-gray-800" style="font-weight: 600; font-size: 15px;">Accessibility Configuration</h2></div></div>
+        <div class="flex gap-3 mb-4">
+          <button data-pill="wcag" class="border rounded p-4 flex-1 text-left transition-colors border-blue-300 bg-blue-50"><p class="text-sm text-gray-800" style="font-weight: 600;">WCAG AA</p><p class="text-xs text-gray-500 mt-1">Minimum compliance · 4.5:1 contrast · Focus visible · Alt text required</p><span class="text-xs text-blue-600 mt-2 block" data-active-label>Active policy</span></button>
+          <button data-pill="wcag" class="border rounded p-4 flex-1 text-left transition-colors border-gray-200 hover:border-gray-300"><p class="text-sm text-gray-800" style="font-weight: 600;">WCAG AAA</p><p class="text-xs text-gray-500 mt-1">Enhanced compliance · 7:1 contrast · No time limits · Full keyboard navigation</p><span class="text-xs text-blue-600 mt-2 block hidden" data-active-label>Active policy</span></button>
+        </div>
+        <div class="space-y-2" id="a11y"></div>
+      </div>
+      <div class="bg-white border border-gray-200 rounded p-5">
+        <div class="flex items-center justify-between mb-4"><div class="flex items-center gap-2"><i data-icon="code-xml text-gray-500" s="16"></i><h2 class="text-gray-800" style="font-weight: 600; font-size: 15px;">SDK &amp; Integrations</h2></div></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="border border-gray-200 rounded p-3 flex items-center justify-between"><div><p class="text-sm text-gray-700">JavaScript SDK</p><p class="text-xs text-gray-400">v2.4.1</p></div><span class="text-xs rounded px-2 py-0.5 bg-gray-100 text-gray-600">Installed</span></div>
+          <div class="border border-gray-200 rounded p-3 flex items-center justify-between"><div><p class="text-sm text-gray-700">React SDK</p><p class="text-xs text-gray-400">v1.8.0</p></div><span class="text-xs rounded px-2 py-0.5 bg-gray-100 text-gray-600">Installed</span></div>
+          <div class="border border-gray-200 rounded p-3 flex items-center justify-between"><div><p class="text-sm text-gray-700">iOS SDK</p><p class="text-xs text-gray-400">v—</p></div><span class="text-xs rounded px-2 py-0.5 bg-gray-50 text-gray-400 border border-gray-200">Not installed</span></div>
+          <div class="border border-gray-200 rounded p-3 flex items-center justify-between"><div><p class="text-sm text-gray-700">Android SDK</p><p class="text-xs text-gray-400">v—</p></div><span class="text-xs rounded px-2 py-0.5 bg-gray-50 text-gray-400 border border-gray-200">Not installed</span></div>
+        </div>
+      </div>
+      <div class="bg-white border border-gray-200 rounded p-5">
+        <div class="flex items-center justify-between mb-4"><div class="flex items-center gap-2"><i data-icon="sliders-vertical text-gray-500" s="16"></i><h2 class="text-gray-800" style="font-weight: 600; font-size: 15px;">Experiment Defaults</h2></div></div>
+        <div class="grid grid-cols-2 gap-4">
+          <div><p class="text-xs text-gray-400 mb-1.5">Default holdout %</p><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-300" value="20"></div>
+          <div><p class="text-xs text-gray-400 mb-1.5">Minimum sample size</p><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-300" value="1,000"></div>
+          <div><p class="text-xs text-gray-400 mb-1.5">Confidence threshold</p><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-300" value="95%"></div>
+          <div><p class="text-xs text-gray-400 mb-1.5">Test duration (days)</p><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-300" value="14"></div>
+        </div>
+      </div>
+    </div></div>
+
+    <!-- KB: Governance -->
+    <div data-panel="kb:governance" class="p-6 hidden"><div class="space-y-5">
+      <div class="bg-white border border-gray-200 rounded p-5">
+        <div class="flex items-center justify-between mb-4"><div class="flex items-center gap-2"><i data-icon="shield text-gray-500" s="16"></i><h2 class="text-gray-800" style="font-weight: 600; font-size: 15px;">Compliance &amp; Certifications</h2></div></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="border rounded p-4 border-gray-200"><div class="flex items-center gap-2 mb-1"><i data-icon="circle-check-big text-gray-400" s="14"></i><span class="text-sm text-gray-800" style="font-weight: 500;">GDPR</span></div><p class="text-xs text-gray-500">Compliant</p><p class="text-xs text-gray-300 mt-0.5">Verified Jul 2026</p></div>
+          <div class="border rounded p-4 border-gray-200"><div class="flex items-center gap-2 mb-1"><i data-icon="circle-check-big text-gray-400" s="14"></i><span class="text-sm text-gray-800" style="font-weight: 500;">SOC 2 Type II</span></div><p class="text-xs text-gray-500">Compliant</p><p class="text-xs text-gray-300 mt-0.5">Audited Jun 2026</p></div>
+          <div class="border rounded p-4 border-orange-200 bg-orange-50/30"><div class="flex items-center gap-2 mb-1"><i data-icon="triangle-alert text-orange-400" s="14"></i><span class="text-sm text-gray-800" style="font-weight: 500;">ISO 27001</span></div><p class="text-xs text-orange-500">In Progress</p><p class="text-xs text-gray-300 mt-0.5">Audit scheduled Q4 2026</p></div>
+          <div class="border rounded p-4 border-gray-100 bg-gray-50"><div class="flex items-center gap-2 mb-1"><i data-icon="lock text-gray-300" s="14"></i><span class="text-sm text-gray-800" style="font-weight: 500;">HIPAA</span></div><p class="text-xs text-gray-400">Not Applicable</p><p class="text-xs text-gray-300 mt-0.5">—</p></div>
+        </div>
+      </div>
+      <div class="bg-white border border-gray-200 rounded p-5">
+        <div class="flex items-center justify-between mb-4"><div class="flex items-center gap-2"><i data-icon="triangle-alert text-gray-500" s="16"></i><h2 class="text-gray-800" style="font-weight: 600; font-size: 15px;">Notification Rules</h2></div><button class="text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700 flex items-center gap-1"><i data-icon="plus" s="11"></i> Add Rule</button></div>
+        <div class="space-y-2">
+          <div class="border border-gray-100 rounded px-3 py-2.5 hover:bg-gray-50"><div class="flex items-center justify-between mb-1"><span class="text-sm text-gray-700">Coach mark kill switch activated</span><span class="text-xs rounded px-2 py-0.5 bg-gray-800 text-white">Critical</span></div><p class="text-xs text-gray-400">Slack, Email → All team members</p></div>
+          <div class="border border-gray-100 rounded px-3 py-2.5 hover:bg-gray-50"><div class="flex items-center justify-between mb-1"><span class="text-sm text-gray-700">Dismiss rate &gt; 35% on any active coach mark</span><span class="text-xs rounded px-2 py-0.5 bg-gray-200 text-gray-700">High</span></div><p class="text-xs text-gray-400">Email → Coach mark owner</p></div>
+          <div class="border border-gray-100 rounded px-3 py-2.5 hover:bg-gray-50"><div class="flex items-center justify-between mb-1"><span class="text-sm text-gray-700">New AI opportunity generated</span><span class="text-xs rounded px-2 py-0.5 bg-gray-100 text-gray-500">Medium</span></div><p class="text-xs text-gray-400">Slack → Product Manager</p></div>
+          <div class="border border-gray-100 rounded px-3 py-2.5 hover:bg-gray-50"><div class="flex items-center justify-between mb-1"><span class="text-sm text-gray-700">Weekly AI analysis complete</span><span class="text-xs rounded px-2 py-0.5 bg-gray-50 text-gray-400">Info</span></div><p class="text-xs text-gray-400">Email → All admins</p></div>
+        </div>
+      </div>
+      <div class="bg-white border border-gray-200 rounded p-5">
+        <div class="flex items-center justify-between mb-4"><div class="flex items-center gap-2"><i data-icon="zap text-gray-500" s="16"></i><h2 class="text-gray-800" style="font-weight: 600; font-size: 15px;">AI Configuration</h2></div></div>
+        <div class="grid grid-cols-2 gap-5 mb-4">
+          <div><p class="text-xs text-gray-400 mb-2">Temperature <span id="temp-val" class="text-blue-600 ml-1">0.7</span></p><input type="range" min="0" max="1" step="0.05" class="w-full accent-blue-600" value="0.7" oninput="document.getElementById('temp-val').textContent=this.value"><div class="flex justify-between text-xs text-gray-300 mt-0.5"><span>Precise</span><span>Creative</span></div></div>
+          <div><p class="text-xs text-gray-400 mb-2">Creativity Level</p><select class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>Conservative</option><option>Balanced</option><option>Exploratory</option></select></div>
+          <div><p class="text-xs text-gray-400 mb-2">Reasoning Depth</p><select class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>Fast</option><option>Standard</option><option>Deep</option></select></div>
+          <div><p class="text-xs text-gray-400 mb-2">Response Format</p><select class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>Structured</option><option>Freeform</option><option>Bullet Points</option></select></div>
+        </div>
+        <div><p class="text-xs text-gray-400 mb-2">Prompt Version History</p>
+          <div class="space-y-1">
+            <div class="flex items-center justify-between border border-gray-100 rounded px-3 py-2"><div><span class="text-xs text-gray-700" style="font-weight: 500;">v4 (current)</span><span class="text-xs text-gray-400 ml-2">Refined tone constraints + new glossary terms</span></div><span class="text-xs text-gray-300">Today 14:22</span></div>
+            <div class="flex items-center justify-between border border-gray-100 rounded px-3 py-2"><div><span class="text-xs text-gray-700">v3</span><span class="text-xs text-gray-400 ml-2">Added business baseline context</span></div><span class="text-xs text-gray-300">Jul 18</span></div>
+            <div class="flex items-center justify-between border border-gray-100 rounded px-3 py-2"><div><span class="text-xs text-gray-700">v2</span><span class="text-xs text-gray-400 ml-2">Persona-aware prompt structure</span></div><span class="text-xs text-gray-300">Jul 12</span></div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+</div>
+</section>
+
+<!-- =====================================================================
+     SETTINGS
+====================================================================== -->
+<section data-page="settings" class="hidden">
+<div class="p-6 space-y-5">
+  <div><h1 class="text-gray-900">Settings</h1><p class="text-sm text-gray-400 mt-0.5">Configure your account, AI preferences, and notifications</p></div>
+  <div class="bg-white border border-gray-200 rounded">
+    <div class="flex border-b border-gray-200">
+      <button data-tab="set:profile" class="px-4 py-3 text-sm border-b-2 transition-colors border-blue-600 text-blue-600">Profile</button>
+      <button data-tab="set:org" class="px-4 py-3 text-sm border-b-2 transition-colors border-transparent text-gray-500 hover:text-gray-700">Organization</button>
+      <button data-tab="set:ai" class="px-4 py-3 text-sm border-b-2 transition-colors border-transparent text-gray-500 hover:text-gray-700">AI Behaviors</button>
+      <button data-tab="set:notif" class="px-4 py-3 text-sm border-b-2 transition-colors border-transparent text-gray-500 hover:text-gray-700">Notifications</button>
+      <button data-tab="set:appearance" class="px-4 py-3 text-sm border-b-2 transition-colors border-transparent text-gray-500 hover:text-gray-700">Appearance</button>
+    </div>
+
+    <!-- Profile -->
+    <div data-panel="set:profile" class="p-6 max-w-[480px]">
+      <div class="flex items-center gap-4 mb-6 pb-6 border-b border-gray-100">
+        <div class="w-16 h-16 rounded-full bg-gray-200 border-2 border-gray-300 flex items-center justify-center text-xl text-gray-600">JD</div>
+        <div><p class="text-sm text-gray-700" style="font-weight: 500;">Jane Doe</p><p class="text-xs text-gray-400">Product Manager · jane@acme.com</p><button class="text-xs text-blue-600 hover:underline mt-1">Change avatar</button></div>
+      </div>
+      <div class="space-y-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div><label class="text-xs text-gray-400 block mb-1">First Name</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-300" value="Jane"></div>
+          <div><label class="text-xs text-gray-400 block mb-1">Last Name</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-300" value="Doe"></div>
+        </div>
+        <div><label class="text-xs text-gray-400 block mb-1">Email Address</label><input type="email" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-300" value="jane@acme.com"></div>
+        <div><label class="text-xs text-gray-400 block mb-1">Role</label><select class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-600 bg-white"><option selected>Product Manager</option><option>Product Designer</option><option>UX Writer</option><option>Developer</option><option>Growth Manager</option><option>Admin</option></select></div>
+        <div><label class="text-xs text-gray-400 block mb-1">Timezone</label><select class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-600 bg-white"><option>UTC-5 (Eastern)</option><option>UTC-8 (Pacific)</option><option>UTC+0 (GMT)</option><option>UTC+1 (CET)</option></select></div>
+        <div class="pt-2"><button class="flex items-center gap-1.5 text-sm bg-gray-900 text-white rounded px-4 py-2 hover:bg-gray-800">Save Changes</button></div>
+      </div>
+    </div>
+
+    <!-- Organization -->
+    <div data-panel="set:org" class="p-6 max-w-[480px] hidden"><div class="space-y-4">
+      <div><label class="text-xs text-gray-400 block mb-1">Organization Name</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-300" value="Acme Corporation"></div>
+      <div><label class="text-xs text-gray-400 block mb-1">Industry</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-300" value="SaaS / Technology"></div>
+      <div><label class="text-xs text-gray-400 block mb-1">Team Size</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-300" value="50–200 employees"></div>
+      <div><label class="text-xs text-gray-400 block mb-1">Primary Product</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-300" value="acme.com web app"></div>
+      <div><label class="text-xs text-gray-400 block mb-1">Data Processing Region</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-300" value="US-East"></div>
+      <div class="pt-2 flex items-center gap-3"><button class="text-sm bg-gray-900 text-white rounded px-4 py-2 hover:bg-gray-800">Save</button><button class="text-sm border border-red-200 text-red-500 rounded px-4 py-2 hover:bg-red-50">Delete Organization</button></div>
+    </div></div>
+
+    <!-- AI Behaviors -->
+    <div data-panel="set:ai" class="p-6 hidden">
+      <div class="flex items-center gap-2 mb-5"><i data-icon="brain text-blue-600" s="16"></i><div><p class="text-sm text-gray-700" style="font-weight: 600;">AI Behaviors</p><p class="text-xs text-gray-400">Control how AI appears and acts across the platform</p></div></div>
+      <div class="max-w-[560px] space-y-1" id="ai-behaviors"></div>
+    </div>
+
+    <!-- Notifications -->
+    <div data-panel="set:notif" class="p-6 hidden"><div class="max-w-[560px]">
+      <div class="mb-5">
+        <p class="text-sm text-gray-700 mb-1" style="font-weight: 600;">Notification Channels</p>
+        <div class="grid grid-cols-3 gap-3">
+          <div data-channel="true" class="border rounded p-3 cursor-pointer border-blue-200 bg-blue-50"><div class="flex justify-between mb-1"><p class="text-sm text-gray-700" style="font-weight: 500;">Email</p><span class="ch-on"><i data-icon="circle-check-big text-blue-600" s="14"></i></span><div class="ch-off hidden w-3.5 h-3.5 border border-gray-200 rounded-full"></div></div><p class="text-xs text-gray-400">jane@acme.com</p></div>
+          <div data-channel="false" class="border rounded p-3 cursor-pointer border-gray-200"><div class="flex justify-between mb-1"><p class="text-sm text-gray-700" style="font-weight: 500;">Slack</p><span class="ch-on hidden"><i data-icon="circle-check-big text-blue-600" s="14"></i></span><div class="ch-off w-3.5 h-3.5 border border-gray-200 rounded-full"></div></div><p class="text-xs text-gray-400">#product-team</p></div>
+          <div data-channel="true" class="border rounded p-3 cursor-pointer border-blue-200 bg-blue-50"><div class="flex justify-between mb-1"><p class="text-sm text-gray-700" style="font-weight: 500;">In-App</p><span class="ch-on"><i data-icon="circle-check-big text-blue-600" s="14"></i></span><div class="ch-off hidden w-3.5 h-3.5 border border-gray-200 rounded-full"></div></div><p class="text-xs text-gray-400">Bell icon</p></div>
+        </div>
+      </div>
+      <p class="text-sm text-gray-700 mb-3" style="font-weight: 600;">Notification Preferences</p>
+      <div class="space-y-1" id="notif-prefs"></div>
+    </div></div>
+
+    <!-- Appearance -->
+    <div data-panel="set:appearance" class="p-6 max-w-[480px] hidden"><div class="space-y-5">
+      <div><p class="text-sm text-gray-700 mb-3" style="font-weight: 500;">Theme</p>
+        <div class="grid grid-cols-3 gap-3">
+          <div data-pill="theme" class="border-2 rounded p-3 cursor-pointer border-blue-300"><div class="h-12 rounded mb-2 bg-white border border-gray-100"></div><p class="text-xs text-gray-600 text-center">Light</p></div>
+          <div data-pill="theme" class="border-2 rounded p-3 cursor-pointer border-gray-200"><div class="h-12 rounded mb-2 bg-gray-900"></div><p class="text-xs text-gray-600 text-center">Dark</p></div>
+          <div data-pill="theme" class="border-2 rounded p-3 cursor-pointer border-gray-200"><div class="h-12 rounded mb-2 bg-gradient-to-r from-white to-gray-900"></div><p class="text-xs text-gray-600 text-center">System</p></div>
+        </div>
+      </div>
+      <div><p class="text-sm text-gray-700 mb-2" style="font-weight: 500;">Density</p>
+        <div class="flex items-center gap-2">
+          <button data-pill="density" class="flex-1 text-xs border rounded py-2 border-gray-200 text-gray-500">Compact</button>
+          <button data-pill="density" class="flex-1 text-xs border rounded py-2 border-blue-300 bg-blue-50 text-blue-600">Default</button>
+          <button data-pill="density" class="flex-1 text-xs border rounded py-2 border-gray-200 text-gray-500">Spacious</button>
+        </div>
+      </div>
+      <div><p class="text-sm text-gray-700 mb-2" style="font-weight: 500;">Sidebar Width</p>
+        <div class="flex items-center gap-3"><span class="text-xs text-gray-400">200px</span><input type="range" min="200" max="320" class="flex-1 accent-gray-900" value="260"><span class="text-xs text-gray-400">320px</span></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+</section>
+
+    </main>
+  </div>
+</div>
+</div>
+
+<script>
+/* ---------------- Repeated rows (data) ---------------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+// Dashboard — Live Interventions
+const live = [
+  ['CM-001','Onboarding Tooltip v2','Live','Onboarding','Tooltip','12.4%','7.1%','Production','v3'],
+  ['CM-002','Checkout Recovery Banner','Live','Checkout','Banner','9.8%','4.3%','Production','v1'],
+  ['CM-003','Dark Mode Announcement','Paused','Feature Discovery','Feature Announcement','—','—','Staging','v2'],
+  ['CM-004','Export Permission Guide','Draft','Data Export','Hotspot','—','—','—','v1'],
+  ['CM-005','Trial Expiry Warning','Live','Subscription','Modal','31.2%','18.7%','Production','v2'],
+];
+const statusCls = { Live: 'bg-gray-100 text-gray-700', Paused: 'bg-gray-50 text-gray-500', Draft: 'bg-gray-50 text-gray-400' };
+$('#live-rows').innerHTML = live.map(([id,name,st,j,t,ctr,conv,env,ver]) => `
+  <tr class="border-b border-gray-50 hover:bg-gray-50">
+    <td class="px-4 py-2.5"><div class="text-xs text-gray-400">${id}</div><div class="text-sm text-gray-800 max-w-[140px] truncate">${name}</div></td>
+    <td class="px-3 py-2.5"><span class="text-xs rounded-full px-2 py-0.5 ${statusCls[st]} border border-gray-200">${st}</span></td>
+    <td class="px-3 py-2.5 text-xs text-gray-600">${j}</td>
+    <td class="px-3 py-2.5 text-xs text-gray-500">${t}</td>
+    <td class="px-3 py-2.5 text-xs text-gray-700 text-right" style="font-weight: 500;">${ctr}</td>
+    <td class="px-3 py-2.5 text-xs text-gray-700 text-right">${conv}</td>
+    <td class="px-3 py-2.5 text-xs text-gray-500">${env}</td>
+    <td class="px-3 py-2.5 text-xs text-gray-400">${ver}</td>
+    <td class="px-3 py-2.5"><div class="flex items-center justify-end gap-1 flex-wrap">
+      <button class="p-1 hover:bg-gray-100 rounded text-gray-400" title="View"><i data-icon="eye" s="13"></i></button>
+      <button class="p-1 hover:bg-gray-100 rounded text-gray-400" title="Pause"><i data-icon="pause" s="13"></i></button>
+      <button class="p-1 hover:bg-red-50 rounded text-gray-300 hover:text-red-400" title="Kill Switch"><i data-icon="power" s="13"></i></button>
+    </div></td>
+  </tr>`).join('');
+
+// Studio — intervention type tree
+const tree = [
+  ['Contextual Hints', true, ['Inline Hint','Tooltip','Popover','Floating Card','Callout','Coach Bubble']],
+  ['Notifications', false, []],
+  ['Embedded Education', false, []],
+  ['Interactive Guidance', true, ['Spotlight Overlay','Guided Task→','Interactive Demo→','Walkthrough→','Branching Walkthrough→']],
+  ['Behavioral Interventions', true, ['Exit Intent','Scroll Trigger','Idle Reminder','Rage Click Intervention','Error Recovery','Feature Rediscovery']],
+  ['Promotional', false, []],
+  ['AI-Native', true, ['AI Recommendation Card','Variant Comparison','Confidence Indicator','Business Justification','Evidence Panel']],
+];
+$('#type-tree').innerHTML = tree.map(([g, open, items]) => `
+  <div data-group>
+    <button data-group-toggle class="w-full flex items-center gap-1.5 px-3 py-2 text-left hover:bg-gray-50"><i data-icon="chevron-right text-gray-400 transition-transform ${open ? 'rotate-90' : ''}" s="11"></i><span class="text-xs text-gray-600" style="font-weight: 600;">${g}</span></button>
+    <div class="${open ? '' : 'hidden'}">${items.map(it => {
+      const multi = it.endsWith('→'); const label = it.replace('→','');
+      const active = label === 'Walkthrough';
+      return `<button data-type class="w-full flex items-center gap-2 px-5 py-1.5 text-left text-xs transition-colors ${active ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'}"><span class="w-1 h-1 rounded-full border border-current flex-shrink-0"></span>${label}${multi ? '<span class="ml-auto text-gray-300 text-xs">→</span>' : ''}</button>`;
+    }).join('')}</div>
+  </div>`).join('');
+
+// Studio — steps
+const steps = ['Dashboard — Feature entry','Feature page — First use','Settings — Configure','Confirmation — Success'];
+$('#steps').innerHTML = steps.map((s, i) => `
+  <button data-step="${i}" class="flex items-center gap-1.5 text-xs rounded px-3 py-1.5 flex-shrink-0 transition-colors border"><span class="w-4 h-4 rounded-full border border-current flex items-center justify-center" style="font-size: 9px;">${i + 1}</span><span class="max-w-[120px] truncate">${s}</span></button>`).join('') + `
+  <button class="flex items-center gap-1 text-xs border border-dashed border-gray-200 rounded px-2 py-1.5 text-gray-400 hover:border-gray-300 flex-shrink-0"><i data-icon="plus" s="11"></i> Add Step</button>
+  <button class="flex items-center gap-1 text-xs text-gray-400 border border-gray-200 rounded px-2 py-1.5 ml-1 flex-shrink-0 hover:bg-gray-50"><i data-icon="git-branch" s="11"></i> Branch</button>`;
+
+// KB — Business goals
+const goals = [
+  ['Grow Pro Subscriptions','P0','Growth Team','MTU','+15%','FY26 Q1–Q4'],
+  ['Improve D30 Retention','P0','Product','D30 Retention','&gt;80%','FY26 Q1–Q2'],
+  ['Reduce Checkout Drop-off','P1','UX Team','Conversion Rate','+4.2%','FY26 Q1'],
+  ['Improve Feature Adoption (Dark Mode)','P1','PM — Jane Doe','Feature Adoption Rate','+22%','FY26 Q2'],
+  ['Reduce Support Escalations','P2','Support Ops','Support Tickets','-18%','FY26 Q3'],
+];
+const prioCls = { P0: 'bg-gray-800 text-white', P1: 'bg-gray-100 text-gray-700', P2: 'bg-gray-50 text-gray-500' };
+$('#goal-rows').innerHTML = goals.map(([n,p,o,m,t,d]) => `
+  <tr class="border-b border-gray-50 hover:bg-gray-50">
+    <td class="px-3 py-2.5 text-sm text-gray-800">${n}</td>
+    <td class="px-3 py-2.5"><span class="text-xs rounded px-2 py-0.5 ${prioCls[p]}">${p}</span></td>
+    <td class="px-3 py-2.5 text-xs text-gray-600">${o}</td>
+    <td class="px-3 py-2.5 text-xs text-gray-600">${m}</td>
+    <td class="px-3 py-2.5 text-xs text-blue-600" style="font-weight: 500;">${t}</td>
+    <td class="px-3 py-2.5 text-xs text-gray-400">${d}</td>
+    <td class="px-3 py-2.5"><div class="flex items-center gap-1"><button class="p-1 hover:bg-gray-100 rounded text-gray-400"><i data-icon="pen" s="12"></i></button><button class="p-1 hover:bg-red-50 rounded text-gray-300 hover:text-red-400"><i data-icon="trash-2" s="12"></i></button></div></td>
+  </tr>`).join('');
+
+// KB — Glossary
+const glossary = [
+  ['Monthly Active Users (MAU)','Unique users with ≥1 session in a calendar month',true],
+  ['Monthly Transacting Users (MTU)','Users who completed ≥1 purchase in a calendar month',true],
+  ['Power Users','Users with ≥8 sessions/week and &gt;60% feature engagement rate',true],
+  ['D30 Retention','Percentage of users active 30 days post-acquisition',false],
+  ['Free-to-Paid Conversion Rate','Trial users who upgraded to paid plan within 14 days',true],
+];
+$('#glossary').innerHTML = glossary.map(([t,d,ac]) => `
+  <div class="border border-gray-200 rounded p-3"><div class="flex items-start justify-between"><div class="flex-1">
+    <div class="flex items-center gap-2 mb-0.5"><span class="text-sm text-gray-800" style="font-weight: 500;">${t}</span>${ac ? '<span class="text-xs bg-blue-50 border border-blue-100 text-blue-500 rounded px-1.5">Autocomplete ON</span>' : ''}</div>
+    <p class="text-xs text-gray-500">${d}</p></div>
+    <div class="flex items-center gap-1 ml-2"><button class="p-1 hover:bg-gray-100 rounded text-gray-400"><i data-icon="pen" s="11"></i></button><button class="p-1 hover:bg-gray-100 rounded text-gray-400 border border-gray-100"><i data-icon="zap" s="11"></i></button></div>
+  </div></div>`).join('');
+
+// KB — Personas
+const personas = [
+  ['Power Users','14.3K users','≥8 sessions/wk · &gt;60% feature engagement','Web'],
+  ['First-Time Buyers','8.7K users','First purchase within 7 days of sign-up','Web + Mobile'],
+  ['Trial Users','22.1K users','Active free trial, not yet upgraded','All'],
+  ['Enterprise Admins','1.2K users','Plan: Enterprise · Role: Admin','Web'],
+];
+$('#personas').innerHTML = personas.map(([n,c,d,p]) => `
+  <div class="border border-gray-200 rounded p-4 hover:border-gray-300">
+    <div class="flex items-center justify-between mb-2"><span class="text-sm text-gray-800" style="font-weight: 500;">${n}</span><span class="text-xs bg-gray-100 text-gray-500 rounded px-2 py-0.5">${c}</span></div>
+    <p class="text-xs text-gray-500 mb-2">${d}</p>
+    <div class="flex items-center justify-between text-xs text-gray-400"><span>Platform: ${p}</span><div class="flex gap-1"><button class="text-xs text-blue-600 hover:underline">Edit</button><span>·</span><button class="text-xs text-gray-400 hover:text-gray-600">Duplicate</button></div></div>
+  </div>`).join('');
+
+// KB — Journeys
+const journeys = [['Onboarding',4],['Checkout Flow',5],['Feature Discovery',6],['Subscription &amp; Billing',7],['Data Export',8]];
+$('#journeys').innerHTML = journeys.map(([n,s],i) => `
+  <div class="flex items-center justify-between border border-gray-100 rounded px-3 py-2 hover:bg-gray-50">
+    <div class="flex items-center gap-3"><div class="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center text-xs text-gray-500">${i + 1}</div><span class="text-sm text-gray-700">${n}</span><span class="text-xs text-gray-400">${s} steps</span></div>
+    <div class="flex items-center gap-2"><span class="text-xs bg-gray-100 text-gray-500 rounded px-2">GA</span><button class="text-xs text-blue-600 hover:underline">Edit</button></div>
+  </div>`).join('');
+
+// KB — Trigger templates
+const triggers = ['Rage Click Recovery','Long Hover (&gt;3s)','First Session','Trial Expiry in ≤3 days','Checkout Abandonment','Feature Not Used (5 sessions)'];
+$('#triggers').innerHTML = triggers.map(t => `
+  <div class="flex items-center justify-between border border-gray-100 rounded px-3 py-2">
+    <div class="flex items-center gap-2"><i data-icon="zap text-gray-400" s="12"></i><span class="text-sm text-gray-700">${t}</span></div>
+    <div class="flex items-center gap-2"><button class="text-xs border border-gray-200 rounded px-2 py-0.5 text-gray-500 hover:bg-gray-50">Preview</button><button class="text-xs border border-gray-200 rounded px-2 py-0.5 text-gray-500 hover:bg-gray-50">Duplicate</button></div>
+  </div>`).join('');
+
+// KB — Design tokens
+$('#token-tabs').innerHTML = ['Colors','Typography','Spacing','Radius','Elevation','Motion','Icons','Components','Variables'].map((t,i) =>
+  `<button data-pill="tokens" class="text-xs rounded px-2.5 py-1 border ${i === 0 ? 'bg-blue-50 border-blue-200 text-blue-600' : 'border-gray-200 text-gray-500 hover:bg-gray-50'}">${t}</button>`).join('');
+const tokens = [
+  ['primary','#2563EB','Primary action'],['surface','#FFFFFF','Card background'],['border','#E5E7EB','Default border'],
+  ['text-primary','#111827','Headings &amp; labels'],['text-secondary','#6B7280','Supporting copy'],['accent-blue','#EFF6FF','Highlight fill'],
+];
+$('#tokens').innerHTML = tokens.map(([n,h,d]) => `
+  <div class="border border-gray-200 rounded p-3 flex items-center gap-3"><div class="w-8 h-8 rounded border border-gray-200 flex-shrink-0" style="background-color: ${h};"></div>
+  <div><p class="text-xs text-gray-700 font-mono">${n}</p><p class="text-xs text-gray-400">${h}</p><p class="text-xs text-gray-300">${d}</p></div></div>`).join('') +
+  `<button class="border border-dashed border-gray-200 rounded p-3 flex items-center justify-center gap-1.5 text-xs text-gray-400 hover:border-gray-300 hover:text-gray-600"><i data-icon="plus" s="11"></i> Add Token</button>`;
+
+// KB — Tone of voice
+const tones = [['Clear','Plain language, no jargon',1],['Helpful','Guiding, not directive',1],['Concise','Under 15 words per prompt',1],['Friendly','Approachable but professional',1],['Formal','Reserved for Enterprise users',0],['Urgent','Only for critical CTAs',0]];
+$('#tones').innerHTML = tones.map(([n,d,a]) => `
+  <div class="border rounded p-3 ${a ? 'border-gray-200' : 'border-gray-100 opacity-60'}">
+    <div class="flex items-center justify-between mb-1"><span class="text-sm text-gray-700" style="font-weight: 500;">${n}</span><div class="flex items-center gap-1"><span class="text-xs rounded px-2 py-0.5 ${a ? 'bg-gray-100 text-gray-600' : 'bg-gray-50 text-gray-400'}">${a ? 'Active' : 'Inactive'}</span><button class="p-1 hover:bg-gray-100 rounded text-gray-400"><i data-icon="pen" s="11"></i></button></div></div>
+    <p class="text-xs text-gray-400">${d}</p>
+  </div>`).join('');
+
+// KB — Accessibility toggles
+const a11y = [['Alt text enforcement','Reject coach marks without alt text on images',1],['Focus management','Auto-manage keyboard focus on coach mark appear/dismiss',1],['Reduced motion','Respect prefers-reduced-motion OS setting',1],['High contrast mode','Auto-apply high contrast tokens for system theme',0]];
+const pillSwitch = on => `<button data-pillswitch="${!!on}" class="w-8 h-4 rounded-full relative flex-shrink-0 ${on ? 'bg-blue-600' : 'bg-gray-200'}"><span class="absolute top-0.5 left-0 w-3 h-3 bg-white rounded-full shadow transition-transform ${on ? 'translate-x-4' : 'translate-x-0.5'}"></span></button>`;
+$('#a11y').innerHTML = a11y.map(([t,d,on]) => `
+  <div class="flex items-center justify-between border border-gray-100 rounded px-3 py-2.5"><div><p class="text-sm text-gray-700">${t}</p><p class="text-xs text-gray-400">${d}</p></div>${pillSwitch(on)}</div>`).join('');
+
+// Settings — AI behaviours & notification prefs (icon toggles)
+const iconSwitch = (on, size) => `<button data-switch data-on="${!!on}" class="flex-shrink-0 ${on ? 'text-blue-600' : 'text-gray-300'}"><span class="sw-on"><i data-icon="toggle-right" s="${size}"></i></span><span class="sw-off"><i data-icon="toggle-left" s="${size}"></i></span></button>`;
+const aiRows = [
+  ['Weekly AI Opportunity Suggestions','Surface 3–5 AI-detected friction points on the Dashboard every Monday',1],
+  ['Automated Strategy Generation','Allow AI to autonomously generate strategy variants from analytics data',1],
+  ['Show Confidence Scores','Display AI confidence % on all strategy and recommendation outputs',1],
+  ['Business Justification Required','Force AI to include business rationale with every coach mark suggestion',1],
+  ['Semantic Vocabulary Autocomplete','Show business term suggestions as you type in prompts and editors',1],
+  ['Trigger Recommendations','AI recommends trigger templates based on selected journey and persona',1],
+  ['Brand Rule Validation','Validate every generated coach mark against design tokens and tone guidelines',1],
+  ['Anomaly Detection Alerts','Alert when AI detects significant drop-off or engagement anomalies',1],
+  ['Auto Kill Switch on Error Spike','Automatically remove coach mark if error rate spikes &gt; 1% above baseline',1],
+  ['Cross-Device Memory','Suppress duplicate coach marks when user seen on another device (requires CDP)',0],
+];
+$('#ai-behaviors').innerHTML = aiRows.map(([t,d,on]) => `
+  <div class="flex items-center justify-between py-3 border-b border-gray-50"><div class="flex-1 pr-8"><p class="text-sm text-gray-700">${t}</p><p class="text-xs text-gray-400 mt-0.5">${d}</p></div>${iconSwitch(on, 24)}</div>`).join('');
+const notifRows = [
+  ['Approval requests','When someone requests your approval',1],['Deployment success','When a coach mark goes live',1],
+  ['Deployment failures','When a deployment fails or errors',1],['Kill switch triggered','When auto or manual kill switch fires',1],
+  ['Expiry alerts','7 days and 3 days before coach mark expires',1],['AI anomaly alerts','When AI detects significant drop-offs or issues',1],
+  ['Developer reminder','Escalation reminders for pending dev implementation',0],
+];
+$('#notif-prefs').innerHTML = notifRows.map(([t,d,on]) => `
+  <div class="flex items-center justify-between py-2.5 border-b border-gray-50"><div><p class="text-sm text-gray-700">${t}</p><p class="text-xs text-gray-400">${d}</p></div><div class="flex items-center gap-2"><span data-switch-label class="text-xs text-gray-400">${on ? 'On' : 'Off'}</span>${iconSwitch(on, 22)}</div></div>`).join('');
+
+/* ---------------- Icons: <i data-icon="name extra-classes" s="size"> → Lucide ---------------- */
+$$('i[data-icon]').forEach(el => {
+  const t = el.dataset.icon.trim().split(/\s+/);
+  const name = t.shift();
+  el.setAttribute('data-lucide', name);
+  const s = el.getAttribute('s') || 16;
+  el.setAttribute('width', s); el.setAttribute('height', s);
+  if (t.length) el.setAttribute('class', t.join(' '));
+  el.removeAttribute('data-icon'); el.removeAttribute('s');
+});
+lucide.createIcons();
+
+/* ---------------- Interactions ---------------- */
+const swap = (el, on, onCls, offCls) => {
+  el.classList.remove(...(on ? offCls : onCls).split(' '));
+  el.classList.add(...(on ? onCls : offCls).split(' '));
+};
+
+// Page routing
+const titles = { dashboard: 'Dashboard', studio: 'Coach Mark Studio', 'knowledge-base': 'Knowledge Base', settings: 'Settings' };
+function route() {
+  const key = (location.hash.replace(/^#\/?/, '') || 'dashboard');
+  const onSignup = key === 'signup';
+  $('#signup').classList.toggle('hidden', !onSignup);
+  $('#app').classList.toggle('hidden', onSignup);
+  document.title = onSignup ? 'Sign up — kae.do' : 'kae.do — Coachmark Wireframe V3';
+  if (onSignup) { window.scrollTo(0, 0); return; }
+  const page = titles[key] ? key : 'dashboard';
+  $$('section[data-page]').forEach(s => s.classList.toggle('hidden', s.dataset.page !== page));
+  $$('#nav a[data-route]').forEach(a => swap(a, a.dataset.route === page, 'bg-blue-50 text-blue-600', 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'));
+  $('#crumb').textContent = titles[page];
+  $('main').scrollTop = 0;
+}
+window.addEventListener('hashchange', route);
+route();
+
+// Tabs with panels (data-tab="group:key" ↔ data-panel="group:key")
+const tabStyles = {
+  set:    ['border-blue-600 text-blue-600', 'border-transparent text-gray-500 hover:text-gray-700'],
+  studio: ['border-blue-600 text-blue-600', 'border-transparent text-gray-500 hover:text-gray-700'],
+  kb:     ['bg-blue-50 text-blue-600', 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'],
+};
+$$('[data-tab]').forEach(btn => btn.addEventListener('click', () => {
+  const [group] = btn.dataset.tab.split(':');
+  $$(`[data-tab^="${group}:"]`).forEach(b => swap(b, b === btn, ...tabStyles[group]));
+  $$(`[data-panel^="${group}:"]`).forEach(p => p.classList.toggle('hidden', p.dataset.panel !== btn.dataset.tab));
+  if (group === 'kb') { $('#kb-title').textContent = btn.textContent.trim(); const sc = btn.closest('.flex')?.querySelector('.overflow-y-auto'); if (sc) sc.scrollTop = 0; }
+}));
+
+// Single-select pills
+const pillStyles = {
+  kpi:     ['bg-blue-50 border-blue-200 text-blue-600', 'border-gray-200 text-gray-500 hover:bg-gray-50'],
+  trig:    ['bg-blue-50 border-blue-200 text-blue-600', 'border-gray-200 text-gray-500 hover:bg-gray-50'],
+  tokens:  ['bg-blue-50 border-blue-200 text-blue-600', 'border-gray-200 text-gray-500 hover:bg-gray-50'],
+  wcag:    ['border-blue-300 bg-blue-50', 'border-gray-200 hover:border-gray-300'],
+  theme:   ['border-blue-300', 'border-gray-200'],
+  density: ['border-blue-300 bg-blue-50 text-blue-600', 'border-gray-200 text-gray-500'],
+};
+$$('[data-pill]').forEach(el => el.addEventListener('click', () => {
+  const g = el.dataset.pill;
+  $$(`[data-pill="${g}"]`).forEach(o => {
+    swap(o, o === el, ...pillStyles[g]);
+    const lbl = o.querySelector('[data-active-label]'); if (lbl) lbl.classList.toggle('hidden', o !== el);
+  });
+}));
+
+// Sign up: validation, password strength, then into the app as the new user
+const suForm = $('#signup-form');
+const suField = id => $('#su-' + id);
+const showErr = (key, on) => {
+  $(`[data-err="${key}"]`).classList.toggle('hidden', !on);
+  const input = suField(key);
+  if (input && input.type !== 'checkbox') swap(input, on, 'border-red-300', 'border-gray-200');
+};
+const suChecks = {
+  name: () => suField('name').value.trim().length > 0,
+  email: () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(suField('email').value.trim()),
+  company: () => suField('company').value.trim().length > 0,
+  password: () => suField('password').value.length >= 8,
+  terms: () => suField('terms').checked,
+};
+Object.keys(suChecks).forEach(k => {
+  const input = suField(k);
+  input.addEventListener(input.type === 'checkbox' ? 'change' : 'input', () => {
+    if (!$(`[data-err="${k}"]`).classList.contains('hidden')) showErr(k, !suChecks[k]());
+  });
+});
+$('#su-toggle-pw').addEventListener('click', () => {
+  const pw = suField('password'), show = pw.type === 'password';
+  pw.type = show ? 'text' : 'password';
+  $('[data-pw="show"]').classList.toggle('hidden', show);
+  $('[data-pw="hide"]').classList.toggle('hidden', !show);
+  $('#su-toggle-pw').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+});
+suField('password').addEventListener('input', () => {
+  const v = suField('password').value;
+  const score = !v ? 0 : [v.length >= 8, /[a-z]/.test(v) && /[A-Z]/.test(v), /\d/.test(v), /[^A-Za-z0-9]/.test(v)].filter(Boolean).length || 1;
+  const colors = ['bg-gray-100', 'bg-red-400', 'bg-yellow-400', 'bg-blue-400', 'bg-blue-600'];
+  $$('#su-strength > div').forEach((bar, i) => { bar.className = 'h-1 flex-1 rounded ' + (i < score ? colors[score] : 'bg-gray-100'); });
+  $('#su-strength-label').textContent = !v ? 'Use 8+ characters with a mix of letters, numbers and symbols.' : ['', 'Weak password', 'Fair password', 'Good password', 'Strong password'][score];
+});
+suForm.addEventListener('submit', e => {
+  e.preventDefault();
+  let firstBad = null;
+  Object.keys(suChecks).forEach(k => { const ok = suChecks[k](); showErr(k, !ok); if (!ok && !firstBad) firstBad = suField(k); });
+  if (firstBad) { firstBad.focus(); return; }
+  const btn = $('#su-submit');
+  btn.disabled = true; btn.textContent = 'Creating account…';
+  setTimeout(() => {
+    const name = suField('name').value.trim();
+    const initials = name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+    $$('[data-user-name]').forEach(e => e.textContent = name);
+    $$('[data-user-role]').forEach(e => e.textContent = suField('role').value);
+    $$('[data-user-initials]').forEach(e => e.textContent = initials);
+    suForm.reset(); suField('password').dispatchEvent(new Event('input'));
+    btn.disabled = false; btn.textContent = 'Create account';
+    location.hash = '#/';
+  }, 700);
+});
+
+// Toggle switches (icon style)
+$$('[data-switch]').forEach(b => b.addEventListener('click', () => {
+  const on = b.dataset.on !== 'true';
+  b.dataset.on = on;
+  swap(b, on, 'text-blue-600', 'text-gray-300');
+  const lbl = b.parentElement.querySelector('[data-switch-label]'); if (lbl) lbl.textContent = on ? 'On' : 'Off';
+}));
+// Toggle switches (pill style)
+$$('[data-pillswitch]').forEach(b => b.addEventListener('click', () => {
+  const on = b.dataset.pillswitch !== 'true';
+  b.dataset.pillswitch = on;
+  swap(b, on, 'bg-blue-600', 'bg-gray-200');
+  swap(b.firstElementChild, on, 'translate-x-4', 'translate-x-0.5');
+}));
+// Notification channel cards
+$$('[data-channel]').forEach(c => c.addEventListener('click', () => {
+  const on = c.dataset.channel !== 'true';
+  c.dataset.channel = on;
+  swap(c, on, 'border-blue-200 bg-blue-50', 'border-gray-200');
+  c.querySelector('.ch-on').classList.toggle('hidden', !on);
+  c.querySelector('.ch-off').classList.toggle('hidden', on);
+}));
+
+// Studio: accordion sections
+$$('[data-acc]').forEach(b => b.addEventListener('click', () => {
+  const body = b.nextElementSibling;
+  const open = body.classList.toggle('hidden') === false;
+  b.querySelector('svg:last-child').classList.toggle('rotate-90', open);
+}));
+// Studio: type tree groups + selection
+$$('[data-group-toggle]').forEach(b => b.addEventListener('click', () => {
+  const list = b.nextElementSibling;
+  const open = list.classList.toggle('hidden') === false;
+  b.querySelector('svg').classList.toggle('rotate-90', open);
+}));
+$$('[data-type]').forEach(b => b.addEventListener('click', () => {
+  $$('[data-type]').forEach(o => swap(o, o === b, 'bg-blue-50 text-blue-600', 'text-gray-600 hover:bg-gray-50'));
+}));
+// Studio: variants
+$$('[data-variant]').forEach(b => b.addEventListener('click', () => {
+  $$('[data-variant]').forEach(o => {
+    swap(o, o === b, 'border-blue-300 bg-blue-50', 'border-gray-200 hover:border-gray-300');
+    o.querySelector('p').style.fontWeight = o === b ? 500 : 400;
+  });
+}));
+// Studio: steps + prev/next
+let step = 0;
+function setStep(i) {
+  step = Math.max(0, Math.min(steps.length - 1, i));
+  $$('[data-step]').forEach(b => swap(b, +b.dataset.step === step, 'bg-blue-50 border-blue-200 text-blue-600', 'border-gray-200 text-gray-500 hover:bg-gray-50'));
+  $('#step-count').textContent = `Step ${step + 1} of ${steps.length}`;
+  $('#prev').disabled = step === 0;
+  $('#next').disabled = step === steps.length - 1;
+  // nudge the coach mark around the mock page so each step reads differently
+  const pos = [[220, 100], [480, 150], [80, 250], [340, 320]][step];
+  Object.assign($('#coachmark').style, { left: pos[0] + 'px', top: pos[1] + 'px' });
+}
+$$('[data-step]').forEach(b => b.addEventListener('click', () => setStep(+b.dataset.step)));
+$('#prev').addEventListener('click', () => setStep(step - 1));
+$('#next').addEventListener('click', () => setStep(step + 1));
+setStep(0);
+// Studio: viewport switch
+$('#viewport').addEventListener('change', e => {
+  const mobile = e.target.value === 'mobile';
+  $('#canvas').style.width = mobile ? '375px' : '900px';
+  $('#canvas-grid').className = `grid ${mobile ? 'grid-cols-1' : 'grid-cols-3'} gap-3 mb-4`;
+  if (mobile) Object.assign($('#coachmark').style, { left: '40px', top: '100px' }); else setStep(step);
+});
+// Studio: drag the coach mark
+(() => {
+  const cm = $('#coachmark'); let sx, sy, ox, oy, drag = false;
+  cm.addEventListener('mousedown', e => { if (e.target.closest('button')) return; drag = true; sx = e.clientX; sy = e.clientY; ox = cm.offsetLeft; oy = cm.offsetTop; e.preventDefault(); });
+  window.addEventListener('mousemove', e => { if (!drag) return; cm.style.left = ox + e.clientX - sx + 'px'; cm.style.top = oy + e.clientY - sy + 'px'; });
+  window.addEventListener('mouseup', () => drag = false);
+})();
+</script>
+</body>
+</html>
