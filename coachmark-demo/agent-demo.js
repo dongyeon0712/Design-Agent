@@ -24,6 +24,72 @@
     return m ? m[0].replace(/^www\./, '') : '';
   };
   const analysisFor = d => DATA[d] || DATA[d.split('.').slice(-2).join('.')] || null;
+
+  /* ---------- Live agent (always-on Mac, see LIVE-AGENT-PLAN.md) ---------- */
+  const AGENT_URL = String(window.KAE_AGENT_URL || '').trim().replace(/\/+$/, '');
+  const JOB_KEY = 'kae.job';
+  const jobStore = {
+    get() { try { return JSON.parse(localStorage.getItem(JOB_KEY) || 'null'); } catch (e) { return null; } },
+    set(v) { try { v ? localStorage.setItem(JOB_KEY, JSON.stringify(v)) : localStorage.removeItem(JOB_KEY); } catch (e) {} },
+  };
+  async function agent(path, opts = {}) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 15000);
+    try {
+      const r = await fetch(AGENT_URL + path, { ...opts, signal: ctl.signal, headers: opts.body ? { 'Content-Type': 'application/json' } : undefined });
+      let body = null;
+      try { body = await r.json(); } catch (e) {}
+      return { status: r.status, body: body || {} };
+    } catch (e) { return { status: 0, body: {} }; } finally { clearTimeout(timer); }
+  }
+
+  // Live results are written by an agent that read third-party pages: keep only the expected fields,
+  // with safe types, lengths, colors and URLs, before anything reaches the page.
+  const str = (v, max = 600) => String(v ?? '').slice(0, max);
+  const num = (v, lo, hi, d = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+  const color = (v, d) => { const c = String(v || '').trim(); return /^#[0-9a-f]{3,8}$/i.test(c) ? c : d; };
+  const fontOf = v => { const f = String(v || '').trim(); return /^[\w\s,"'.-]{1,120}$/.test(f) ? f : 'system-ui, sans-serif'; };
+  const radiusOf = v => { const r = String(v || '').trim(); return /^\d{1,3}(\.\d+)?px$/.test(r) ? r : '8px'; };
+  const httpUrl = v => { try { const u = new URL(String(v)); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch (e) { return ''; } };
+  const shotUrl = v => { const u = httpUrl(v); return u && u.startsWith(AGENT_URL + '/shots/') ? u : ''; };
+  const rect = t => (t && typeof t === 'object') ? { x: num(t.x, 0, 375), y: num(t.y, 0, 2000), w: num(t.w, 0, 375), h: num(t.h, 0, 2000) } : null;
+  const list = (v, f, max) => Array.isArray(v) ? v.slice(0, max).map(f) : [];
+  function cleanLive(r) {
+    const site = domainOf(r && r.site);
+    if (!site || !AGENT_URL) return null;
+    const s = r.style || {};
+    const ivs = list(r.interventions, cm => {
+      cm = cm || {};
+      const b = cm.before || {}, af = cm.after || {}, m = af.mark || {}, c = cm.content || {};
+      return {
+        id: str(cm.id, 20).replace(/[^\w-]/g, '') || 'CM',
+        name: str(cm.name, 80), severity: ['Critical', 'High', 'Medium', 'Low'].includes(cm.severity) ? cm.severity : 'Medium',
+        journey: str(cm.journey, 40), type: str(cm.type, 40), page: str(cm.page, 80), pageUrl: httpUrl(cm.pageUrl),
+        audience: str(cm.audience, 40), trigger: str(cm.trigger, 60), frequency: str(cm.frequency, 40), dismissal: str(cm.dismissal, 40),
+        selector: str(cm.selector, 200), problem: str(cm.problem), evidence: list(cm.evidence, e => str(e), 6),
+        suggestion: str(cm.suggestion), why: str(cm.why), check: str(cm.check),
+        grounding: list(cm.grounding, g => ({ doc: str(g && g.doc, 60), note: str(g && g.note, 300) }), 6),
+        flags: list(cm.flags, f => str(f, 300), 4),
+        before: { shot: shotUrl(b.shot), target: rect(b.target), label: str(b.label, 120) },
+        after: {
+          shot: shotUrl(af.shot), target: rect(af.target),
+          mark: { x: num(m.x, 0, 375, 12), y: num(m.y, 0, 812, 600), w: num(m.w, 120, 375, 300), arrow: ['up', 'down', 'none'].includes(m.arrow) ? m.arrow : 'none', arrowX: num(m.arrowX, 8, 360, 40) },
+        },
+        content: { headline: str(c.headline, 80), body: str(c.body, 200), cta: str(c.cta, 30), secondary: str(c.secondary, 30) },
+        variants: list(cm.variants, v => ({ name: str(v && v.name, 60), headline: str(v && v.headline, 80), body: str(v && v.body, 200), cta: str(v && v.cta, 30) }), 4),
+      };
+    }, 8).filter(cm => cm.before.shot && cm.after.shot);
+    if (!ivs.length) return null;
+    ivs.forEach((cm, i) => { if (ivs.findIndex(o => o.id === cm.id) !== i) cm.id += '-' + (i + 1); });
+    return {
+      site, live: true, analyzedOn: str(r.analyzedOn, 40), device: str(r.device, 40), method: str(r.method, 300),
+      pagesVisited: list(r.pagesVisited, p => str(p, 120), 10),
+      documents: list(r.documents, d => ({ name: str(d && d.name, 60), from: str(d && d.from, 40), used: str(d && d.used, 200) }), 8),
+      style: { source: str(s.source, 200), bg: color(s.bg, '#FFFFFF'), text: color(s.text, '#111827'), muted: color(s.muted, '#6B7280'), accent: color(s.accent, '#2563EB'), font: fontOf(s.font), radius: radiusOf(s.radius) },
+      interventions: ivs,
+    };
+  }
+  const adopt = result => { const a = cleanLive(result); if (a) DATA[a.site] = a; return a; };
   const sevCls = { Critical: 'bg-gray-800 text-white', High: 'bg-gray-200 text-gray-700', Medium: 'bg-gray-100 text-gray-600', Low: 'bg-gray-50 text-gray-500' };
   const sevPill = sev => `<span class="rounded px-1.5 py-0.5 ${sevCls[sev] || sevCls.Low}" style="font-size: 10px; line-height: 1.2;">${esc(sev)}</span>`;
   const openLink = (site, id) => `#/studio?site=${encodeURIComponent(site)}&cm=${encodeURIComponent(id)}`;
@@ -83,6 +149,7 @@
     store.set(raw.trim());
     const a = analysisFor(domain);
     renderLive(null);
+    if (!a && AGENT_URL) { liveFlow(domain, run); return; }
     const docs = a ? a.documents.filter(d => d.from !== 'Not uploaded').map(d => d.name).join(', ') : 'Knowledge Base';
     const lines = [`Reading your documents: ${docs}`];
     if (a && a.documents.some(d => d.from === 'Not uploaded')) lines.push(`No design system uploaded: copying colors and fonts from ${a.site}`);
@@ -115,15 +182,133 @@
           <p class="text-xs text-gray-500 mt-1">In this demo the AI runs from Claude. Ask Claude: <span class="font-mono text-gray-700">run the coach mark agent on ${esc(domain)}</span>, then save again.</p></div>`;
         return;
       }
-      renderLive(a.site);
-      res.innerHTML = `<div class="mt-3 border-t border-gray-200 pt-3">
-        <p class="text-sm text-gray-800" style="font-weight: 600;">Found ${a.interventions.length} design opportunities on ${esc(a.site)}</p>
-        <ul class="mt-2 space-y-1.5">${a.interventions.map(cm => `<li class="flex items-start gap-2 text-xs"><span class="flex-shrink-0 w-14">${sevPill(cm.severity)}</span><span><a class="text-gray-700 hover:underline" href="${openLink(a.site, cm.id)}">${esc(cm.name)}</a><span class="block text-gray-400">${esc(cm.page)}</span></span></li>`).join('')}</ul>
-        <div class="flex items-center gap-3 mt-3"><a href="#/" class="text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700">View in Live Interventions →</a></div>
-        <p class="text-xs text-gray-400 mt-3">Demo: these findings were produced by the coach mark agent on ${esc(a.analyzedOn)} (${esc(a.device)}). ${esc(a.method)}</p></div>`;
-      icons();
+      showFound(a);
     };
     tick();
+  }
+
+  function showFound(a) {
+    renderLive(a.site);
+    $('#scan-result').innerHTML = `<div class="mt-3 border-t border-gray-200 pt-3">
+      <p class="text-sm text-gray-800" style="font-weight: 600;">Found ${a.interventions.length} design opportunities on ${esc(a.site)}</p>
+      <ul class="mt-2 space-y-1.5">${a.interventions.map(cm => `<li class="flex items-start gap-2 text-xs"><span class="flex-shrink-0 w-14">${sevPill(cm.severity)}</span><span><a class="text-gray-700 hover:underline" href="${openLink(a.site, cm.id)}">${esc(cm.name)}</a><span class="block text-gray-400">${esc(cm.page)}</span></span></li>`).join('')}</ul>
+      <div class="flex items-center gap-3 mt-3"><a href="#/" class="text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700">View in Live Interventions →</a></div>
+      <p class="text-xs text-gray-400 mt-3">${a.live ? 'Reviewed live' : 'Demo: these findings were produced'} by the coach mark agent on ${esc(a.analyzedOn)} (${esc(a.device)}). ${esc(a.method)}</p></div>`;
+    icons();
+  }
+
+  /* ---------- Live review: password → queue → progress → results ---------- */
+  const scanHead = title => `
+    <div class="flex items-center gap-2 mb-3"><i data-icon="brain text-blue-600" s="14"></i><p id="scan-title" class="text-sm text-gray-800" style="font-weight: 600;">${esc(title)}</p></div>
+    <ol id="scan-lines" class="space-y-1.5"></ol><p id="scan-note" class="text-xs text-gray-400 mt-2"></p><div id="scan-result"></div>`;
+  const openScanBox = title => {
+    const box = $('#org-scan');
+    box.className = 'border border-gray-200 rounded p-4 bg-gray-50';
+    box.innerHTML = scanHead(title);
+    icons();
+  };
+  const setLines = (lines, spinningLast) => {
+    const ol = $('#scan-lines'); if (!ol) return;
+    ol.innerHTML = lines.map((t, i) => {
+      const spin = spinningLast && i === lines.length - 1;
+      return `<li class="flex items-center gap-2 text-xs text-gray-600"><i data-icon="${spin ? 'loader-circle animate-spin text-blue-500' : 'check text-gray-400'}" s="12"></i><span>${esc(t)}</span></li>`;
+    }).join('');
+    icons();
+  };
+  const setNote = t => { const n = $('#scan-note'); if (n) n.textContent = t || ''; };
+  const showMsg = (title, text) => {
+    setNote('');
+    $$('#scan-lines svg.animate-spin').forEach(s => s.classList.remove('animate-spin'));
+    $('#scan-result').innerHTML = `<div class="mt-3 border-t border-gray-200 pt-3"><p class="text-sm text-gray-800" style="font-weight: 500;">${esc(title)}</p><p class="text-xs text-gray-500 mt-1">${esc(text)}</p></div>`;
+  };
+  const errorText = {
+    wrong_password: ['Wrong demo password', 'Check the password and try again.'],
+    too_many_attempts: ['Too many tries', 'Wait a little while, then try again.'],
+    daily_limit: ['Today’s live reviews are used up', 'The limit resets tomorrow. Sites already reviewed still work.'],
+    queue_full: ['The agent is busy', 'Several reviews are already waiting. Try again in a while.'],
+    bad_site: ['That doesn’t look like a website address', 'Enter something like nike.com.'],
+    site_not_found: ['That website couldn’t be found', 'Check the spelling, like nike.com.'],
+    bad_request: ['Something went wrong sending the request', 'Try again.'],
+  };
+
+  async function liveFlow(domain, run) {
+    openScanBox(`Checking ${domain}`);
+    setLines([`Looking for a saved review of ${domain}`], true);
+    const saved = await agent('/results/' + encodeURIComponent(domain));
+    if (run !== scanRun) return;
+    if (saved.status === 200 && saved.body.result) {
+      const a = adopt(saved.body.result);
+      if (a) { setLines([`Found a saved review of ${a.site}`], false); return showFound(a); }
+    }
+    const h = await agent('/health');
+    if (run !== scanRun) return;
+    setLines([`No saved review of ${domain} yet`], false);
+    if (h.status !== 200 || !h.body.ok) {
+      return showMsg('The live AI agent is offline right now', 'The computer that runs live reviews can’t be reached. Sites already reviewed still work: dell.com, apple.com and deloittedigital.com.');
+    }
+    const left = Number.isFinite(h.body.dailyLimit) && Number.isFinite(h.body.reviewsToday) ? Math.max(0, h.body.dailyLimit - h.body.reviewsToday) : null;
+    $('#scan-result').innerHTML = `<div class="mt-3 border-t border-gray-200 pt-3">
+      <p class="text-sm text-gray-800" style="font-weight: 500;">Run a live AI review of ${esc(domain)}?</p>
+      <p class="text-xs text-gray-500 mt-1">The agent opens the site on a phone-size screen, finds where people get stuck and suggests coach marks. It takes about 10–20 minutes.${left !== null ? ` Live reviews left today: ${left}.` : ''}</p>
+      <label for="live-pass" class="text-xs text-gray-400 block mt-3 mb-1">Demo password</label>
+      <div class="flex items-center gap-2">
+        <input id="live-pass" type="password" autocomplete="off" class="border border-gray-200 rounded px-2.5 py-1.5 text-sm w-48 focus:outline-none focus:border-blue-400">
+        <button id="live-start" type="button" class="text-xs bg-blue-600 text-white rounded px-3 py-2 hover:bg-blue-700">Start review</button>
+      </div>
+      <p id="live-err" class="text-xs text-red-600 mt-1.5" role="alert"></p></div>`;
+    const start = async () => {
+      const pass = $('#live-pass').value;
+      if (!pass) { $('#live-err').textContent = 'Enter the demo password.'; return; }
+      $('#live-start').disabled = true; $('#live-err').textContent = '';
+      const r = await agent('/review', { method: 'POST', body: JSON.stringify({ site: domain, password: pass }) });
+      if (run !== scanRun) return;
+      if (r.status === 200 && r.body.result) {
+        const a = adopt(r.body.result);
+        return a ? showFound(a) : showMsg('The saved review couldn’t be read', 'Try again later.');
+      }
+      if (r.status === 202 && r.body.jobId) {
+        jobStore.set({ jobId: String(r.body.jobId), site: domain });
+        $('#scan-result').innerHTML = '';
+        $('#scan-title').textContent = `AI is reviewing ${domain}`;
+        return pollJob(String(r.body.jobId), domain, run);
+      }
+      $('#live-start').disabled = false;
+      const [title, text] = errorText[r.body.error] || (r.status === 0 ? ['Can’t reach the agent computer', 'Check that it’s on, then try again.'] : ['Something went wrong', 'Try again.']);
+      $('#live-err').textContent = `${title}. ${text}`;
+    };
+    $('#live-start').addEventListener('click', start);
+    $('#live-pass').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); start(); } });
+    $('#live-pass').focus();
+  }
+
+  async function pollJob(jobId, domain, run) {
+    if (run !== scanRun) return;
+    const r = await agent('/review/' + encodeURIComponent(jobId));
+    if (run !== scanRun) return;
+    const again = ms => setTimeout(() => pollJob(jobId, domain, run), ms);
+    if (r.status === 404) { jobStore.set(null); return showMsg('This review was lost', 'The agent computer may have restarted. Click Save to start again.'); }
+    if (r.status !== 200) { setNote('Can’t reach the agent computer right now. Still trying…'); return again(15000); }
+    const b = r.body;
+    const steps = list(b.steps, s => str(s, 160), 40);
+    if (b.status === 'queued') {
+      setLines([...steps, Number.isFinite(b.position) ? `Waiting in line (position ${b.position})` : 'Waiting in line'], true);
+      setNote('You can leave this page open. Results appear here and under Live Interventions.');
+      return again(5000);
+    }
+    if (b.status === 'running') {
+      setLines(steps.length ? steps : [`Opening ${domain} on a phone-size screen`], true);
+      setNote('A live review takes about 10–20 minutes. You can leave this page open.');
+      return again(5000);
+    }
+    jobStore.set(null);
+    setLines(steps, false);
+    if (b.status === 'done') {
+      const a = adopt(b.result);
+      setNote('');
+      return a ? showFound(a) : showMsg('The review finished, but its results couldn’t be read', 'Click Save to try again.');
+    }
+    if (b.status === 'blocked') return showMsg(`${domain} turned the agent away`, `${str(b.reason, 200)} Some sites block automated browsers. Try another site.`.trim());
+    return showMsg('The review didn’t finish', str(b.reason, 200) || 'Click Save to try again.');
   }
 
   /* ---------- Coach Mark Studio: design suggestion on the canvas ---------- */
@@ -211,10 +396,12 @@
     el && el.addEventListener('input', () => { if (!cur) return; cur.content[key] = el.value; if (mode === 'after') renderMark(); });
   });
 
+  // Style values go inside style="..." attributes: escape them (fonts contain quote marks).
+  const cssVals = st => Object.fromEntries(Object.entries(st || {}).map(([k, v]) => [k, esc(v)]));
   const sec = (title, body) => `<div><p class="text-xs text-gray-400 uppercase tracking-wide mb-1" style="font-size: 10px;">${title}</p>${body}</div>`;
 
   function markHTML() {
-    const { a, cm, content: c } = cur, s = a.style;
+    const { a, cm, content: c } = cur, s = cssVals(a.style);
     const m = { ...cm.after.mark, ...(cur.pos || {}) };
     const arrowStyle = `background: ${s.bg}; border: 1px solid #d5d9e0;`;
     const arrow = m.arrow === 'up'
@@ -249,7 +436,7 @@
   }
 
   function renderCanvas() {
-    const { a, cm } = cur, s = a.style;
+    const { a, cm } = cur, s = cssVals(a.style);
     const shot = mode === 'before' ? cm.before : cm.after;
     const t = shot.target;
     const problem = mode === 'before' && t ? `
@@ -279,10 +466,10 @@
           ${sec('Suggestion', `<p class="text-xs text-gray-700 leading-relaxed">${esc(cm.suggestion)}</p>`)}
           ${sec('Why change', `<p class="text-xs text-gray-600 leading-relaxed">${esc(cm.why)}</p>`)}
           ${sec('Based on your documents', `<div class="space-y-1.5">${cm.grounding.map(g => `<div class="border border-blue-100 bg-blue-50 rounded px-2 py-1.5"><p class="text-xs text-blue-700" style="font-weight: 500;">${esc(g.doc)}</p><p class="text-xs text-gray-600 leading-snug">${esc(g.note)}</p></div>`).join('')}
-            <div class="border border-gray-100 rounded px-2 py-1.5"><p class="text-xs text-gray-500" style="font-weight: 500;">Style</p><p class="text-xs text-gray-400 leading-snug">${esc(s.source)}</p></div></div>`)}
+            <div class="border border-gray-100 rounded px-2 py-1.5"><p class="text-xs text-gray-500" style="font-weight: 500;">Style</p><p class="text-xs text-gray-400 leading-snug">${esc(a.style.source)}</p></div></div>`)}
           ${sec('How to check it worked', `<p class="text-xs text-gray-600 leading-relaxed">${esc(cm.check)}</p>`)}
           ${cm.flags.length ? `<div class="border border-amber-200 bg-amber-50 rounded px-2 py-1.5"><p class="text-xs text-amber-800" style="font-weight: 500;">Needs a decision</p>${cm.flags.map(f => `<p class="text-xs text-amber-700 leading-snug mt-0.5">${esc(f)}</p>`).join('')}</div>` : ''}
-          <a href="${esc(cm.pageUrl)}" target="_blank" rel="noopener" class="text-xs text-blue-600 hover:underline inline-flex items-center gap-1">Open the live page <i data-icon="external-link" s="11"></i></a>
+          ${httpUrl(cm.pageUrl) ? `<a href="${esc(httpUrl(cm.pageUrl))}" target="_blank" rel="noopener noreferrer" class="text-xs text-blue-600 hover:underline inline-flex items-center gap-1">Open the live page <i data-icon="external-link" s="11"></i></a>` : ''}
         </aside>
       </div>`;
     $$('#site-view [data-mode]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; renderCanvas(); }));
@@ -300,11 +487,27 @@
   window.addEventListener('hashchange', fromHash);
 
   const saved = store.get();
+  const savedDomain = saved ? domainOf(saved) : '';
   if (saved) {
     $('#org-product').value = saved;
-    const d = domainOf(saved);
-    if (analysisFor(d)) renderLive(analysisFor(d).site);
+    if (analysisFor(savedDomain)) renderLive(analysisFor(savedDomain).site);
   }
   icons();
   fromHash();
+
+  // Live reviews: bring back a finished live review, or keep following one that is still running.
+  if (AGENT_URL && savedDomain && !analysisFor(savedDomain)) {
+    const pending = jobStore.get();
+    if (pending && pending.site === savedDomain) {
+      const run = ++scanRun;
+      openScanBox(`AI is reviewing ${savedDomain}`);
+      pollJob(pending.jobId, savedDomain, run);
+    } else {
+      agent('/results/' + encodeURIComponent(savedDomain)).then(r => {
+        if (r.status !== 200 || !r.body.result) return;
+        const a = adopt(r.body.result);
+        if (a) { renderLive(a.site); fromHash(); }
+      });
+    }
+  }
 })();
