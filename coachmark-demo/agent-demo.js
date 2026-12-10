@@ -1,0 +1,310 @@
+/* kae.do demo: Primary Product → AI site review → Live Interventions → design suggestion on the Studio canvas.
+   Findings come from data/analyses.js, written by the coach mark agent (.claude/skills/coachmark-agent). */
+(() => {
+  const DATA = window.KAE_ANALYSES || {};
+  const LS_KEY = 'kae.product';
+  const store = {
+    get() { try { return localStorage.getItem(LS_KEY); } catch (e) { return null; } },
+    set(v) { try { localStorage.setItem(LS_KEY, v); } catch (e) {} },
+  };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const icons = () => {
+    $$('i[data-icon]').forEach(el => {
+      const t = el.dataset.icon.trim().split(/\s+/);
+      el.setAttribute('data-lucide', t.shift());
+      const s = el.getAttribute('s') || 16;
+      el.setAttribute('width', s); el.setAttribute('height', s);
+      if (t.length) el.setAttribute('class', t.join(' '));
+      el.removeAttribute('data-icon'); el.removeAttribute('s');
+    });
+    lucide.createIcons();
+  };
+  const domainOf = v => {
+    const m = String(v || '').trim().toLowerCase().match(/([a-z0-9-]+\.)+[a-z]{2,}/);
+    return m ? m[0].replace(/^www\./, '') : '';
+  };
+  const analysisFor = d => DATA[d] || DATA[d.split('.').slice(-2).join('.')] || null;
+  const sevCls = { Critical: 'bg-gray-800 text-white', High: 'bg-gray-200 text-gray-700', Medium: 'bg-gray-100 text-gray-600', Low: 'bg-gray-50 text-gray-500' };
+  const sevPill = sev => `<span class="rounded px-1.5 py-0.5 ${sevCls[sev] || sevCls.Low}" style="font-size: 10px; line-height: 1.2;">${esc(sev)}</span>`;
+  const openLink = (site, id) => `#/studio?site=${encodeURIComponent(site)}&cm=${encodeURIComponent(id)}`;
+
+  /* ---------- Settings → Organization: documents note ---------- */
+  const productField = $('#org-product').parentElement;
+  productField.insertAdjacentHTML('afterend', `
+    <div><label class="text-xs text-gray-400 block mb-1">Company documents the AI uses</label>
+      <div class="border border-gray-200 rounded px-3 py-2.5 space-y-1.5">
+        <div class="flex items-center gap-2 text-xs text-gray-600"><i data-icon="book-open text-gray-400" s="12"></i>Knowledge Base: tone of voice, personas, business goals, accessibility</div>
+        <div class="flex items-center gap-2 text-xs text-gray-400"><i data-icon="pen-tool text-gray-300" s="12"></i>Design system: not uploaded (AI copies styles from your site)</div>
+        <button type="button" class="text-xs text-blue-600 hover:underline flex items-center gap-1"><i data-icon="upload" s="11"></i> Upload design system or documents</button>
+      </div>
+      <p class="text-xs text-gray-400 mt-1">Every suggestion shows which document it is based on.</p>
+    </div>`);
+
+  /* ---------- Dashboard → Live Interventions ---------- */
+  function renderLive(domain) {
+    $$('#live-rows tr[data-ai]').forEach(r => r.remove());
+    const a = domain && analysisFor(domain);
+    const pill = $('#live-ai-pill');
+    if (!a) { pill.classList.add('hidden'); return; }
+    pill.textContent = `${a.interventions.length} AI suggestions · ${a.site}`;
+    pill.classList.remove('hidden');
+    const rows = a.interventions.map(cm => `
+      <tr data-ai class="border-b border-gray-50 hover:bg-blue-50" style="background: #f5f9ff;">
+        <td class="px-4 py-2.5"><div class="flex items-center gap-1.5 text-xs text-gray-400">${esc(cm.id)} ${sevPill(cm.severity)}</div>
+          <div class="text-sm text-gray-800 max-w-[170px] truncate" title="${esc(cm.name)}">${esc(cm.name)}</div>
+          <div class="text-xs text-gray-400 max-w-[170px] truncate">${esc(a.site)} · ${esc(cm.page)}</div></td>
+        <td class="px-3 py-2.5"><span class="text-xs rounded-full px-2 py-0.5 bg-blue-50 text-blue-600 border border-blue-200 whitespace-nowrap">AI Suggested</span></td>
+        <td class="px-3 py-2.5 text-xs text-gray-600">${esc(cm.journey)}</td>
+        <td class="px-3 py-2.5 text-xs text-gray-500">${esc(cm.type)}</td>
+        <td class="px-3 py-2.5 text-xs text-gray-400 text-right">—</td>
+        <td class="px-3 py-2.5 text-xs text-gray-400 text-right">—</td>
+        <td class="px-3 py-2.5 text-xs text-gray-400">Not live</td>
+        <td class="px-3 py-2.5 text-xs text-gray-400">v1</td>
+        <td class="px-3 py-2.5"><div class="flex items-center justify-end gap-1">
+          <a href="${openLink(a.site, cm.id)}" class="p-1 hover:bg-blue-100 rounded text-blue-600" title="View design suggestion" aria-label="View design suggestion for ${esc(cm.name)}"><i data-icon="eye" s="13"></i></a>
+          <button class="p-1 rounded text-gray-200 cursor-default" title="Not live yet" disabled><i data-icon="pause" s="13"></i></button>
+          <button class="p-1 rounded text-gray-200 cursor-default" title="Not live yet" disabled><i data-icon="power" s="13"></i></button>
+        </div></td>
+      </tr>`).join('');
+    $('#live-rows').insertAdjacentHTML('afterbegin', rows);
+    icons();
+  }
+
+  /* ---------- Settings → Save: run the review ---------- */
+  let scanRun = 0;
+  $('#org-save').addEventListener('click', () => runScan($('#org-product').value));
+  function runScan(raw) {
+    const run = ++scanRun;
+    const box = $('#org-scan');
+    box.className = 'border border-gray-200 rounded p-4 bg-gray-50';
+    setTimeout(() => box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+    const domain = domainOf(raw);
+    if (!domain) { box.innerHTML = '<p class="text-xs text-gray-600">Enter a website address, like dell.com.</p>'; return; }
+    store.set(raw.trim());
+    const a = analysisFor(domain);
+    renderLive(null);
+    const docs = a ? a.documents.filter(d => d.from !== 'Not uploaded').map(d => d.name).join(', ') : 'Knowledge Base';
+    const lines = [`Reading your documents: ${docs}`];
+    if (a && a.documents.some(d => d.from === 'Not uploaded')) lines.push(`No design system uploaded: copying colors and fonts from ${a.site}`);
+    lines.push(`Opening ${a ? a.site : domain} on a phone-size screen`);
+    if (a) { a.pagesVisited.forEach(p => lines.push('Visiting: ' + p)); lines.push('Looking for places where people could get stuck'); }
+    box.innerHTML = `
+      <div class="flex items-center gap-2 mb-3"><i data-icon="brain text-blue-600" s="14"></i><p class="text-sm text-gray-800" style="font-weight: 600;">AI is reviewing ${esc(a ? a.site : domain)}</p></div>
+      <ol id="scan-lines" class="space-y-1.5"></ol><div id="scan-result"></div>`;
+    icons();
+    let i = 0;
+    const tick = () => {
+      if (run !== scanRun) return;
+      const ol = $('#scan-lines');
+      const prev = ol.lastElementChild;
+      if (prev) prev.innerHTML = prev.innerHTML.replace('animate-spin text-blue-500', 'text-gray-400').replace('loader-circle', 'check');
+      if (i < lines.length) {
+        ol.insertAdjacentHTML('beforeend', `<li class="flex items-center gap-2 text-xs text-gray-600"><i data-icon="loader-circle animate-spin text-blue-500" s="12"></i>${esc(lines[i++])}</li>`);
+        icons();
+        setTimeout(tick, 550);
+      } else {
+        $$('#scan-lines svg.animate-spin').forEach(s => s.classList.remove('animate-spin'));
+        finish();
+      }
+    };
+    const finish = () => {
+      const res = $('#scan-result');
+      if (!a) {
+        res.innerHTML = `<div class="mt-3 border-t border-gray-200 pt-3">
+          <p class="text-sm text-gray-800" style="font-weight: 500;">No review for ${esc(domain)} yet</p>
+          <p class="text-xs text-gray-500 mt-1">In this demo the AI runs from Claude. Ask Claude: <span class="font-mono text-gray-700">run the coach mark agent on ${esc(domain)}</span>, then save again.</p></div>`;
+        return;
+      }
+      renderLive(a.site);
+      res.innerHTML = `<div class="mt-3 border-t border-gray-200 pt-3">
+        <p class="text-sm text-gray-800" style="font-weight: 600;">Found ${a.interventions.length} design opportunities on ${esc(a.site)}</p>
+        <ul class="mt-2 space-y-1.5">${a.interventions.map(cm => `<li class="flex items-start gap-2 text-xs"><span class="flex-shrink-0 w-14">${sevPill(cm.severity)}</span><span><a class="text-gray-700 hover:underline" href="${openLink(a.site, cm.id)}">${esc(cm.name)}</a><span class="block text-gray-400">${esc(cm.page)}</span></span></li>`).join('')}</ul>
+        <div class="flex items-center gap-3 mt-3"><a href="#/" class="text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700">View in Live Interventions →</a></div>
+        <p class="text-xs text-gray-400 mt-3">Demo: these findings were produced by the coach mark agent on ${esc(a.analyzedOn)} (${esc(a.device)}). ${esc(a.method)}</p></div>`;
+      icons();
+    };
+    tick();
+  }
+
+  /* ---------- Coach Mark Studio: design suggestion on the canvas ---------- */
+  let cur = null;      // { a, cm, content, pos }
+  let mode = 'after';
+
+  const setSelect = (id, value) => {
+    const sel = $('#' + id); if (!sel) return;
+    if (![...sel.options].some(o => o.text === value)) sel.add(new Option(value));
+    sel.value = [...sel.options].find(o => o.text === value).value;
+  };
+  const setVal = (id, v) => { const el = $('#' + id); if (el) el.value = v ?? ''; };
+
+  function openCM(site, id) {
+    const a = site && analysisFor(site);
+    if (!a) return;
+    const cm = a.interventions.find(c => c.id === id) || a.interventions[0];
+    cur = { a, cm, content: { ...cm.content }, pos: null };
+    mode = 'after';
+    $('#canvas').classList.add('hidden');
+    $('#site-view').classList.remove('hidden');
+    $('#site-view').parentElement.classList.replace('p-6', 'p-4');
+
+    const chev = '<i data-icon="chevron-right" s="11"></i>';
+    $('#studio-crumb').innerHTML = `<span class="text-gray-700" style="font-weight: 500;">${esc(cm.name)}</span>${chev}<span>${esc(cm.journey)}</span>${chev}<span>${esc(a.site)} · ${esc(cm.page)}</span>`;
+    if ($('#anchor-code')) {
+      $('#anchor-code').textContent = cm.selector;
+      $('#anchor-conf').textContent = '· Evidence: seen in a phone walkthrough, not yet in analytics';
+    }
+
+    const idx = a.interventions.indexOf(cm);
+    $('#steps').innerHTML = a.interventions.map((c, i) => `
+      <a href="${openLink(a.site, c.id)}" class="flex items-center gap-1.5 text-xs rounded px-3 py-1.5 flex-shrink-0 transition-colors border ${c === cm ? 'bg-blue-50 border-blue-200 text-blue-600' : 'border-gray-200 text-gray-500 hover:bg-gray-50'}">
+        <span class="w-4 h-4 rounded-full border border-current flex items-center justify-center" style="font-size: 9px;">${i + 1}</span><span class="max-w-[150px] truncate">${esc(c.name)}</span></a>`).join('') +
+      `<span class="text-xs text-gray-300 ml-2 flex-shrink-0">AI suggestions for ${esc(a.site)}</span>`;
+    $('#step-count').textContent = `Suggestion ${idx + 1} of ${a.interventions.length}`;
+    $('#prev').disabled = idx === 0;
+    $('#next').disabled = idx === a.interventions.length - 1;
+
+    setVal('cm-headline', cm.content.headline);
+    setVal('cm-body', cm.content.body);
+    setVal('cm-cta', cm.content.cta);
+    setVal('cm-cta2', cm.content.secondary);
+    setVal('cm-anchor', cm.selector);
+    setVal('cm-dom', cm.selector);
+    setVal('cm-key', `cm_${a.site.replace(/\W+/g, '_')}_${cm.id.toLowerCase().replace(/\W+/g, '_')}`);
+    setSelect('cm-theme', 'Brand');
+    setSelect('cm-position', cm.after.mark.arrow === 'up' ? 'Bottom' : cm.after.mark.arrow === 'down' ? 'Top' : 'Center');
+    setSelect('cm-trigger', cm.trigger);
+    setSelect('cm-audience', cm.audience);
+    setSelect('cm-freq', cm.frequency);
+    setSelect('cm-dismiss', cm.dismissal);
+    $$('[data-type]').forEach(b => swap(b, b.textContent.replace('→', '').trim() === cm.type, 'bg-blue-50 text-blue-600', 'text-gray-600 hover:bg-gray-50'));
+    const vp = $('#viewport'); vp.value = 'mobile'; vp.disabled = true; vp.title = 'Captured on a phone-size screen';
+
+    $('#variant-note').textContent = 'AI generated';
+    $('#variant-list').innerHTML = cm.variants.map((v, i) => `
+      <button data-sv="${i}" class="w-full text-left p-2.5 rounded border transition-colors ${i === 0 ? 'border-blue-300 bg-blue-50' : 'border-gray-200 hover:border-gray-300'}">
+        <p class="text-xs text-gray-700" style="font-weight: ${i === 0 ? 500 : 400};">${esc(v.name)}</p>
+        <p class="text-xs text-gray-400 mt-1">“${esc(v.headline)}”</p></button>`).join('');
+    $$('[data-sv]').forEach(b => b.addEventListener('click', () => {
+      const v = cm.variants[+b.dataset.sv];
+      $$('[data-sv]').forEach(o => { swap(o, o === b, 'border-blue-300 bg-blue-50', 'border-gray-200 hover:border-gray-300'); o.querySelector('p').style.fontWeight = o === b ? 500 : 400; });
+      Object.assign(cur.content, { headline: v.headline, body: v.body, cta: v.cta });
+      setVal('cm-headline', v.headline); setVal('cm-body', v.body); setVal('cm-cta', v.cta);
+      mode = 'after'; renderCanvas();
+    }));
+
+    renderCanvas();
+  }
+
+  // Next/Prev step between suggestions while a site review is open
+  const jump = d => e => {
+    if (!cur) return;
+    e.stopImmediatePropagation();
+    const list = cur.a.interventions, i = list.indexOf(cur.cm) + d;
+    if (list[i]) location.hash = openLink(cur.a.site, list[i].id);
+  };
+  $('#prev').addEventListener('click', jump(-1), true);
+  $('#next').addEventListener('click', jump(1), true);
+
+  // Editing the content fields updates the coach mark live
+  [['cm-headline', 'headline'], ['cm-body', 'body'], ['cm-cta', 'cta'], ['cm-cta2', 'secondary']].forEach(([id, key]) => {
+    const el = $('#' + id);
+    el && el.addEventListener('input', () => { if (!cur) return; cur.content[key] = el.value; if (mode === 'after') renderMark(); });
+  });
+
+  const sec = (title, body) => `<div><p class="text-xs text-gray-400 uppercase tracking-wide mb-1" style="font-size: 10px;">${title}</p>${body}</div>`;
+
+  function markHTML() {
+    const { a, cm, content: c } = cur, s = a.style;
+    const m = { ...cm.after.mark, ...(cur.pos || {}) };
+    const arrowStyle = `background: ${s.bg}; border: 1px solid #d5d9e0;`;
+    const arrow = m.arrow === 'up'
+      ? `<div class="cm-arrow" style="top: -7px; left: ${m.arrowX - 6}px; ${arrowStyle} border-right: 0; border-bottom: 0;"></div>`
+      : m.arrow === 'down' ? `<div class="cm-arrow" style="bottom: -7px; left: ${m.arrowX - 6}px; ${arrowStyle} border-left: 0; border-top: 0;"></div>` : '';
+    return `<div id="site-mark" class="absolute z-20 cursor-grab active:cursor-grabbing" style="left: ${m.x}px; top: ${m.y}px; width: ${m.w}px;">
+      <div role="dialog" aria-label="${esc(c.headline)}" class="relative" style="background: ${s.bg}; color: ${s.text}; font-family: ${s.font}; border-radius: ${s.radius}; border: 1px solid #d5d9e0; padding: 12px 14px; box-shadow: 0 8px 24px rgba(14,14,14,.18);">
+        ${arrow}
+        <div class="flex items-start gap-2"><p class="flex-1" style="font-weight: 600; font-size: 15px; line-height: 1.3;">${esc(c.headline)}</p>
+          <button aria-label="Dismiss" style="color: ${s.muted}; line-height: 1;"><i data-icon="x" s="14"></i></button></div>
+        <p style="font-size: 13px; line-height: 1.4; color: ${s.muted}; margin-top: 4px;">${esc(c.body)}</p>
+        <div class="flex items-center gap-3" style="margin-top: 10px;">
+          <button style="background: ${s.accent}; color: #fff; border-radius: ${s.radius}; font-size: 13px; font-weight: 500; padding: 7px 12px; min-height: 36px;">${esc(c.cta)}</button>
+          ${c.secondary ? `<button style="color: ${s.accent}; font-size: 13px; font-weight: 500;">${esc(c.secondary)}</button>` : ''}
+        </div>
+      </div></div>`;
+  }
+  function renderMark() {
+    const old = $('#site-mark'); if (!old) return;
+    old.outerHTML = markHTML(); icons(); bindDrag();
+  }
+  function bindDrag() {
+    const el = $('#site-mark'); if (!el) return;
+    el.addEventListener('mousedown', e => {
+      if (e.target.closest('button')) return;
+      const sx = e.clientX, sy = e.clientY, ox = el.offsetLeft, oy = el.offsetTop;
+      const move = ev => { el.style.left = ox + ev.clientX - sx + 'px'; el.style.top = oy + ev.clientY - sy + 'px'; };
+      const up = () => { cur.pos = { x: el.offsetLeft, y: el.offsetTop }; window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
+      window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
+      e.preventDefault();
+    });
+  }
+
+  function renderCanvas() {
+    const { a, cm } = cur, s = a.style;
+    const shot = mode === 'before' ? cm.before : cm.after;
+    const t = shot.target;
+    const problem = mode === 'before' && t ? `
+      <div class="absolute rounded" style="left: ${t.x - 3}px; top: ${t.y - 3}px; width: ${t.w + 6}px; height: ${t.h + 6}px; border: 2px dashed #DC2626; background: rgba(220,38,38,.06);"></div>
+      <div class="absolute z-10 text-white rounded px-2 py-1 shadow" style="background: #B91C1C; font-size: 11px; line-height: 1.35; max-width: 230px; left: ${Math.max(8, Math.min(t.x, 375 - 238))}px; top: ${t.y + t.h + 8 < 760 ? t.y + t.h + 8 : t.y - 44}px;">⚠ ${esc(cm.before.label)}</div>` : '';
+    const highlight = mode === 'after' && t ? `<div class="absolute rounded cm-pulse pointer-events-none" style="left: ${t.x - 3}px; top: ${t.y - 3}px; width: ${t.w + 6}px; height: ${t.h + 6}px; border: 2px solid ${s.accent};"></div>` : '';
+    const tab = (k, label) => `<button data-mode="${k}" class="text-xs px-3 py-1 rounded ${mode === k ? 'bg-gray-900 text-white' : 'text-gray-500 hover:text-gray-800'}">${label}</button>`;
+
+    $('#site-view').innerHTML = `
+      <div class="flex flex-wrap items-start justify-center gap-4">
+        <div class="flex-shrink-0">
+          <div class="flex items-center justify-between mb-2" style="width: 375px;">
+            <div class="inline-flex border border-gray-200 rounded bg-white p-0.5">${tab('before', 'Before')}${tab('after', 'After: with coach mark')}</div>
+            <span class="text-xs text-gray-400">${esc(a.site)} · phone</span>
+          </div>
+          <div class="relative bg-white border border-gray-300 shadow-sm overflow-hidden select-none" style="width: 375px; height: 812px; border-radius: 28px;">
+            <img src="${esc(shot.shot)}" alt="Screenshot of ${esc(a.site)}: ${esc(cm.page)}" draggable="false" style="width: 375px; display: block;">
+            ${problem}${highlight}${mode === 'after' ? markHTML() : ''}
+          </div>
+          <p class="text-xs text-gray-400 mt-2" style="width: 375px;">${mode === 'after' ? 'Drag the coach mark to move it. Edit the words in Configuration → Content.' : 'Screenshot of the live site as a shopper sees it today.'}</p>
+        </div>
+        <aside class="bg-white border border-gray-200 rounded p-3.5 space-y-3 flex-shrink-0" style="width: 248px;">
+          <div class="flex items-center gap-2"><i data-icon="brain text-blue-600" s="14"></i><span class="text-sm text-gray-900" style="font-weight: 600;">AI design suggestion</span><span class="ml-auto">${sevPill(cm.severity)}</span></div>
+          <p class="text-sm text-gray-900" style="font-weight: 500;">${esc(cm.name)}</p>
+          ${sec('Problem', `<p class="text-xs text-gray-600 leading-relaxed">${esc(cm.problem)}</p>`)}
+          ${sec('What the AI saw', `<ul class="space-y-1">${cm.evidence.map(e => `<li class="text-xs text-gray-500 leading-relaxed flex gap-1.5"><span class="text-gray-300">•</span><span>${esc(e)}</span></li>`).join('')}</ul>`)}
+          ${sec('Suggestion', `<p class="text-xs text-gray-700 leading-relaxed">${esc(cm.suggestion)}</p>`)}
+          ${sec('Why change', `<p class="text-xs text-gray-600 leading-relaxed">${esc(cm.why)}</p>`)}
+          ${sec('Based on your documents', `<div class="space-y-1.5">${cm.grounding.map(g => `<div class="border border-blue-100 bg-blue-50 rounded px-2 py-1.5"><p class="text-xs text-blue-700" style="font-weight: 500;">${esc(g.doc)}</p><p class="text-xs text-gray-600 leading-snug">${esc(g.note)}</p></div>`).join('')}
+            <div class="border border-gray-100 rounded px-2 py-1.5"><p class="text-xs text-gray-500" style="font-weight: 500;">Style</p><p class="text-xs text-gray-400 leading-snug">${esc(s.source)}</p></div></div>`)}
+          ${sec('How to check it worked', `<p class="text-xs text-gray-600 leading-relaxed">${esc(cm.check)}</p>`)}
+          ${cm.flags.length ? `<div class="border border-amber-200 bg-amber-50 rounded px-2 py-1.5"><p class="text-xs text-amber-800" style="font-weight: 500;">Needs a decision</p>${cm.flags.map(f => `<p class="text-xs text-amber-700 leading-snug mt-0.5">${esc(f)}</p>`).join('')}</div>` : ''}
+          <a href="${esc(cm.pageUrl)}" target="_blank" rel="noopener" class="text-xs text-blue-600 hover:underline inline-flex items-center gap-1">Open the live page <i data-icon="external-link" s="11"></i></a>
+        </aside>
+      </div>`;
+    $$('#site-view [data-mode]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; renderCanvas(); }));
+    icons();
+    bindDrag();
+  }
+
+  /* ---------- Routing + start-up ---------- */
+  function fromHash() {
+    const [key, q] = location.hash.replace(/^#\/?/, '').split('?');
+    if (key !== 'studio' || !q) return;
+    const p = new URLSearchParams(q);
+    openCM(p.get('site'), p.get('cm'));
+  }
+  window.addEventListener('hashchange', fromHash);
+
+  const saved = store.get();
+  if (saved) {
+    $('#org-product').value = saved;
+    const d = domainOf(saved);
+    if (analysisFor(d)) renderLive(analysisFor(d).site);
+  }
+  icons();
+  fromHash();
+})();
