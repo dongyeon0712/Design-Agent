@@ -437,6 +437,14 @@
     setSelect('cm-freq', cm.frequency);
     setSelect('cm-dismiss', cm.dismissal);
     $$('[data-type]').forEach(b => swap(b, b.textContent.replace('→', '').trim() === cm.type, 'bg-blue-50 text-blue-600', 'text-gray-600 hover:bg-gray-50'));
+    // Show only the intervention types the AI's suggestions use
+    const used = new Set((a.interventions || []).map(i => i.type));
+    $$('[data-type]').forEach(b => b.classList.toggle('hidden', !used.has(b.textContent.replace('→', '').trim())));
+    $$('#type-tree [data-group]').forEach(g => {
+      const any = !!g.querySelector('[data-type]:not(.hidden)'), body = g.lastElementChild;
+      g.classList.toggle('hidden', !any);
+      if (any && body) { body.classList.remove('hidden'); const ch = g.querySelector('[data-group-toggle] svg, [data-group-toggle] i'); ch && ch.classList.add('rotate-90'); }
+    });
     const vp = $('#viewport'); vp.value = 'mobile'; vp.disabled = true; vp.title = 'Captured on a phone-size screen';
 
     $('#variant-note').textContent = 'AI generated';
@@ -562,6 +570,11 @@
   }
   window.addEventListener('hashchange', fromHash);
 
+  // Coach Mark Studio from the menu: open the first suggestion once there are any
+  window.kdStudioLink = () => {
+    const a = analysisFor(domainOf(store.get() || ''));
+    return a && a.interventions && a.interventions[0] ? openLink(a.site, a.interventions[0].id) : '';
+  };
   const saved = store.get();
   const savedDomain = saved ? domainOf(saved) : '';
   if (saved) {
@@ -569,6 +582,7 @@
     if (analysisFor(savedDomain)) renderLive(analysisFor(savedDomain).site);
   }
   icons();
+  if (/^#\/?studio\/?$/.test(location.hash) && window.kdStudioLink()) location.replace(window.kdStudioLink());
   fromHash();
 
   // Live reviews: bring back a finished live review, or keep following one that is still running.
