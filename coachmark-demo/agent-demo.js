@@ -561,6 +561,75 @@
     bindDrag();
   }
 
+  /* ---------- Figma: hand the open suggestion over as an editable design ---------- */
+  const xml = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const wrapText = (text, font, width) => {
+    const ctx = document.createElement('canvas').getContext('2d'); ctx.font = font;
+    const lines = []; let line = '';
+    String(text || '').split(/\s+/).filter(Boolean).forEach(w => {
+      const t = line ? line + ' ' + w : w;
+      if (line && ctx.measureText(t).width > width) { lines.push(line); line = w; } else line = t;
+    });
+    if (line) lines.push(line); return lines;
+  };
+  const toDataUrl = url => fetch(url, { cache: 'reload' }).then(r => r.ok ? r.blob() : Promise.reject()).then(b => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b); }));
+  const imgSize = src => new Promise(ok => { const i = new Image(); i.onload = () => ok({ w: i.naturalWidth, h: i.naturalHeight }); i.onerror = () => ok(null); i.src = src; });
+  async function figmaSVG() {
+    const { a, cm, content: c } = cur, st = a.style || {};
+    const m = { ...cm.after.mark, ...(cur.pos || {}) };
+    const bg = st.bg || '#fff', text = st.text || '#111', muted = st.muted || '#667085', accent = st.accent || '#2563eb';
+    const family = String(st.font || 'Inter, Helvetica, Arial, sans-serif').replace(/"/g, "'");
+    const radius = Math.max(0, parseFloat(st.radius) || 12), W = 375, H = 812;
+    let image = '', imageNote = '';
+    if (cm.after.shot) {
+      try {
+        const data = await toDataUrl(cm.after.shot), sz = await imgSize(data);
+        if (sz) image = `<image id="Screenshot" x="0" y="0" width="${W}" height="${Math.round(W * sz.h / sz.w)}" xlink:href="${data}"/>`;
+      } catch (e) { imageNote = 'The screenshot could not be included.'; }
+    }
+    const padX = 14, innerW = m.w - 2 * padX - 22;
+    const hl = wrapText(c.headline, `600 15px ${family}`, innerW), bl = wrapText(c.body, `400 13px ${family}`, m.w - 2 * padX);
+    const hH = hl.length * 19.5, bH = bl.length * 18.2;
+    const btnY = 12 + hH + 4 + bH + 10, hasSec = !!c.secondary;
+    const ctaW = Math.max(64, Math.round(String(c.cta || '').length * 7.4 + 24));
+    const boxH = Math.round(btnY + 36 + 12);
+    const tspans = (lines, x, y, lh) => lines.map((l, i) => `<tspan x="${x}" y="${y + i * lh}">${xml(l)}</tspan>`).join('');
+    const arrow = m.arrow === 'up' ? `<polygon id="Arrow" points="${m.arrowX - 7},0 ${m.arrowX},-8 ${m.arrowX + 7},0" fill="${xml(bg)}" stroke="#d5d9e0"/>`
+      : m.arrow === 'down' ? `<polygon id="Arrow" points="${m.arrowX - 7},${boxH} ${m.arrowX},${boxH + 8} ${m.arrowX + 7},${boxH}" fill="${xml(bg)}" stroke="#d5d9e0"/>` : '';
+    const name = `${cm.id}_${String(cm.name).replace(/[^A-Za-z0-9]+/g, '_').slice(0, 40)}`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+<defs><filter id="shadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity="0.16"/></filter><clipPath id="screen"><rect width="${W}" height="${H}" rx="28"/></clipPath></defs>
+<g id="Phone_375x812" clip-path="url(#screen)"><rect id="Background" width="${W}" height="${H}" fill="#ffffff"/>${image}
+<g id="${xml(name)}" transform="translate(${m.x} ${m.y})" font-family="${xml(family)}">
+<rect id="Card" width="${m.w}" height="${boxH}" rx="${radius}" fill="${xml(bg)}" stroke="#d5d9e0" filter="url(#shadow)"/>${arrow}
+<text id="Headline" font-size="15" font-weight="600" fill="${xml(text)}">${tspans(hl, padX, 12 + 14, 19.5)}</text>
+<path id="Close" d="M${m.w - 22} 17 l8 8 M${m.w - 14} 17 l-8 8" stroke="${xml(muted)}" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+<text id="Body" font-size="13" fill="${xml(muted)}">${tspans(bl, padX, 12 + hH + 4 + 13, 18.2)}</text>
+<rect id="Button" x="${padX}" y="${btnY}" width="${ctaW}" height="36" rx="${radius}" fill="${xml(accent)}"/>
+<text id="Button_label" x="${padX + ctaW / 2}" y="${btnY + 22}" font-size="13" font-weight="500" fill="#ffffff" text-anchor="middle">${xml(c.cta)}</text>
+${hasSec ? `<text id="Secondary" x="${padX + ctaW + 14}" y="${btnY + 22}" font-size="13" font-weight="500" fill="${xml(accent)}">${xml(c.secondary)}</text>` : ''}
+</g></g></svg>`;
+    return { svg, name, imageNote, hadShot: !!cm.after.shot, hasImage: !!image };
+  }
+  const figmaBtn = $('#cm-figma');
+  if (figmaBtn) figmaBtn.addEventListener('click', async () => {
+    if (!cur) return;
+    let note = $('#figma-note');
+    if (!note) { note = document.createElement('p'); note.id = 'figma-note'; note.className = 'text-xs text-gray-500 mt-2'; figmaBtn.closest('div').insertAdjacentElement('afterend', note); }
+    note.textContent = 'Preparing the design…';
+    try {
+      const r = await figmaSVG();
+      let copied = false;
+      try { await navigator.clipboard.writeText(r.svg); copied = true; } catch (e) { /* falls back to a file below */ }
+      if (!copied) {
+        const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([r.svg], { type: 'image/svg+xml' })); link.download = `${r.name}.svg`; link.click();
+      }
+      note.textContent = (copied ? 'Copied. Open Figma and press Cmd+V (Ctrl+V on Windows) to paste it as editable layers.' : 'Downloaded as an SVG file. Drag it into Figma to open it as editable layers.')
+        + (r.hadShot && !r.hasImage ? ' The screenshot could not be included, so only the coach mark is in the design.' : '') + (!r.hadShot ? ' This suggestion has no screenshot, so only the coach mark is in the design.' : '');
+      window.kdLastFigmaSVG = r.svg;
+    } catch (e) { note.textContent = 'Could not prepare the design. Try again.'; }
+  });
+
   /* ---------- Routing + start-up ---------- */
   function fromHash() {
     const [key, q] = location.hash.replace(/^#\/?/, '').split('?');
