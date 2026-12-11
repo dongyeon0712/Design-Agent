@@ -125,3 +125,15 @@ These can be done on either computer, then pushed so Render updates.
 
 Report to Daniel in plain words: the address, the password location, the daily limit, the cost per review,
 and how to turn it off (unload the LaunchAgents).
+
+## Update (Dec 11, 2026) — uploads: recordings, documents, metrics
+
+The page now sends the files and links people add in Settings → Organization to the agent Mac with Save.
+On the agent Mac, after pulling the latest `main`:
+1. Install ffmpeg (a free tool that cuts videos into still pictures, so the agent can look at recordings):
+   `brew install ffmpeg`. Without it, video recordings are listed as "Could not open"; everything else still works.
+2. Restart the server program so it picks up the new `server.py` (new `/upload` address, recordings, links).
+3. Uploaded files are kept in `~/Library/Application Support/coachmark-agent/intakes/` only until their review ends,
+   then deleted. Unused uploads are deleted after a day.
+Limits: recordings up to 500 MB, documents up to 25 MB, metrics up to 10 MB, 40 files per review.
+Links that need a sign-in (Contentsquare, Hotjar, FullStory…) can't be opened: the agent never signs in.

@@ -87,6 +87,9 @@
       documents: list(r.documents, d => ({ name: str(d && d.name, 60), from: str(d && d.from, 40), used: str(d && d.used, 200) }), 8),
       style: { source: str(s.source, 200), bg: color(s.bg, '#FFFFFF'), text: color(s.text, '#111827'), muted: color(s.muted, '#6B7280'), accent: color(s.accent, '#2563EB'), font: fontOf(s.font), radius: radiusOf(s.radius) },
       interventions: ivs,
+      knowledge: list(r.knowledge, k => ({ category: str(k && k.category, 40), item: str(k && k.item, 120), detail: str(k && k.detail, 400), source: str(k && k.source, 120) }), 40),
+      painPoints: list(r.painPoints, p => ({ title: str(p && p.title, 120), where: str(p && p.where, 80), detail: str(p && p.detail, 400), source: str(p && p.source, 120), kind: ['recording', 'metrics', 'site'].includes(p && p.kind) ? p.kind : 'site' }), 12),
+      inputsRead: list(r.inputsRead, x => ({ name: str(x && x.name, 120), kind: str(x && x.kind, 30), status: str(x && x.status, 30), note: str(x && x.note, 200) }), 40),
     };
   }
   const adopt = result => { const a = cleanLive(result); if (a) DATA[a.site] = a; return a; };
@@ -94,22 +97,62 @@
   const sevPill = sev => `<span class="rounded px-1.5 py-0.5 ${sevCls[sev] || sevCls.Low}" style="font-size: 10px; line-height: 1.2;">${esc(sev)}</span>`;
   const openLink = (site, id) => `#/studio?site=${encodeURIComponent(site)}&cm=${encodeURIComponent(id)}`;
 
-  /* ---------- Settings → Organization: documents note ---------- */
-  const productField = $('#org-product').parentElement;
-  productField.insertAdjacentHTML('afterend', `
-    <div><label class="text-xs text-gray-400 block mb-1">Company documents the AI uses</label>
-      <div class="border border-gray-200 rounded px-3 py-2.5 space-y-1.5">
-        <div class="flex items-center gap-2 text-xs text-gray-600"><i data-icon="book-open text-gray-400" s="12"></i>Knowledge Base: tone of voice, personas, business goals, accessibility</div>
-        <div class="flex items-center gap-2 text-xs text-gray-400"><i data-icon="pen-tool text-gray-300" s="12"></i>Design system: not uploaded (AI copies styles from your site)</div>
-        <button type="button" class="text-xs text-blue-600 hover:underline flex items-center gap-1"><i data-icon="upload" s="11"></i> Upload design system or documents</button>
-      </div>
-      <p class="text-xs text-gray-400 mt-1">Every suggestion shows which document it is based on.</p>
-    </div>`);
+  /* Settings → Organization: the recording & document upload section now lives in index.html. */
+
+  /* ---------- What the user added in Settings (files, links, metrics) ---------- */
+  function gatherInputs() {
+    const k = window.kdInputs || {};
+    const metrics = typeof window.kdMetricsFiles === 'function' ? window.kdMetricsFiles() : [];
+    const g = {
+      recordings: [...(k.recordings || [])], documents: [...(k.documents || [])], metrics,
+      links: { recordings: [...(k.recLinks || [])], documents: [...(k.docLinks || [])] },
+    };
+    g.fileCount = g.recordings.length + g.documents.length + g.metrics.length;
+    g.linkCount = g.links.recordings.length + g.links.documents.length;
+    g.any = g.fileCount + g.linkCount > 0;
+    const parts = [];
+    const n = (c, w) => c ? `${c} ${w}${c > 1 ? 's' : ''}` : '';
+    [n(g.recordings.length, 'recording'), n(g.documents.length, 'document'), n(g.metrics.length, 'metrics file'), n(g.linkCount, 'link')].forEach(x => x && parts.push(x));
+    g.summary = parts.join(', ');
+    return g;
+  }
+  // Send one file to the agent computer. Big recordings can take a while, so allow up to 10 minutes.
+  async function upload(kind, name, body, pass, intake) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 600000);
+    const q = new URLSearchParams({ kind, name }); if (intake) q.set('intake', intake);
+    try {
+      const r = await fetch(`${AGENT_URL}/upload?${q}`, { method: 'POST', body, signal: ctl.signal, headers: { 'X-Demo-Password': pass } });
+      let b = {}; try { b = await r.json(); } catch (e) {}
+      return { status: r.status, body: b };
+    } catch (e) { return { status: 0, body: {} }; } finally { clearTimeout(timer); }
+  }
+
+  /* ---------- Knowledge Base and Dashboard: what the agent learned ---------- */
+  const kindIcon = { recording: 'video', metrics: 'chart-no-axes-column', site: 'smartphone' };
+  function renderLearned(a) {
+    const kb = $('#kb-ai'), kbEmpty = $('#kb-empty'), pain = $('#dash-pain');
+    const know = (a && a.knowledge) || [], pains = (a && a.painPoints) || [];
+    if (kb) {
+      kb.classList.toggle('hidden', !know.length); kbEmpty && kbEmpty.classList.toggle('hidden', !!know.length);
+      const cats = [...new Set(know.map(k => k.category || 'Other'))];
+      kb.innerHTML = know.length ? `<div><h1 class="text-gray-900">Knowledge Base</h1><p class="text-sm text-gray-400 mt-0.5">What the AI learned from ${esc(a.site)}'s documents. Each item shows where it came from.</p></div>
+        ${cats.map(c => `<div class="bg-white border border-gray-200 rounded"><div class="px-4 py-3 border-b border-gray-200 text-sm text-gray-900" style="font-weight: 600;">${esc(c)}</div>
+          <ul class="divide-y divide-gray-50">${know.filter(k => (k.category || 'Other') === c).map(k => `<li class="px-4 py-3"><p class="text-sm text-gray-800" style="font-weight: 500;">${esc(k.item)}</p>${k.detail ? `<p class="text-xs text-gray-500 mt-0.5 leading-relaxed">${esc(k.detail)}</p>` : ''}<p class="text-xs text-gray-400 mt-1 flex items-center gap-1"><i data-icon="file-text" s="11"></i>${esc(k.source)}</p></li>`).join('')}</ul></div>`).join('')}` : '';
+    }
+    if (pain) {
+      pain.classList.toggle('hidden', !pains.length);
+      pain.innerHTML = pains.length ? `<div class="bg-white border border-gray-200 rounded">
+        <div class="flex items-center gap-2 px-4 py-3 border-b border-gray-200"><i data-icon="triangle-alert text-gray-500" s="15"></i><span class="text-sm text-gray-900" style="font-weight: 600;">Where people get stuck</span><span class="text-xs text-gray-400">${esc(a.site)}</span></div>
+        <ul class="divide-y divide-gray-50">${pains.map(p => `<li class="px-4 py-3 flex gap-3"><i data-icon="${kindIcon[p.kind]} text-gray-400 shrink-0 mt-0.5" s="14"></i><div class="min-w-0"><p class="text-sm text-gray-800" style="font-weight: 500;">${esc(p.title)}${p.where ? ` <span class="text-gray-400" style="font-weight: 400;">· ${esc(p.where)}</span>` : ''}</p>${p.detail ? `<p class="text-xs text-gray-500 mt-0.5 leading-relaxed">${esc(p.detail)}</p>` : ''}<p class="text-xs text-gray-400 mt-1">${esc(p.source)}</p></div></li>`).join('')}</ul></div>` : '';
+    }
+  }
 
   /* ---------- Dashboard → Live Interventions ---------- */
   function renderLive(domain) {
     $$('#live-rows tr[data-ai]').forEach(r => r.remove());
     const a = domain && analysisFor(domain);
+    renderLearned(a);
     const pill = $('#live-ai-pill');
     if (!a) { pill.classList.add('hidden'); return; }
     pill.textContent = `${a.interventions.length} AI suggestions · ${a.site}`;
@@ -149,7 +192,8 @@
     store.set(raw.trim());
     const a = analysisFor(domain);
     renderLive(null);
-    if (!a && AGENT_URL) { liveFlow(domain, run); return; }
+    // New files or links always get a fresh live review, even for a site that was reviewed before
+    if (AGENT_URL && (!a || gatherInputs().any)) { liveFlow(domain, run); return; }
     const docs = a ? a.documents.filter(d => d.from !== 'Not uploaded').map(d => d.name).join(', ') : 'Knowledge Base';
     const lines = [`Reading your documents: ${docs}`];
     if (a && a.documents.some(d => d.from === 'Not uploaded')) lines.push(`No design system uploaded: copying colors and fonts from ${a.site}`);
@@ -192,7 +236,8 @@
     $('#scan-result').innerHTML = `<div class="mt-3 border-t border-gray-200 pt-3">
       <p class="text-sm text-gray-800" style="font-weight: 600;">Found ${a.interventions.length} design opportunities on ${esc(a.site)}</p>
       <ul class="mt-2 space-y-1.5">${a.interventions.map(cm => `<li class="flex items-start gap-2 text-xs"><span class="flex-shrink-0 w-14">${sevPill(cm.severity)}</span><span><a class="text-gray-700 hover:underline" href="${openLink(a.site, cm.id)}">${esc(cm.name)}</a><span class="block text-gray-400">${esc(cm.page)}</span></span></li>`).join('')}</ul>
-      <div class="flex items-center gap-3 mt-3"><a href="#/" class="text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700">View in Live Interventions →</a></div>
+      ${a.inputsRead && a.inputsRead.length ? `<p class="text-xs text-gray-500 mt-3" style="font-weight: 500;">Your files and links</p><ul class="mt-1 space-y-1">${a.inputsRead.map(x => `<li class="text-xs flex gap-2"><span class="${x.status === 'Read' ? 'text-gray-500' : 'text-red-500'} flex-shrink-0 w-24">${esc(x.status)}</span><span class="text-gray-700 min-w-0 break-words">${esc(x.name)}${x.note ? `<span class="block text-gray-400">${esc(x.note)}</span>` : ''}</span></li>`).join('')}</ul>` : ''}
+      <div class="flex items-center gap-3 mt-3"><a href="#/" class="text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700">View in Live Interventions →</a>${a.knowledge && a.knowledge.length ? '<a href="#/knowledge-base" class="text-xs text-blue-600 hover:underline">Knowledge Base →</a>' : ''}</div>
       <p class="text-xs text-gray-400 mt-3">${a.live ? 'Reviewed live' : 'Demo: these findings were produced'} by the coach mark agent on ${esc(a.analyzedOn)} (${esc(a.device)}). ${esc(a.method)}</p></div>`;
     icons();
   }
@@ -232,24 +277,27 @@
   };
 
   async function liveFlow(domain, run) {
+    const inputs = gatherInputs();
     openScanBox(`Checking ${domain}`);
-    setLines([`Looking for a saved review of ${domain}`], true);
-    const saved = await agent('/results/' + encodeURIComponent(domain));
-    if (run !== scanRun) return;
-    if (saved.status === 200 && saved.body.result) {
-      const a = adopt(saved.body.result);
-      if (a) { setLines([`Found a saved review of ${a.site}`], false); return showFound(a); }
-    }
+    if (!inputs.any) {
+      setLines([`Looking for a saved review of ${domain}`], true);
+      const saved = await agent('/results/' + encodeURIComponent(domain));
+      if (run !== scanRun) return;
+      if (saved.status === 200 && saved.body.result) {
+        const a = adopt(saved.body.result);
+        if (a) { setLines([`Found a saved review of ${a.site}`], false); return showFound(a); }
+      }
+    } else setLines([`Getting ready to send your ${inputs.summary}`], true);
     const h = await agent('/health');
     if (run !== scanRun) return;
-    setLines([`No saved review of ${domain} yet`], false);
+    setLines([inputs.any ? `You added ${inputs.summary}` : `No saved review of ${domain} yet`], false);
     if (h.status !== 200 || !h.body.ok) {
       return showMsg('The live AI agent is offline right now', 'The computer that runs live reviews can’t be reached. Sites already reviewed still work: dell.com, apple.com and deloittedigital.com.');
     }
     const left = Number.isFinite(h.body.dailyLimit) && Number.isFinite(h.body.reviewsToday) ? Math.max(0, h.body.dailyLimit - h.body.reviewsToday) : null;
     $('#scan-result').innerHTML = `<div class="mt-3 border-t border-gray-200 pt-3">
       <p class="text-sm text-gray-800" style="font-weight: 500;">Run a live AI review of ${esc(domain)}?</p>
-      <p class="text-xs text-gray-500 mt-1">The agent opens the site on a phone-size screen, finds where people get stuck and suggests coach marks. It takes about 10–20 minutes.${left !== null ? ` Live reviews left today: ${left}.` : ''}</p>
+      <p class="text-xs text-gray-500 mt-1">${inputs.any ? `The agent reads your ${esc(inputs.summary)}, then opens the site on a phone-size screen, finds where people get stuck and suggests coach marks. Your files are deleted from the agent computer when the review ends.` : 'The agent opens the site on a phone-size screen, finds where people get stuck and suggests coach marks.'} It takes about 10–20 minutes.${left !== null ? ` Live reviews left today: ${left}.` : ''}</p>
       <label for="live-pass" class="text-xs text-gray-400 block mt-3 mb-1">Demo password</label>
       <div class="flex items-center gap-2">
         <input id="live-pass" type="password" autocomplete="off" class="border border-gray-200 rounded px-2.5 py-1.5 text-sm w-48 focus:outline-none focus:border-blue-400">
@@ -260,7 +308,27 @@
       const pass = $('#live-pass').value;
       if (!pass) { $('#live-err').textContent = 'Enter the demo password.'; return; }
       $('#live-start').disabled = true; $('#live-err').textContent = '';
-      const r = await agent('/review', { method: 'POST', body: JSON.stringify({ site: domain, password: pass }) });
+      // Send files first (one at a time), then start the review with them
+      let intake = '';
+      const queueFiles = [
+        ...inputs.recordings.map(f => ['recording', f.name, f]),
+        ...inputs.documents.map(f => ['document', f.name, f]),
+        ...inputs.metrics.map(m => ['metrics', m.name, new Blob([m.csv], { type: 'text/csv' })]),
+      ];
+      const sent = [];
+      for (let i = 0; i < queueFiles.length; i++) {
+        const [kind, name, body] = queueFiles[i];
+        setLines([...sent, `Sending ${name} (${i + 1} of ${queueFiles.length})`], true);
+        const u = await upload(kind, name, body, pass, intake);
+        if (run !== scanRun) return;
+        if (u.status === 200 && u.body.intake) { intake = String(u.body.intake); sent.push(`Sent ${name}`); continue; }
+        setLines(sent, false);
+        $('#live-start').disabled = false;
+        const why = { wrong_password: 'Wrong demo password.', too_many_attempts: 'Too many tries. Wait a little while.', too_big: `${name} is too big (limit ${u.body.limitMB || ''} MB).`, bad_file_type: `${name} is a file type the agent can't read.`, too_many_files: 'Too many files for one review.' }[u.body.error];
+        $('#live-err').textContent = why || (u.status === 0 ? `Couldn't send ${name}. Check the agent computer is on, then try again.` : `Couldn't send ${name}. Try again.`);
+        return;
+      }
+      const r = await agent('/review', { method: 'POST', body: JSON.stringify({ site: domain, password: pass, intake: intake || undefined, links: inputs.linkCount ? inputs.links : undefined }) });
       if (run !== scanRun) return;
       if (r.status === 200 && r.body.result) {
         const a = adopt(r.body.result);

@@ -18,6 +18,7 @@
     label { font-weight: 500; }
     input, textarea, select { font-weight: 400; }
   }
+  [data-sample] { display: none !important; }
   [data-switch][data-on="true"] .sw-off, [data-switch][data-on="false"] .sw-on { display: none; }
 </style>
 <script src="data/analyses.js"></script>
@@ -136,6 +137,7 @@
     <nav class="flex-1 overflow-y-auto py-2 px-2" id="nav">
       <a data-route="dashboard" href="#/" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="layout-dashboard" s="15"></i><span class="flex-1">Dashboard</span></a>
       <a data-route="studio" href="#/studio" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="pen-tool" s="15"></i><span class="flex-1">Coach Mark Studio</span></a>
+      <a data-route="analytics" href="#/analytics" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="trending-up" s="15"></i><span class="flex-1">Analytics</span></a>
       <a data-route="knowledge-base" href="#/knowledge-base" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="book-open" s="15"></i><span class="flex-1">Knowledge Base</span></a>
       <a data-route="settings" href="#/settings" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="settings" s="15"></i><span class="flex-1">Settings</span></a>
     </nav>
@@ -166,14 +168,14 @@
 <section data-page="dashboard" class="hidden">
 <div class="p-6 space-y-4">
   <div class="flex items-center justify-between">
-    <div><h1 class="text-gray-900">Dashboard</h1><p class="text-sm text-gray-400 mt-0.5">Week of Jul 14–20, 2026 · Auto-synced from Amplitude</p></div>
-    <div class="flex items-center gap-2">
+    <div><h1 class="text-gray-900">Dashboard</h1><p class="text-sm text-gray-400 mt-0.5">What the AI found in your product, recordings and data</p></div>
+    <div data-sample class="flex items-center gap-2">
       <div class="flex items-center gap-1.5 text-xs text-gray-500 border border-gray-200 rounded px-3 py-1.5"><i data-icon="brain text-blue-600" s="12"></i>AI Readiness 92%</div>
       <button class="flex items-center gap-1.5 border border-gray-200 rounded px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-50"><i data-icon="refresh-cw" s="13"></i> Refresh</button>
     </div>
   </div>
 
-  <div class="bg-white border border-gray-200 rounded px-4 py-3">
+  <div data-sample class="bg-white border border-gray-200 rounded px-4 py-3">
     <div class="flex items-center gap-2 flex-wrap">
       <span class="text-xs text-gray-400 flex-shrink-0">Filters:</span>
       <select class="text-xs border border-gray-200 rounded px-2 py-1.5 text-gray-600 bg-white"><option>All Journeys</option><option>Onboarding</option><option>Authentication</option><option>Feature Discovery</option><option>Checkout</option><option>Payments</option><option>Profile &amp; Account</option><option>Settings</option><option>Collaboration</option><option>Data Export</option><option>Subscription &amp; Billing</option><option>Support &amp; Help</option></select>
@@ -185,10 +187,19 @@
     </div>
   </div>
 
-  <div class="grid grid-cols-[1fr_280px] gap-5">
-    <div class="space-y-5">
+  <!-- Empty state (shown until there is something real to show) -->
+  <div id="dash-empty" class="bg-white border border-gray-200 rounded px-6 py-10 text-center">
+    <div class="w-10 h-10 mx-auto rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center mb-3"><i data-icon="inbox text-gray-400" s="18"></i></div>
+    <p class="text-sm text-gray-800" style="font-weight: 600;">Nothing here yet</p>
+    <p class="text-xs text-gray-400 mt-1 max-w-[360px] mx-auto">Add your website, session recordings, documents and metrics. The AI's findings and coach mark suggestions will show up here.</p>
+    <a href="#/settings?tab=org" class="inline-flex items-center gap-1.5 mt-4 text-sm bg-gray-900 text-white rounded px-4 py-2 hover:bg-gray-800"><i data-icon="upload" s="13"></i> Add your product and data</a>
+  </div>
+  <a id="dash-metrics" href="#/analytics" class="hidden flex items-center gap-3 bg-white border border-gray-200 rounded px-4 py-3 hover:border-gray-300"><i data-icon="trending-up text-blue-600" s="16"></i><span class="flex-1 text-sm text-gray-700"></span><span class="text-xs text-blue-600">Open Analytics →</span></a>
+
+  <div class="grid grid-cols-1 gap-5">
+    <div class="space-y-5 min-w-0">
       <!-- Weekly AI Opportunity Queue -->
-      <div class="bg-white border border-gray-200 rounded">
+      <div data-sample class="bg-white border border-gray-200 rounded">
         <div class="flex items-center justify-between px-4 py-3 border-b border-gray-200">
           <div class="flex items-center gap-2"><i data-icon="brain text-blue-600" s="15"></i><span class="text-sm text-gray-900" style="font-weight: 600;">Weekly AI Opportunity Queue</span><span class="text-xs bg-blue-50 text-blue-600 border border-blue-100 rounded-full px-2">3 new</span><span class="text-xs bg-gray-50 text-gray-400 border border-gray-200 rounded px-2 py-0.5">AI analysis</span></div>
           <button class="text-xs text-blue-600 hover:underline">View in Insights Hub →</button>
@@ -200,8 +211,9 @@
         </div>
       </div>
 
+      <div id="dash-pain" class="hidden"></div>
       <!-- Live Interventions -->
-      <div class="bg-white border border-gray-200 rounded">
+      <div id="live-card" class="hidden bg-white border border-gray-200 rounded">
         <div class="flex items-center justify-between px-4 py-3 border-b border-gray-200"><div class="flex items-center gap-2"><i data-icon="activity text-gray-500" s="15"></i><span class="text-sm text-gray-900" style="font-weight: 600;">Live Interventions</span><span id="live-ai-pill" class="hidden text-xs bg-blue-50 text-blue-600 border border-blue-100 rounded-full px-2"></span></div><button class="text-xs text-blue-600 hover:underline">Full analytics →</button></div>
         <div class="overflow-x-auto">
           <table class="w-full">
@@ -213,7 +225,7 @@
     </div>
 
     <!-- Right rail -->
-    <div class="space-y-4">
+    <div data-sample class="space-y-4">
       <div class="bg-white border border-gray-200 rounded">
         <div class="flex items-center gap-2 px-4 py-3 border-b border-gray-200"><i data-icon="clock text-gray-400" s="14"></i><span class="text-sm text-gray-900" style="font-weight: 600;">Expiring Soon</span></div>
         <div class="p-3 space-y-2">
@@ -257,6 +269,15 @@
 <!-- =====================================================================
      COACH MARK STUDIO
 ====================================================================== -->
+<section data-page="studio-empty" class="hidden">
+<div class="p-6"><div class="bg-white border border-gray-200 rounded px-6 py-10 text-center">
+    <div class="w-10 h-10 mx-auto rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center mb-3"><i data-icon="pen-tool text-gray-400" s="18"></i></div>
+    <p class="text-sm text-gray-800" style="font-weight: 600;">No coach mark suggestions yet</p>
+    <p class="text-xs text-gray-400 mt-1 max-w-[380px] mx-auto">Add your website, session recordings and metrics. The AI suggests coach marks for the places people get stuck, and you can open each one here.</p>
+    <a href="#/settings?tab=org" class="inline-flex items-center gap-1.5 mt-4 text-sm bg-gray-900 text-white rounded px-4 py-2 hover:bg-gray-800"><i data-icon="upload" s="13"></i> Add your product and data</a>
+  </div></div>
+</section>
+
 <section data-page="studio" class="hidden h-full">
 <div class="flex h-full overflow-hidden">
   <!-- Intervention types tree -->
@@ -399,8 +420,19 @@
 <!-- =====================================================================
      KNOWLEDGE BASE
 ====================================================================== -->
+<section data-page="analytics" class="hidden">
+<div id="an-root" class="p-4 sm:p-6 space-y-4"></div>
+</section>
+
 <section data-page="knowledge-base" class="hidden h-full">
-<div class="flex h-full overflow-hidden">
+<div id="kb-ai" class="hidden p-4 sm:p-6 space-y-4"></div>
+<div id="kb-empty" class="p-6"><div class="bg-white border border-gray-200 rounded px-6 py-10 text-center">
+    <div class="w-10 h-10 mx-auto rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center mb-3"><i data-icon="book-open text-gray-400" s="18"></i></div>
+    <p class="text-sm text-gray-800" style="font-weight: 600;">Your Knowledge Base is empty</p>
+    <p class="text-xs text-gray-400 mt-1 max-w-[380px] mx-auto">Upload your design system, tone of voice, personas and business goals. Once the AI has read them, what it learned shows here, with the document each item came from.</p>
+    <a href="#/settings?tab=org" class="inline-flex items-center gap-1.5 mt-4 text-sm bg-gray-900 text-white rounded px-4 py-2 hover:bg-gray-800"><i data-icon="upload" s="13"></i> Add documents</a>
+  </div></div>
+<div data-sample class="flex h-full overflow-hidden">
   <div class="w-[200px] flex-shrink-0 bg-white border-r border-gray-200 p-3">
     <p class="text-xs text-gray-400 uppercase tracking-wide px-2 mb-2">Knowledge Base</p>
     <button data-tab="kb:business" class="w-full flex items-center gap-2.5 px-3 py-2 rounded text-sm mb-0.5 text-left transition-colors bg-blue-50 text-blue-600"><i data-icon="briefcase" s="14"></i>Business</button>
@@ -590,10 +622,87 @@
 
     <!-- Organization -->
     <div data-panel="set:org" class="p-6 max-w-[480px] hidden"><div class="space-y-4">
-      <div><label class="text-xs text-gray-400 block mb-1">Organization Name</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-300" value="Acme Corporation"></div>
-      <div><label class="text-xs text-gray-400 block mb-1">Industry</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-300" value="SaaS / Technology"></div>
-      <div><label class="text-xs text-gray-400 block mb-1">Team Size</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-300" value="50–200 employees"></div>
-      <div><label class="text-xs text-gray-400 block mb-1">Primary Product</label><input id="org-product" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-300" value="acme.com web app"><p class="text-xs text-gray-400 mt-1">Your website or web app. When you save, the AI looks at it and logs design opportunities under Live Interventions.</p></div>
+      <div><label class="text-xs text-gray-400 block mb-1">Organization Name</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300" value="" placeholder="Your company name"></div>
+      <div><label class="text-xs text-gray-400 block mb-1">Industry</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300" value="" placeholder="e.g. Pet food, online store"></div>
+      <div><label class="text-xs text-gray-400 block mb-1">Team Size</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300" value="" placeholder="e.g. 10–50 employees"></div>
+      <div><label class="text-xs text-gray-400 block mb-1">Primary Product</label><input id="org-product" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300" value="" placeholder="e.g. yourcompany.com"><p class="text-xs text-gray-400 mt-1">Your website or web app. When you save, the AI looks at it and logs design opportunities under Live Interventions.</p></div>
+
+      <!-- Uploads: session recordings + business documents -->
+      <div id="org-uploads" class="space-y-4 pt-4 border-t border-gray-100">
+        <div>
+          <p class="text-sm text-gray-700" style="font-weight: 600;">Help the AI understand your users</p>
+          <p class="text-xs text-gray-400 mt-0.5">Add these before you save. The AI uses them to find where people get stuck and to write suggestions that fit your business.</p>
+        </div>
+
+        <div data-upload="recordings">
+          <p class="text-xs text-gray-400 mb-1" style="font-weight: 500;">Session recordings</p>
+          <label data-drop class="flex flex-col items-center justify-center text-center gap-1 border border-dashed border-gray-300 rounded px-4 py-5 cursor-pointer transition-colors hover:border-blue-300 hover:bg-blue-50 focus-within:border-blue-400 focus-within:bg-blue-50">
+            <i data-icon="video text-gray-400" s="20"></i>
+            <span class="text-sm text-gray-700">Drop recordings here or <span class="text-blue-600">browse</span></span>
+            <span class="text-xs text-gray-400">Video (MP4, MOV, WebM) or an export from Hotjar, FullStory or Clarity (JSON, CSV)</span>
+            <input type="file" multiple accept="video/*,.mp4,.mov,.webm,.json,.csv" class="sr-only" aria-label="Upload session recordings">
+          </label>
+          <ul data-files class="mt-2 space-y-1"></ul>
+          <div class="flex items-center gap-2 my-3"><div class="flex-1 border-t border-gray-100"></div><span class="text-xs text-gray-400">or paste a link</span><div class="flex-1 border-t border-gray-100"></div></div>
+          <label for="rec-url" class="sr-only">Session recording link</label>
+          <form id="rec-form" novalidate class="flex gap-2">
+            <div class="flex-1 min-w-0 flex items-center gap-2 border border-gray-200 rounded px-3 focus-within:border-blue-300">
+              <i data-icon="link text-gray-400 shrink-0" s="14"></i>
+              <input id="rec-url" type="url" inputmode="url" autocomplete="off" placeholder="https://..." class="w-full min-w-0 py-2 text-sm text-gray-700 outline-none placeholder-gray-300">
+            </div>
+            <button type="submit" class="text-sm border border-gray-200 rounded px-4 py-2 text-gray-700 hover:bg-gray-50 shrink-0">Add</button>
+          </form>
+          <p id="rec-error" class="hidden text-xs text-red-500 mt-1" role="alert"></p>
+          <ul id="rec-list" class="mt-2 space-y-1"></ul>
+          <p class="text-xs text-gray-400 mt-1">For example a recording link from Hotjar, FullStory, Clarity or Loom. Recordings of real people using your product show where they pause, go back or give up.</p>
+        </div>
+
+        <div data-upload="documents">
+          <p class="text-xs text-gray-400 mb-1" style="font-weight: 500;">Business documents</p>
+          <label data-drop class="flex flex-col items-center justify-center text-center gap-1 border border-dashed border-gray-300 rounded px-4 py-5 cursor-pointer transition-colors hover:border-blue-300 hover:bg-blue-50 focus-within:border-blue-400 focus-within:bg-blue-50">
+            <i data-icon="file-text text-gray-400" s="20"></i>
+            <span class="text-sm text-gray-700">Drop documents here or <span class="text-blue-600">browse</span></span>
+            <span class="text-xs text-gray-400">PDF, Word, Markdown, text, spreadsheets or images</span>
+            <input type="file" multiple accept=".pdf,.doc,.docx,.md,.txt,.csv,.xlsx,.png,.jpg,.jpeg,.svg" class="sr-only" aria-label="Upload business documents">
+          </label>
+          <div class="flex flex-wrap items-center gap-1 mt-2">
+            <span class="text-xs text-gray-400 mr-0.5">Helpful to include:</span>
+            <span class="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-full px-2 py-0.5">Design system</span>
+            <span class="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-full px-2 py-0.5">Tone of voice</span>
+            <span class="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-full px-2 py-0.5">User personas</span>
+            <span class="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-full px-2 py-0.5">Business goals</span>
+            <span class="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-full px-2 py-0.5">Accessibility rules</span>
+          </div>
+          <ul data-files class="mt-2 space-y-1"></ul>
+          <div class="flex items-center gap-2 my-3"><div class="flex-1 border-t border-gray-100"></div><span class="text-xs text-gray-400">or paste a link</span><div class="flex-1 border-t border-gray-100"></div></div>
+          <label for="doc-url" class="sr-only">Business document link</label>
+          <form id="doc-form" novalidate class="flex gap-2">
+            <div class="flex-1 min-w-0 flex items-center gap-2 border border-gray-200 rounded px-3 focus-within:border-blue-300">
+              <i data-icon="link text-gray-400 shrink-0" s="14"></i>
+              <input id="doc-url" type="url" inputmode="url" autocomplete="off" placeholder="https://..." class="w-full min-w-0 py-2 text-sm text-gray-700 outline-none placeholder-gray-300">
+            </div>
+            <button type="submit" class="text-sm border border-gray-200 rounded px-4 py-2 text-gray-700 hover:bg-gray-50 shrink-0">Add</button>
+          </form>
+          <p id="doc-error" class="hidden text-xs text-red-500 mt-1" role="alert"></p>
+          <ul id="doc-list" class="mt-2 space-y-1"></ul>
+          <p class="text-xs text-gray-400 mt-1">For example a Google Doc, Notion page, Figma file or your design system website.</p>
+          <p class="text-xs text-gray-400 mt-2">Every suggestion shows which document it is based on.</p>
+        </div>
+
+        <div id="metrics-upload">
+          <p class="text-xs text-gray-400 mb-1" style="font-weight: 500;">Company metrics</p>
+          <label data-drop class="flex flex-col items-center justify-center text-center gap-1 border border-dashed border-gray-300 rounded px-4 py-5 cursor-pointer transition-colors hover:border-blue-300 hover:bg-blue-50 focus-within:border-blue-400 focus-within:bg-blue-50">
+            <i data-icon="chart-no-axes-column text-gray-400" s="20"></i>
+            <span class="text-sm text-gray-700">Drop metrics files here or <span class="text-blue-600">browse</span></span>
+            <span class="text-xs text-gray-400">CSV exports from Google Analytics, Mixpanel or Amplitude</span>
+            <input type="file" multiple accept=".csv,text/csv" class="sr-only" aria-label="Upload metrics files">
+          </label>
+          <p id="metrics-error" class="hidden text-xs text-red-500 mt-1" role="alert"></p>
+          <ul id="metrics-list" class="mt-2 space-y-1"></ul>
+          <p class="text-xs text-gray-400 mt-1">The files are read in your browser right away and shown under <a href="#/analytics" class="text-blue-600 hover:underline">Analytics</a>. Only numbers from your files are shown.</p>
+        </div>
+      </div>
+
       <div><label class="text-xs text-gray-400 block mb-1">Data Processing Region</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-300" value="US-East"></div>
       <div class="pt-2 flex items-center gap-3"><button id="org-save" class="text-sm bg-gray-900 text-white rounded px-4 py-2 hover:bg-gray-800">Save</button><button class="text-sm border border-red-200 text-red-500 rounded px-4 py-2 hover:bg-red-50">Delete Organization</button></div>
       <div id="org-scan" class="hidden"></div>
@@ -654,13 +763,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 // Dashboard — Live Interventions
-const live = [
-  ['CM-001','Onboarding Tooltip v2','Live','Onboarding','Tooltip','12.4%','7.1%','Production','v3'],
-  ['CM-002','Checkout Recovery Banner','Live','Checkout','Banner','9.8%','4.3%','Production','v1'],
-  ['CM-003','Dark Mode Announcement','Paused','Feature Discovery','Feature Announcement','—','—','Staging','v2'],
-  ['CM-004','Export Permission Guide','Draft','Data Export','Hotspot','—','—','—','v1'],
-  ['CM-005','Trial Expiry Warning','Live','Subscription','Modal','31.2%','18.7%','Production','v2'],
-];
+const live = []; // no sample rows: only real AI suggestions are shown
 const statusCls = { Live: 'bg-gray-100 text-gray-700', Paused: 'bg-gray-50 text-gray-500', Draft: 'bg-gray-50 text-gray-400' };
 $('#live-rows').innerHTML = live.map(([id,name,st,j,t,ctr,conv,env,ver]) => `
   <tr class="border-b border-gray-50 hover:bg-gray-50">
@@ -834,6 +937,69 @@ $$('i[data-icon]').forEach(el => {
 });
 lucide.createIcons();
 
+/* ---------------- Settings → Organization: recording & document uploads ---------------- */
+// Files are only listed in the page; nothing is sent anywhere.
+const fmtSize = b => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(0) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+window.kdInputs = window.kdInputs || {}; // read by agent-demo.js when Save sends everything to the agent
+$$('[data-upload]').forEach(box => {
+  const files = [];
+  window.kdInputs[box.dataset.upload] = files;
+  const drop = $('[data-drop]', box), input = $('input[type=file]', box), list = $('[data-files]', box);
+  const icon = box.dataset.upload === 'recordings' ? 'video' : 'file-text';
+  const render = () => {
+    list.innerHTML = files.map((f, i) => `
+      <li class="flex items-center gap-2 border border-gray-200 rounded px-2.5 py-1.5 bg-white">
+        <i data-lucide="${icon}" width="13" height="13" class="text-gray-400 shrink-0"></i>
+        <span class="text-xs text-gray-700 truncate flex-1" title="${escHtml(f.name)}">${escHtml(f.name)}</span>
+        <span class="text-xs text-gray-400 shrink-0">${fmtSize(f.size)}</span>
+        <button type="button" data-remove="${i}" class="p-1 -mr-1 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-100" aria-label="Remove ${escHtml(f.name)}"><i data-lucide="x" width="12" height="12"></i></button>
+      </li>`).join('');
+    lucide.createIcons();
+  };
+  const add = list => {
+    [...list].forEach(f => { if (!files.some(x => x.name === f.name && x.size === f.size)) files.push(f); });
+    render();
+  };
+  input.addEventListener('change', () => { add(input.files); input.value = ''; });
+  list.addEventListener('click', e => {
+    const b = e.target.closest('[data-remove]');
+    if (b) { files.splice(+b.dataset.remove, 1); render(); }
+  });
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('!border-blue-400', '!bg-blue-50'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('!border-blue-400', '!bg-blue-50'); }));
+  drop.addEventListener('drop', e => add(e.dataTransfer.files));
+});
+
+// Link lists for session recordings and business documents (nothing is opened or fetched)
+[['rec', 'video', 'Paste a link to a session recording.'], ['doc', 'link', 'Paste a link to a document.']].forEach(([id, icon, emptyMsg]) => {
+  const links = []; window.kdInputs[id + 'Links'] = links;
+  const form = $(`#${id}-form`), input = $(`#${id}-url`), err = $(`#${id}-error`), list = $(`#${id}-list`);
+  const showErr = msg => { err.textContent = msg; err.classList.toggle('hidden', !msg); input.setAttribute('aria-invalid', msg ? 'true' : 'false'); };
+  const render = () => {
+    list.innerHTML = links.map((u, i) => `
+      <li class="flex items-center gap-2 border border-gray-200 rounded px-2.5 py-1.5 bg-white">
+        <i data-lucide="${icon}" width="13" height="13" class="text-gray-400 shrink-0"></i>
+        <span class="text-xs text-gray-700 truncate flex-1" title="${escHtml(u)}">${escHtml(u.replace(/^https?:\/\//, ''))}</span>
+        <button type="button" data-remove="${i}" class="p-1 -mr-1 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-100" aria-label="Remove link ${escHtml(u)}"><i data-lucide="x" width="12" height="12"></i></button>
+      </li>`).join('');
+    lucide.createIcons();
+  };
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    let raw = input.value.trim();
+    if (!raw) return showErr(emptyMsg);
+    if (!/^https?:\/\//i.test(raw)) raw = 'https://' + raw;
+    let url;
+    try { url = new URL(raw); } catch { url = null; }
+    if (!url || !url.hostname.includes('.')) return showErr('That doesn’t look like a link. It should start with https://');
+    if (links.includes(url.href)) return showErr('You already added this link.');
+    showErr(''); links.push(url.href); input.value = ''; render();
+  });
+  input.addEventListener('input', () => showErr(''));
+  list.addEventListener('click', e => { const b = e.target.closest('[data-remove]'); if (b) { links.splice(+b.dataset.remove, 1); render(); } });
+});
+
 /* ---------------- Interactions ---------------- */
 const swap = (el, on, onCls, offCls) => {
   el.classList.remove(...(on ? offCls : onCls).split(' '));
@@ -841,7 +1007,7 @@ const swap = (el, on, onCls, offCls) => {
 };
 
 // Page routing
-const titles = { dashboard: 'Dashboard', studio: 'Coach Mark Studio', 'knowledge-base': 'Knowledge Base', settings: 'Settings' };
+const titles = { dashboard: 'Dashboard', studio: 'Coach Mark Studio', analytics: 'Analytics', 'knowledge-base': 'Knowledge Base', settings: 'Settings' };
 function route() {
   const key = (location.hash.replace(/^#\/?/, '').split('?')[0] || 'dashboard');
   const onSignup = key === 'signup';
@@ -850,7 +1016,11 @@ function route() {
   document.title = onSignup ? 'Sign up — kae.do' : 'kae.do — Coachmark Wireframe V3';
   if (onSignup) { window.scrollTo(0, 0); return; }
   const page = titles[key] ? key : 'dashboard';
-  $$('section[data-page]').forEach(s => s.classList.toggle('hidden', s.dataset.page !== page));
+  const query = new URLSearchParams(location.hash.split('?')[1] || '');
+  // Studio shows a suggestion only when one is opened (…?site=…); otherwise its empty state
+  const shown = page === 'studio' && !query.get('site') ? 'studio-empty' : page;
+  $$('section[data-page]').forEach(s => s.classList.toggle('hidden', s.dataset.page !== shown));
+  if (page === 'settings' && query.get('tab')) $(`[data-tab="set:${query.get('tab')}"]`)?.click();
   $$('#nav a[data-route]').forEach(a => swap(a, a.dataset.route === page, 'bg-blue-50 text-blue-600', 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'));
   $('#crumb').textContent = titles[page];
   $('main').scrollTop = 0;
@@ -870,6 +1040,7 @@ $$('[data-tab]').forEach(btn => btn.addEventListener('click', () => {
   $$(`[data-panel^="${group}:"]`).forEach(p => p.classList.toggle('hidden', p.dataset.panel !== btn.dataset.tab));
   if (group === 'kb') { $('#kb-title').textContent = btn.textContent.trim(); const sc = btn.closest('.flex')?.querySelector('.overflow-y-auto'); if (sc) sc.scrollTop = 0; }
 }));
+route();
 
 // Single-select pills
 const pillStyles = {
@@ -1019,6 +1190,7 @@ $('#viewport').addEventListener('change', e => {
 })();
 </script>
 <script src="data/agent-config.js"></script>
+<script src="analytics.js"></script>
 <script src="agent-demo.js"></script>
 </body>
 </html>
