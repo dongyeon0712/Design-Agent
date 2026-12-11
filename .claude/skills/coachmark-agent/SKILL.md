@@ -50,7 +50,8 @@ Add or replace `window.KAE_ANALYSES['<site>']` in `coachmark-demo/data/analyses.
 Positions are phone pixels on the 375-px-wide screenshot. Headline and body follow the tone document's word limit.
 
 ## 5b. Check your own work before saving
-For every suggestion ask: does it rest on evidence (a recording moment, a metrics file, or something seen on the site)? Does the wording follow the tone document? Does it fit a 375-px phone screen without covering what it points at? Are brand colors and logo unchanged? Drop or fix any that fail, and say what you dropped.
+For every suggestion ask: does it rest on evidence (a recording moment, a metrics file, or something seen on the site)? Does the wording follow the tone document? Does it fit a 375-px phone screen without covering what it points at? Are brand colors and logo unchanged? Do the words only describe what the site really does today (never promise a feature you didn't see, like "we'll format it as you type")? Drop or fix any that fail, and say what you dropped.
+A screen you can't open live (like checkout) can still get a coach mark: use a picture from the company's recording as its screenshot, and say so in `flags`.
 
 ## 6. Check it in the demo
 Serve the folder (`python3 -m http.server 8765` from `coachmark-demo/`, run in the background) and open `http://127.0.0.1:8765/#/settings` in the built-in browser. Save the site as Primary Product, then confirm: the review steps play, rows appear under Live Interventions, and every eye button opens the right screenshot with the coach mark pointing at the right element, in both Before and After. Fix anything that overlaps or points to the wrong place.

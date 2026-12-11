@@ -78,7 +78,7 @@
         content: { headline: str(c.headline, 80), body: str(c.body, 200), cta: str(c.cta, 30), secondary: str(c.secondary, 30) },
         variants: list(cm.variants, v => ({ name: str(v && v.name, 60), headline: str(v && v.headline, 80), body: str(v && v.body, 200), cta: str(v && v.cta, 30) }), 4),
       };
-    }, 8).filter(cm => cm.before.shot && cm.after.shot);
+    }, 8); // keep suggestions without a screenshot: the Studio shows them with a note instead
     if (!ivs.length) return null;
     ivs.forEach((cm, i) => { if (ivs.findIndex(o => o.id === cm.id) !== i) cm.id += '-' + (i + 1); });
     return {
@@ -521,10 +521,11 @@
             <span class="text-xs text-gray-400">${esc(a.site)} · phone</span>
           </div>
           <div class="relative bg-white border border-gray-300 shadow-sm overflow-hidden select-none" style="width: 375px; height: 812px; border-radius: 28px;">
-            <img src="${esc(shot.shot)}" alt="Screenshot of ${esc(a.site)}: ${esc(cm.page)}" draggable="false" style="width: 375px; display: block;">
+            ${shot.shot ? `<img src="${esc(shot.shot)}" alt="Screenshot of ${esc(a.site)}: ${esc(cm.page)}" draggable="false" style="width: 375px; display: block;">`
+              : `<div class="absolute inset-0 flex flex-col items-center justify-center text-center px-10 bg-gray-50"><i data-icon="image-off text-gray-300" s="28"></i><p class="text-sm text-gray-600 mt-2" style="font-weight: 500;">No screenshot of this screen</p><p class="text-xs text-gray-400 mt-1">The agent couldn't open ${esc(cm.page || 'this screen')} live. The coach mark is shown on a blank screen.</p></div>`}
             ${problem}${highlight}${mode === 'after' ? markHTML() : ''}
           </div>
-          <p class="text-xs text-gray-400 mt-2" style="width: 375px;">${mode === 'after' ? 'Drag the coach mark to move it. Edit the words in Configuration → Content.' : 'Screenshot of the live site as a shopper sees it today.'}</p>
+          <p class="text-xs text-gray-400 mt-2" style="width: 375px;">${mode === 'after' ? 'Drag the coach mark to move it. Edit the words in Configuration → Content.' : !shot.shot ? 'No screenshot: this screen could not be opened live.' : /\/rec-[^/]+$/.test(shot.shot) ? 'Picture from the company’s session recording.' : 'Screenshot of the live site as a shopper sees it today.'}</p>
         </div>
         <aside class="bg-white border border-gray-200 rounded p-3.5 space-y-3 flex-shrink-0" style="width: 248px;">
           <div class="flex items-center gap-2"><i data-icon="brain text-blue-600" s="14"></i><span class="text-sm text-gray-900" style="font-weight: 600;">AI design suggestion</span><span class="ml-auto">${sevPill(cm.severity)}</span></div>
