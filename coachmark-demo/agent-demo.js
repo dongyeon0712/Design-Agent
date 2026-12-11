@@ -97,9 +97,9 @@
   const sevPill = sev => `<span class="rounded px-1.5 py-0.5 ${sevCls[sev] || sevCls.Low}" style="font-size: 10px; line-height: 1.2;">${esc(sev)}</span>`;
   const openLink = (site, id) => `#/studio?site=${encodeURIComponent(site)}&cm=${encodeURIComponent(id)}`;
 
-  /* Settings → Organization: the recording & document upload section now lives in index.html. */
+  /* Knowledge Base: the website, recording, document and metrics inputs live in index.html. */
 
-  /* ---------- What the user added in Settings (files, links, metrics) ---------- */
+  /* ---------- What the user added in the Knowledge Base (files, links, metrics) ---------- */
   function gatherInputs() {
     const k = window.kdInputs || {};
     const metrics = typeof window.kdMetricsFiles === 'function' ? window.kdMetricsFiles() : [];
@@ -110,6 +110,7 @@
     g.fileCount = g.recordings.length + g.documents.length + g.metrics.length;
     g.linkCount = g.links.recordings.length + g.links.documents.length;
     g.any = g.fileCount + g.linkCount > 0;
+    g.evidence = g.recordings.length + g.metrics.length + g.links.recordings.length > 0; // documents alone show no user behavior
     const parts = [];
     const n = (c, w) => c ? `${c} ${w}${c > 1 ? 's' : ''}` : '';
     [n(g.recordings.length, 'recording'), n(g.documents.length, 'document'), n(g.metrics.length, 'metrics file'), n(g.linkCount, 'link')].forEach(x => x && parts.push(x));
@@ -136,7 +137,7 @@
     if (kb) {
       kb.classList.toggle('hidden', !know.length); kbEmpty && kbEmpty.classList.toggle('hidden', !!know.length);
       const cats = [...new Set(know.map(k => k.category || 'Other'))];
-      kb.innerHTML = know.length ? `<div><h1 class="text-gray-900">Knowledge Base</h1><p class="text-sm text-gray-400 mt-0.5">What the AI learned from ${esc(a.site)}'s documents. Each item shows where it came from.</p></div>
+      kb.innerHTML = know.length ? `<div class="pt-2"><h2 class="text-gray-900" style="font-size: 16px; font-weight: 600;">What the AI learned</h2><p class="text-sm text-gray-400 mt-0.5">From ${esc(a.site)}'s documents. Each item shows where it came from.</p></div>
         ${cats.map(c => `<div class="bg-white border border-gray-200 rounded"><div class="px-4 py-3 border-b border-gray-200 text-sm text-gray-900" style="font-weight: 600;">${esc(c)}</div>
           <ul class="divide-y divide-gray-50">${know.filter(k => (k.category || 'Other') === c).map(k => `<li class="px-4 py-3"><p class="text-sm text-gray-800" style="font-weight: 500;">${esc(k.item)}</p>${k.detail ? `<p class="text-xs text-gray-500 mt-0.5 leading-relaxed">${esc(k.detail)}</p>` : ''}<p class="text-xs text-gray-400 mt-1 flex items-center gap-1"><i data-icon="file-text" s="11"></i>${esc(k.source)}</p></li>`).join('')}</ul></div>`).join('')}` : '';
     }
@@ -179,7 +180,7 @@
     icons();
   }
 
-  /* ---------- Settings → Save: run the review ---------- */
+  /* ---------- Knowledge Base → Review with AI: run the review ---------- */
   let scanRun = 0;
   $('#org-save').addEventListener('click', () => runScan($('#org-product').value));
   function runScan(raw) {
@@ -237,7 +238,7 @@
       <p class="text-sm text-gray-800" style="font-weight: 600;">Found ${a.interventions.length} design opportunities on ${esc(a.site)}</p>
       <ul class="mt-2 space-y-1.5">${a.interventions.map(cm => `<li class="flex items-start gap-2 text-xs"><span class="flex-shrink-0 w-14">${sevPill(cm.severity)}</span><span><a class="text-gray-700 hover:underline" href="${openLink(a.site, cm.id)}">${esc(cm.name)}</a><span class="block text-gray-400">${esc(cm.page)}</span></span></li>`).join('')}</ul>
       ${a.inputsRead && a.inputsRead.length ? `<p class="text-xs text-gray-500 mt-3" style="font-weight: 500;">Your files and links</p><ul class="mt-1 space-y-1">${a.inputsRead.map(x => `<li class="text-xs flex gap-2"><span class="${x.status === 'Read' ? 'text-gray-500' : 'text-red-500'} flex-shrink-0 w-24">${esc(x.status)}</span><span class="text-gray-700 min-w-0 break-words">${esc(x.name)}${x.note ? `<span class="block text-gray-400">${esc(x.note)}</span>` : ''}</span></li>`).join('')}</ul>` : ''}
-      <div class="flex items-center gap-3 mt-3"><a href="#/" class="text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700">View in Live Interventions →</a>${a.knowledge && a.knowledge.length ? '<a href="#/knowledge-base" class="text-xs text-blue-600 hover:underline">Knowledge Base →</a>' : ''}</div>
+      <div class="flex items-center gap-3 mt-3"><a href="#/" class="text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700">View in Live Interventions →</a>${a.knowledge && a.knowledge.length ? '<span class="text-xs text-gray-400">What the AI learned is below.</span>' : ''}</div>
       <p class="text-xs text-gray-400 mt-3">${a.live ? 'Reviewed live' : 'Demo: these findings were produced'} by the coach mark agent on ${esc(a.analyzedOn)} (${esc(a.device)}). ${esc(a.method)}</p></div>`;
     icons();
   }
@@ -274,6 +275,8 @@
     bad_site: ['That doesn’t look like a website address', 'Enter something like nike.com.'],
     site_not_found: ['That website couldn’t be found', 'Check the spelling, like nike.com.'],
     bad_request: ['Something went wrong sending the request', 'Try again.'],
+    no_inputs: ['Nothing to review yet', 'Add a session recording or analytics data first.'],
+    no_evidence: ['Add a session recording or analytics data', 'Business documents alone don’t show where people run into problems.'],
   };
 
   async function liveFlow(domain, run) {
@@ -288,6 +291,10 @@
         if (a) { setLines([`Found a saved review of ${a.site}`], false); return showFound(a); }
       }
     } else setLines([`Getting ready to send your ${inputs.summary}`], true);
+    if (!inputs.evidence) {
+      setLines([inputs.any ? `You added ${inputs.summary}` : `No saved review of ${domain} yet`], false);
+      return showMsg('Add a session recording or analytics data first', 'The AI finds where people run into problems from session recordings and analytics data. Business documents help it tailor the suggestions.');
+    }
     const h = await agent('/health');
     if (run !== scanRun) return;
     setLines([inputs.any ? `You added ${inputs.summary}` : `No saved review of ${domain} yet`], false);
@@ -297,7 +304,7 @@
     const left = Number.isFinite(h.body.dailyLimit) && Number.isFinite(h.body.reviewsToday) ? Math.max(0, h.body.dailyLimit - h.body.reviewsToday) : null;
     $('#scan-result').innerHTML = `<div class="mt-3 border-t border-gray-200 pt-3">
       <p class="text-sm text-gray-800" style="font-weight: 500;">Run a live AI review of ${esc(domain)}?</p>
-      <p class="text-xs text-gray-500 mt-1">${inputs.any ? `The agent reads your ${esc(inputs.summary)}, then opens the site on a phone-size screen, finds where people get stuck and suggests coach marks. Your files are deleted from the agent computer when the review ends.` : 'The agent opens the site on a phone-size screen, finds where people get stuck and suggests coach marks.'} It takes about 10–20 minutes.${left !== null ? ` Live reviews left today: ${left}.` : ''}</p>
+      <p class="text-xs text-gray-500 mt-1">The agent reads your ${esc(inputs.summary)}, finds where people run into problems and suggests coach marks. It doesn't open your website. Your files are deleted from the agent computer when the review ends. It takes about 10–20 minutes.${left !== null ? ` Live reviews left today: ${left}.` : ''}</p>
       <label for="live-pass" class="text-xs text-gray-400 block mt-3 mb-1">Demo password</label>
       <div class="flex items-center gap-2">
         <input id="live-pass" type="password" autocomplete="off" class="border border-gray-200 rounded px-2.5 py-1.5 text-sm w-48 focus:outline-none focus:border-blue-400">
@@ -354,7 +361,7 @@
     const r = await agent('/review/' + encodeURIComponent(jobId));
     if (run !== scanRun) return;
     const again = ms => setTimeout(() => pollJob(jobId, domain, run), ms);
-    if (r.status === 404) { jobStore.set(null); return showMsg('This review was lost', 'The agent computer may have restarted. Click Save to start again.'); }
+    if (r.status === 404) { jobStore.set(null); return showMsg('This review was lost', 'The agent computer may have restarted. Press Review with AI to start again.'); }
     if (r.status !== 200) { setNote('Can’t reach the agent computer right now. Still trying…'); return again(15000); }
     const b = r.body;
     const steps = list(b.steps, s => str(s, 160), 40);
@@ -364,7 +371,7 @@
       return again(5000);
     }
     if (b.status === 'running') {
-      setLines(steps.length ? steps : [`Opening ${domain} on a phone-size screen`], true);
+      setLines(steps.length ? steps : ['Reading your files'], true);
       setNote('A live review takes about 10–20 minutes. You can leave this page open.');
       return again(5000);
     }
@@ -373,10 +380,10 @@
     if (b.status === 'done') {
       const a = adopt(b.result);
       setNote('');
-      return a ? showFound(a) : showMsg('The review finished, but its results couldn’t be read', 'Click Save to try again.');
+      return a ? showFound(a) : showMsg('The review finished, but its results couldn’t be read', 'Press Review with AI to try again.');
     }
     if (b.status === 'blocked') return showMsg(`${domain} turned the agent away`, `${str(b.reason, 200)} Some sites block automated browsers. Try another site.`.trim());
-    return showMsg('The review didn’t finish', str(b.reason, 200) || 'Click Save to try again.');
+    return showMsg('The review didn’t finish', str(b.reason, 200) || 'Press Review with AI to try again.');
   }
 
   /* ---------- Coach Mark Studio: design suggestion on the canvas ---------- */
@@ -404,7 +411,7 @@
     $('#studio-crumb').innerHTML = `<span class="text-gray-700" style="font-weight: 500;">${esc(cm.name)}</span>${chev}<span>${esc(cm.journey)}</span>${chev}<span>${esc(a.site)} · ${esc(cm.page)}</span>`;
     if ($('#anchor-code')) {
       $('#anchor-code').textContent = cm.selector;
-      $('#anchor-conf').textContent = '· Evidence: seen in a phone walkthrough, not yet in analytics';
+      $('#anchor-conf').textContent = a.painPoints && a.painPoints.length ? '· Evidence: session recordings and analytics' : '· Evidence: seen in a phone walkthrough, not yet in analytics';
     }
 
     const idx = a.interventions.indexOf(cm);
@@ -522,10 +529,10 @@
           </div>
           <div class="relative bg-white border border-gray-300 shadow-sm overflow-hidden select-none" style="width: 375px; height: 812px; border-radius: 28px;">
             ${shot.shot ? `<img src="${esc(shot.shot)}" alt="Screenshot of ${esc(a.site)}: ${esc(cm.page)}" draggable="false" style="width: 375px; display: block;">`
-              : `<div class="absolute inset-0 flex flex-col items-center justify-center text-center px-10 bg-gray-50"><i data-icon="image-off text-gray-300" s="28"></i><p class="text-sm text-gray-600 mt-2" style="font-weight: 500;">No screenshot of this screen</p><p class="text-xs text-gray-400 mt-1">The agent couldn't open ${esc(cm.page || 'this screen')} live. The coach mark is shown on a blank screen.</p></div>`}
+              : `<div class="absolute inset-0 flex flex-col items-center justify-center text-center px-10 bg-gray-50"><i data-icon="image-off text-gray-300" s="28"></i><p class="text-sm text-gray-600 mt-2" style="font-weight: 500;">No screenshot of this screen</p><p class="text-xs text-gray-400 mt-1">No session recording shows ${esc(cm.page || 'this screen')}. The coach mark is shown on a blank screen.</p></div>`}
             ${problem}${highlight}${mode === 'after' ? markHTML() : ''}
           </div>
-          <p class="text-xs text-gray-400 mt-2" style="width: 375px;">${mode === 'after' ? 'Drag the coach mark to move it. Edit the words in Configuration → Content.' : !shot.shot ? 'No screenshot: this screen could not be opened live.' : /\/rec-[^/]+$/.test(shot.shot) ? 'Picture from the company’s session recording.' : 'Screenshot of the live site as a shopper sees it today.'}</p>
+          <p class="text-xs text-gray-400 mt-2" style="width: 375px;">${mode === 'after' ? 'Drag the coach mark to move it. Edit the words in Configuration → Content.' : !shot.shot ? 'No picture: no session recording shows this screen.' : /\/rec-[^/]+$/.test(shot.shot) ? 'Picture from the company’s session recording.' : 'Screenshot of the live site as a shopper sees it today.'}</p>
         </div>
         <aside class="bg-white border border-gray-200 rounded p-3.5 space-y-3 flex-shrink-0" style="width: 248px;">
           <div class="flex items-center gap-2"><i data-icon="brain text-blue-600" s="14"></i><span class="text-sm text-gray-900" style="font-weight: 600;">AI design suggestion</span><span class="ml-auto">${sevPill(cm.severity)}</span></div>

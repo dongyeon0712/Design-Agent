@@ -55,12 +55,12 @@
   const save = files => { try { localStorage.setItem(KEY, JSON.stringify(files)); } catch (e) {} };
   let files = load();
   const byKind = id => files.find(f => f.kind === id);
-  // For agent-demo.js: the metrics files as CSV text, to send to the agent with Save
+  // For agent-demo.js: the metrics files as CSV text, to send to the agent with Review with AI
   const csvCell = v => /[",\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
   window.kdMetricsFiles = () => files.map(f => ({ name: f.name, csv: [f.headers.join(','), ...f.rows.map(r => f.headers.map(h => csvCell(r[h] ?? '')).join(','))].join('\n') + '\n' }));
   const changed = () => { save(files); renderList(); renderAnalytics(); renderDashboard(); };
 
-  /* ---------- Settings → Company metrics upload ---------- */
+  /* ---------- Knowledge Base → Company metrics upload ---------- */
   const box = $('#metrics-upload');
   const err = $('#metrics-error');
   const showErr = msg => { err.textContent = msg; err.classList.toggle('hidden', !msg); };
@@ -214,7 +214,7 @@
           <div class="w-10 h-10 mx-auto rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center mb-3"><i data-lucide="trending-up" width="18" height="18" class="text-gray-400"></i></div>
           <p class="text-sm text-gray-800" style="font-weight: 600;">No analytics yet</p>
           <p class="text-xs text-gray-400 mt-1 max-w-[360px] mx-auto">Upload CSV exports from Google Analytics, Mixpanel or Amplitude. Only numbers from your files are shown here.</p>
-          <a href="#/settings?tab=org" class="inline-flex items-center gap-1.5 mt-4 text-sm bg-gray-900 text-white rounded px-4 py-2 hover:bg-gray-800"><i data-lucide="upload" width="13" height="13"></i> Upload metrics</a>
+          <a href="#/knowledge-base" class="inline-flex items-center gap-1.5 mt-4 text-sm bg-gray-900 text-white rounded px-4 py-2 hover:bg-gray-800"><i data-lucide="upload" width="13" height="13"></i> Upload metrics</a>
         </div>`;
       lucide.createIcons(); return;
     }

@@ -192,7 +192,7 @@
     <div class="w-10 h-10 mx-auto rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center mb-3"><i data-icon="inbox text-gray-400" s="18"></i></div>
     <p class="text-sm text-gray-800" style="font-weight: 600;">Nothing here yet</p>
     <p class="text-xs text-gray-400 mt-1 max-w-[360px] mx-auto">Add your website, session recordings, documents and metrics. The AI's findings and coach mark suggestions will show up here.</p>
-    <a href="#/settings?tab=org" class="inline-flex items-center gap-1.5 mt-4 text-sm bg-gray-900 text-white rounded px-4 py-2 hover:bg-gray-800"><i data-icon="upload" s="13"></i> Add your product and data</a>
+    <a href="#/knowledge-base" class="inline-flex items-center gap-1.5 mt-4 text-sm bg-gray-900 text-white rounded px-4 py-2 hover:bg-gray-800"><i data-icon="upload" s="13"></i> Add your product and data</a>
   </div>
   <a id="dash-metrics" href="#/analytics" class="hidden flex items-center gap-3 bg-white border border-gray-200 rounded px-4 py-3 hover:border-gray-300"><i data-icon="trending-up text-blue-600" s="16"></i><span class="flex-1 text-sm text-gray-700"></span><span class="text-xs text-blue-600">Open Analytics →</span></a>
 
@@ -274,7 +274,7 @@
     <div class="w-10 h-10 mx-auto rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center mb-3"><i data-icon="pen-tool text-gray-400" s="18"></i></div>
     <p class="text-sm text-gray-800" style="font-weight: 600;">No coach mark suggestions yet</p>
     <p class="text-xs text-gray-400 mt-1 max-w-[380px] mx-auto">Add your website, session recordings and metrics. The AI suggests coach marks for the places people get stuck, and you can open each one here.</p>
-    <a href="#/settings?tab=org" class="inline-flex items-center gap-1.5 mt-4 text-sm bg-gray-900 text-white rounded px-4 py-2 hover:bg-gray-800"><i data-icon="upload" s="13"></i> Add your product and data</a>
+    <a href="#/knowledge-base" class="inline-flex items-center gap-1.5 mt-4 text-sm bg-gray-900 text-white rounded px-4 py-2 hover:bg-gray-800"><i data-icon="upload" s="13"></i> Add your product and data</a>
   </div></div>
 </section>
 
@@ -424,14 +424,91 @@
 <div id="an-root" class="p-4 sm:p-6 space-y-4"></div>
 </section>
 
-<section data-page="knowledge-base" class="hidden h-full">
-<div id="kb-ai" class="hidden p-4 sm:p-6 space-y-4"></div>
-<div id="kb-empty" class="p-6"><div class="bg-white border border-gray-200 rounded px-6 py-10 text-center">
-    <div class="w-10 h-10 mx-auto rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center mb-3"><i data-icon="book-open text-gray-400" s="18"></i></div>
-    <p class="text-sm text-gray-800" style="font-weight: 600;">Your Knowledge Base is empty</p>
-    <p class="text-xs text-gray-400 mt-1 max-w-[380px] mx-auto">Upload your design system, tone of voice, personas and business goals. Once the AI has read them, what it learned shows here, with the document each item came from.</p>
-    <a href="#/settings?tab=org" class="inline-flex items-center gap-1.5 mt-4 text-sm bg-gray-900 text-white rounded px-4 py-2 hover:bg-gray-800"><i data-icon="upload" s="13"></i> Add documents</a>
-  </div></div>
+<section data-page="knowledge-base" class="hidden">
+<div id="kb-add" class="p-4 sm:p-6 space-y-4">
+  <div><h1 class="text-gray-900">Knowledge Base</h1><p class="text-sm text-gray-400 mt-0.5">Add your session recordings, analytics data and business documents. The AI finds where people run into problems and suggests coach marks tailored to your business.</p></div>
+  <div class="bg-white border border-gray-200 rounded p-4 sm:p-6 space-y-4">
+      <div><label for="org-product" class="text-xs text-gray-400 block mb-1">Your website or web app</label><input id="org-product" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300" value="" placeholder="e.g. yourcompany.com"><p class="text-xs text-gray-400 mt-1">The name for this review. The AI doesn't open your site: it works from your recordings, analytics and documents.</p></div>
+      <!-- Uploads: session recordings + business documents -->
+      <div id="org-uploads" class="space-y-4 pt-4 border-t border-gray-100">
+        <div>
+          <p class="text-sm text-gray-700" style="font-weight: 600;">Help the AI understand your users</p>
+          <p class="text-xs text-gray-400 mt-0.5">The AI uses these to find where people get stuck and to write suggestions that fit your business.</p>
+        </div>
+
+        <div data-upload="recordings">
+          <p class="text-xs text-gray-400 mb-1" style="font-weight: 500;">Session recordings</p>
+          <label data-drop class="flex flex-col items-center justify-center text-center gap-1 border border-dashed border-gray-300 rounded px-4 py-5 cursor-pointer transition-colors hover:border-blue-300 hover:bg-blue-50 focus-within:border-blue-400 focus-within:bg-blue-50">
+            <i data-icon="video text-gray-400" s="20"></i>
+            <span class="text-sm text-gray-700">Drop recordings here or <span class="text-blue-600">browse</span></span>
+            <span class="text-xs text-gray-400">Video (MP4, MOV, WebM) or an export from Hotjar, FullStory or Clarity (JSON, CSV)</span>
+            <input type="file" multiple accept="video/*,.mp4,.mov,.webm,.json,.csv" class="sr-only" aria-label="Upload session recordings">
+          </label>
+          <ul data-files class="mt-2 space-y-1"></ul>
+          <div class="flex items-center gap-2 my-3"><div class="flex-1 border-t border-gray-100"></div><span class="text-xs text-gray-400">or paste a link</span><div class="flex-1 border-t border-gray-100"></div></div>
+          <label for="rec-url" class="sr-only">Session recording link</label>
+          <form id="rec-form" novalidate class="flex gap-2">
+            <div class="flex-1 min-w-0 flex items-center gap-2 border border-gray-200 rounded px-3 focus-within:border-blue-300">
+              <i data-icon="link text-gray-400 shrink-0" s="14"></i>
+              <input id="rec-url" type="url" inputmode="url" autocomplete="off" placeholder="https://..." class="w-full min-w-0 py-2 text-sm text-gray-700 outline-none placeholder-gray-300">
+            </div>
+            <button type="submit" class="text-sm border border-gray-200 rounded px-4 py-2 text-gray-700 hover:bg-gray-50 shrink-0">Add</button>
+          </form>
+          <p id="rec-error" class="hidden text-xs text-red-500 mt-1" role="alert"></p>
+          <ul id="rec-list" class="mt-2 space-y-1"></ul>
+          <p class="text-xs text-gray-400 mt-1">For example a recording link from Hotjar, FullStory, Clarity or Loom. Recordings of real people using your product show where they pause, go back or give up.</p>
+        </div>
+
+        <div data-upload="documents">
+          <p class="text-xs text-gray-400 mb-1" style="font-weight: 500;">Business documents</p>
+          <label data-drop class="flex flex-col items-center justify-center text-center gap-1 border border-dashed border-gray-300 rounded px-4 py-5 cursor-pointer transition-colors hover:border-blue-300 hover:bg-blue-50 focus-within:border-blue-400 focus-within:bg-blue-50">
+            <i data-icon="file-text text-gray-400" s="20"></i>
+            <span class="text-sm text-gray-700">Drop documents here or <span class="text-blue-600">browse</span></span>
+            <span class="text-xs text-gray-400">PDF, Word, Markdown, text, spreadsheets or images</span>
+            <input type="file" multiple accept=".pdf,.doc,.docx,.md,.txt,.csv,.xlsx,.png,.jpg,.jpeg,.svg" class="sr-only" aria-label="Upload business documents">
+          </label>
+          <div class="flex flex-wrap items-center gap-1 mt-2">
+            <span class="text-xs text-gray-400 mr-0.5">Helpful to include:</span>
+            <span class="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-full px-2 py-0.5">Design system</span>
+            <span class="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-full px-2 py-0.5">Tone of voice</span>
+            <span class="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-full px-2 py-0.5">User personas</span>
+            <span class="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-full px-2 py-0.5">Business goals</span>
+            <span class="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-full px-2 py-0.5">Accessibility rules</span>
+          </div>
+          <ul data-files class="mt-2 space-y-1"></ul>
+          <div class="flex items-center gap-2 my-3"><div class="flex-1 border-t border-gray-100"></div><span class="text-xs text-gray-400">or paste a link</span><div class="flex-1 border-t border-gray-100"></div></div>
+          <label for="doc-url" class="sr-only">Business document link</label>
+          <form id="doc-form" novalidate class="flex gap-2">
+            <div class="flex-1 min-w-0 flex items-center gap-2 border border-gray-200 rounded px-3 focus-within:border-blue-300">
+              <i data-icon="link text-gray-400 shrink-0" s="14"></i>
+              <input id="doc-url" type="url" inputmode="url" autocomplete="off" placeholder="https://..." class="w-full min-w-0 py-2 text-sm text-gray-700 outline-none placeholder-gray-300">
+            </div>
+            <button type="submit" class="text-sm border border-gray-200 rounded px-4 py-2 text-gray-700 hover:bg-gray-50 shrink-0">Add</button>
+          </form>
+          <p id="doc-error" class="hidden text-xs text-red-500 mt-1" role="alert"></p>
+          <ul id="doc-list" class="mt-2 space-y-1"></ul>
+          <p class="text-xs text-gray-400 mt-1">For example a Google Doc, Notion page, Figma file or your design system website.</p>
+          <p class="text-xs text-gray-400 mt-2">Every suggestion shows which document it is based on.</p>
+        </div>
+
+        <div id="metrics-upload">
+          <p class="text-xs text-gray-400 mb-1" style="font-weight: 500;">Company metrics</p>
+          <label data-drop class="flex flex-col items-center justify-center text-center gap-1 border border-dashed border-gray-300 rounded px-4 py-5 cursor-pointer transition-colors hover:border-blue-300 hover:bg-blue-50 focus-within:border-blue-400 focus-within:bg-blue-50">
+            <i data-icon="chart-no-axes-column text-gray-400" s="20"></i>
+            <span class="text-sm text-gray-700">Drop metrics files here or <span class="text-blue-600">browse</span></span>
+            <span class="text-xs text-gray-400">CSV exports from Google Analytics, Mixpanel or Amplitude</span>
+            <input type="file" multiple accept=".csv,text/csv" class="sr-only" aria-label="Upload metrics files">
+          </label>
+          <p id="metrics-error" class="hidden text-xs text-red-500 mt-1" role="alert"></p>
+          <ul id="metrics-list" class="mt-2 space-y-1"></ul>
+          <p class="text-xs text-gray-400 mt-1">The files are read in your browser right away and shown under <a href="#/analytics" class="text-blue-600 hover:underline">Analytics</a>. Only numbers from your files are shown.</p>
+        </div>
+      </div>
+      <div class="pt-2"><button id="org-save" type="button" class="w-full sm:w-auto flex items-center justify-center gap-1.5 text-sm bg-gray-900 text-white rounded px-4 py-2.5 hover:bg-gray-800"><i data-icon="sparkles" s="14"></i> Review with AI</button></div>
+      <div id="org-scan" class="hidden"></div>
+  </div>
+</div>
+<div id="kb-ai" class="hidden px-4 sm:px-6 pb-6 space-y-4"></div>
 <div data-sample class="flex h-full overflow-hidden">
   <div class="w-[200px] flex-shrink-0 bg-white border-r border-gray-200 p-3">
     <p class="text-xs text-gray-400 uppercase tracking-wide px-2 mb-2">Knowledge Base</p>
@@ -625,87 +702,8 @@
       <div><label class="text-xs text-gray-400 block mb-1">Organization Name</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300" value="" placeholder="Your company name"></div>
       <div><label class="text-xs text-gray-400 block mb-1">Industry</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300" value="" placeholder="e.g. Pet food, online store"></div>
       <div><label class="text-xs text-gray-400 block mb-1">Team Size</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300" value="" placeholder="e.g. 10–50 employees"></div>
-      <div><label class="text-xs text-gray-400 block mb-1">Primary Product</label><input id="org-product" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300" value="" placeholder="e.g. yourcompany.com"><p class="text-xs text-gray-400 mt-1">Your website or web app. When you save, the AI looks at it and logs design opportunities under Live Interventions.</p></div>
-
-      <!-- Uploads: session recordings + business documents -->
-      <div id="org-uploads" class="space-y-4 pt-4 border-t border-gray-100">
-        <div>
-          <p class="text-sm text-gray-700" style="font-weight: 600;">Help the AI understand your users</p>
-          <p class="text-xs text-gray-400 mt-0.5">Add these before you save. The AI uses them to find where people get stuck and to write suggestions that fit your business.</p>
-        </div>
-
-        <div data-upload="recordings">
-          <p class="text-xs text-gray-400 mb-1" style="font-weight: 500;">Session recordings</p>
-          <label data-drop class="flex flex-col items-center justify-center text-center gap-1 border border-dashed border-gray-300 rounded px-4 py-5 cursor-pointer transition-colors hover:border-blue-300 hover:bg-blue-50 focus-within:border-blue-400 focus-within:bg-blue-50">
-            <i data-icon="video text-gray-400" s="20"></i>
-            <span class="text-sm text-gray-700">Drop recordings here or <span class="text-blue-600">browse</span></span>
-            <span class="text-xs text-gray-400">Video (MP4, MOV, WebM) or an export from Hotjar, FullStory or Clarity (JSON, CSV)</span>
-            <input type="file" multiple accept="video/*,.mp4,.mov,.webm,.json,.csv" class="sr-only" aria-label="Upload session recordings">
-          </label>
-          <ul data-files class="mt-2 space-y-1"></ul>
-          <div class="flex items-center gap-2 my-3"><div class="flex-1 border-t border-gray-100"></div><span class="text-xs text-gray-400">or paste a link</span><div class="flex-1 border-t border-gray-100"></div></div>
-          <label for="rec-url" class="sr-only">Session recording link</label>
-          <form id="rec-form" novalidate class="flex gap-2">
-            <div class="flex-1 min-w-0 flex items-center gap-2 border border-gray-200 rounded px-3 focus-within:border-blue-300">
-              <i data-icon="link text-gray-400 shrink-0" s="14"></i>
-              <input id="rec-url" type="url" inputmode="url" autocomplete="off" placeholder="https://..." class="w-full min-w-0 py-2 text-sm text-gray-700 outline-none placeholder-gray-300">
-            </div>
-            <button type="submit" class="text-sm border border-gray-200 rounded px-4 py-2 text-gray-700 hover:bg-gray-50 shrink-0">Add</button>
-          </form>
-          <p id="rec-error" class="hidden text-xs text-red-500 mt-1" role="alert"></p>
-          <ul id="rec-list" class="mt-2 space-y-1"></ul>
-          <p class="text-xs text-gray-400 mt-1">For example a recording link from Hotjar, FullStory, Clarity or Loom. Recordings of real people using your product show where they pause, go back or give up.</p>
-        </div>
-
-        <div data-upload="documents">
-          <p class="text-xs text-gray-400 mb-1" style="font-weight: 500;">Business documents</p>
-          <label data-drop class="flex flex-col items-center justify-center text-center gap-1 border border-dashed border-gray-300 rounded px-4 py-5 cursor-pointer transition-colors hover:border-blue-300 hover:bg-blue-50 focus-within:border-blue-400 focus-within:bg-blue-50">
-            <i data-icon="file-text text-gray-400" s="20"></i>
-            <span class="text-sm text-gray-700">Drop documents here or <span class="text-blue-600">browse</span></span>
-            <span class="text-xs text-gray-400">PDF, Word, Markdown, text, spreadsheets or images</span>
-            <input type="file" multiple accept=".pdf,.doc,.docx,.md,.txt,.csv,.xlsx,.png,.jpg,.jpeg,.svg" class="sr-only" aria-label="Upload business documents">
-          </label>
-          <div class="flex flex-wrap items-center gap-1 mt-2">
-            <span class="text-xs text-gray-400 mr-0.5">Helpful to include:</span>
-            <span class="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-full px-2 py-0.5">Design system</span>
-            <span class="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-full px-2 py-0.5">Tone of voice</span>
-            <span class="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-full px-2 py-0.5">User personas</span>
-            <span class="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-full px-2 py-0.5">Business goals</span>
-            <span class="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-full px-2 py-0.5">Accessibility rules</span>
-          </div>
-          <ul data-files class="mt-2 space-y-1"></ul>
-          <div class="flex items-center gap-2 my-3"><div class="flex-1 border-t border-gray-100"></div><span class="text-xs text-gray-400">or paste a link</span><div class="flex-1 border-t border-gray-100"></div></div>
-          <label for="doc-url" class="sr-only">Business document link</label>
-          <form id="doc-form" novalidate class="flex gap-2">
-            <div class="flex-1 min-w-0 flex items-center gap-2 border border-gray-200 rounded px-3 focus-within:border-blue-300">
-              <i data-icon="link text-gray-400 shrink-0" s="14"></i>
-              <input id="doc-url" type="url" inputmode="url" autocomplete="off" placeholder="https://..." class="w-full min-w-0 py-2 text-sm text-gray-700 outline-none placeholder-gray-300">
-            </div>
-            <button type="submit" class="text-sm border border-gray-200 rounded px-4 py-2 text-gray-700 hover:bg-gray-50 shrink-0">Add</button>
-          </form>
-          <p id="doc-error" class="hidden text-xs text-red-500 mt-1" role="alert"></p>
-          <ul id="doc-list" class="mt-2 space-y-1"></ul>
-          <p class="text-xs text-gray-400 mt-1">For example a Google Doc, Notion page, Figma file or your design system website.</p>
-          <p class="text-xs text-gray-400 mt-2">Every suggestion shows which document it is based on.</p>
-        </div>
-
-        <div id="metrics-upload">
-          <p class="text-xs text-gray-400 mb-1" style="font-weight: 500;">Company metrics</p>
-          <label data-drop class="flex flex-col items-center justify-center text-center gap-1 border border-dashed border-gray-300 rounded px-4 py-5 cursor-pointer transition-colors hover:border-blue-300 hover:bg-blue-50 focus-within:border-blue-400 focus-within:bg-blue-50">
-            <i data-icon="chart-no-axes-column text-gray-400" s="20"></i>
-            <span class="text-sm text-gray-700">Drop metrics files here or <span class="text-blue-600">browse</span></span>
-            <span class="text-xs text-gray-400">CSV exports from Google Analytics, Mixpanel or Amplitude</span>
-            <input type="file" multiple accept=".csv,text/csv" class="sr-only" aria-label="Upload metrics files">
-          </label>
-          <p id="metrics-error" class="hidden text-xs text-red-500 mt-1" role="alert"></p>
-          <ul id="metrics-list" class="mt-2 space-y-1"></ul>
-          <p class="text-xs text-gray-400 mt-1">The files are read in your browser right away and shown under <a href="#/analytics" class="text-blue-600 hover:underline">Analytics</a>. Only numbers from your files are shown.</p>
-        </div>
-      </div>
-
       <div><label class="text-xs text-gray-400 block mb-1">Data Processing Region</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-300" value="US-East"></div>
-      <div class="pt-2 flex items-center gap-3"><button id="org-save" class="text-sm bg-gray-900 text-white rounded px-4 py-2 hover:bg-gray-800">Save</button><button class="text-sm border border-red-200 text-red-500 rounded px-4 py-2 hover:bg-red-50">Delete Organization</button></div>
-      <div id="org-scan" class="hidden"></div>
+      <div class="pt-2 flex items-center gap-3"><button class="text-sm bg-gray-900 text-white rounded px-4 py-2 hover:bg-gray-800">Save</button><button class="text-sm border border-red-200 text-red-500 rounded px-4 py-2 hover:bg-red-50">Delete Organization</button></div>
     </div></div>
 
     <!-- AI Behaviors -->
@@ -937,7 +935,7 @@ $$('i[data-icon]').forEach(el => {
 });
 lucide.createIcons();
 
-/* ---------------- Settings → Organization: recording & document uploads ---------------- */
+/* ---------------- Knowledge Base: recording & document uploads ---------------- */
 // Files are only listed in the page; nothing is sent anywhere.
 const fmtSize = b => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(0) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
 const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
