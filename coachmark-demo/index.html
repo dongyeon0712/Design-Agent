@@ -27,6 +27,7 @@
   .cm-pulse{animation:cmpulse 1.6s ease-in-out infinite;}
   @keyframes cmpulse{0%,100%{box-shadow:0 0 0 0 rgba(37,99,235,.35)}50%{box-shadow:0 0 0 6px rgba(37,99,235,0)}}
   @media (prefers-reduced-motion: reduce){.cm-pulse{animation:none}}
+  section[data-page=studio] :is(button,a,input,textarea,[tabindex]):focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -281,141 +282,50 @@
 </section>
 
 <section data-page="studio" class="hidden h-full">
-<div class="flex h-full overflow-hidden">
-  <!-- Intervention types tree -->
-  <div class="w-[210px] flex-shrink-0 bg-white border-r border-gray-200 flex flex-col overflow-y-auto">
-    <div class="px-3 py-3 border-b border-gray-200"><p class="text-xs text-gray-400 uppercase tracking-wide">Intervention Types</p></div>
-    <div class="flex-1 py-1" id="type-tree"></div>
-  </div>
-
-  <!-- Canvas -->
-  <div class="flex-1 flex flex-col min-w-0 bg-gray-50 border-r border-gray-200">
-    <div class="bg-white border-b border-gray-200 px-4 py-2.5 flex items-center gap-3">
-      <div class="flex-1 min-w-0"><div id="studio-crumb" class="flex items-center gap-2 text-xs text-gray-400"><span class="text-gray-700" style="font-weight: 500;">Dark Mode Settings</span><i data-icon="chevron-right" s="11"></i><span>Feature Discovery</span><i data-icon="chevron-right" s="11"></i><span>Power Users</span></div></div>
-      <select id="viewport" class="text-xs border border-gray-200 rounded px-2 py-1.5 text-gray-600 bg-white"><option value="desktop">Desktop (1440)</option><option value="mobile">Mobile (375)</option></select>
-      <button class="flex items-center gap-1.5 text-xs rounded px-2 py-1.5 border transition-colors border-gray-200 text-gray-600 hover:bg-gray-50"><i data-icon="mouse-pointer" s="12"></i> Select Element</button>
-      <button class="flex items-center gap-1.5 text-xs border border-gray-200 rounded px-2 py-1.5 text-gray-600 hover:bg-gray-50"><i data-icon="plus" s="12"></i> Add</button>
+<div class="flex h-full overflow-hidden" id="studio-root">
+  <!-- Left: design suggestions -->
+  <aside id="ds-panel" aria-label="Design suggestions" class="w-[288px] flex-shrink-0 bg-white border-r border-gray-200 flex flex-col overflow-y-auto">
+    <div class="px-4 py-3 border-b border-gray-200">
+      <h2 class="text-gray-900" style="font-size: 14px; font-weight: 600; line-height: 1.4;">Design suggestions</h2>
+      <p id="ds-sub" class="text-xs text-gray-400 mt-0.5"></p>
     </div>
-    <div id="anchor-bar" class="bg-white border-b border-gray-100 px-4 py-1.5 flex items-center gap-2"><i data-icon="target text-blue-500" s="11"></i><span class="text-xs text-gray-400">Anchor target:</span><code id="anchor-code" class="text-xs text-blue-600 bg-blue-50 border border-blue-100 rounded px-1.5 py-0.5">#settings-toggle</code><span id="anchor-conf" class="text-xs text-gray-300">· Confidence: High</span><button class="ml-auto text-xs text-gray-400 hover:text-gray-600" onclick="document.getElementById('anchor-bar').remove()"><i data-icon="x" s="10"></i></button></div>
-    <div class="bg-white border-b border-gray-200 flex items-center gap-1 px-3 py-2 overflow-x-auto" id="steps"></div>
-    <div class="flex-1 overflow-auto p-6 flex items-start justify-center">
-      <div id="site-view" class="hidden w-full"></div>
-      <div id="canvas" class="relative bg-white border rounded shadow-sm select-none" style="width: 900px; min-height: 560px;">
-        <div class="p-6 pt-8">
-          <div class="h-5 w-44 bg-gray-100 rounded mb-3"></div>
-          <div class="h-3.5 w-60 bg-gray-50 rounded mb-6"></div>
-          <div class="grid grid-cols-3 gap-3 mb-4" id="canvas-grid"><div class="h-20 border rounded border-gray-100 bg-gray-50"></div><div class="h-20 border rounded border-gray-100 bg-gray-50"></div><div class="h-20 border rounded border-gray-100 bg-gray-50"></div></div>
-          <div class="h-3.5 w-full bg-gray-50 rounded mb-2"></div>
-          <div class="h-3.5 w-5/6 bg-gray-50 rounded mb-2"></div>
-          <div class="h-3.5 w-4/6 bg-gray-50 rounded"></div>
-        </div>
-        <div id="coachmark" class="absolute cursor-grab active:cursor-grabbing z-20" style="left: 220px; top: 100px;">
-          <div class="bg-gray-900 text-white text-xs rounded px-3 py-2 shadow relative" style="max-width: 240px;">
-            <div class="flex items-start gap-2 mb-1"><span class="flex-1 leading-snug">Click here to explore the new Dark Mode setting</span><button class="opacity-40 hover:opacity-80 flex-shrink-0"><i data-icon="x" s="10"></i></button></div>
-            <button class="text-xs bg-white text-gray-900 rounded px-2 py-0.5 mt-1">Got it</button>
-            <div class="mt-1.5 text-gray-500 font-mono" style="font-size: 9px;">⚓ #settings-toggle</div>
-            <div class="absolute -bottom-1.5 left-4 w-2 h-2 bg-gray-900 rotate-45"></div>
-          </div>
-        </div>
+    <div id="ds-list" class="p-2 space-y-1 border-b border-gray-100"></div>
+    <div id="ds-body"></div>
+  </aside>
+
+  <!-- Center: device preview -->
+  <div class="flex-1 flex flex-col min-w-0 bg-gray-50">
+    <div class="bg-white border-b border-gray-200 px-4 pt-2.5 pb-2 space-y-2">
+      <div id="studio-crumb" class="flex items-center gap-2 text-xs text-gray-400 flex-wrap"></div>
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <div id="dev-seg" role="radiogroup" aria-label="Preview device" class="inline-flex border border-gray-200 rounded bg-white p-0.5"></div>
+        <div id="mode-seg" role="radiogroup" aria-label="Before or after" class="inline-flex border border-gray-200 rounded bg-white p-0.5"></div>
       </div>
     </div>
+    <div id="anchor-bar" class="bg-white border-b border-gray-100 px-4 py-1.5 flex items-center gap-2"><i data-icon="target text-blue-500" s="11"></i><span class="text-xs text-gray-400">Anchor target:</span><code id="anchor-code" class="text-xs text-blue-600 bg-blue-50 border border-blue-100 rounded px-1.5 py-0.5"></code><span id="anchor-conf" class="text-xs text-gray-400"></span></div>
+    <div id="stage" class="flex-1 overflow-auto p-6"><div id="site-view" class="w-full"></div></div>
     <div class="bg-white border-t border-gray-200 px-4 py-2 flex items-center justify-between">
       <button id="prev" disabled class="text-xs border border-gray-200 rounded px-3 py-1 text-gray-500 disabled:opacity-30 hover:bg-gray-50">← Prev</button>
-      <span id="step-count" class="text-xs text-gray-400">Step 1 of 4</span>
+      <span id="step-count" class="text-xs text-gray-400"></span>
       <button id="next" class="text-xs border border-gray-200 rounded px-3 py-1 text-gray-500 disabled:opacity-30 hover:bg-gray-50">Next →</button>
     </div>
   </div>
 
-  <!-- Properties panel -->
-  <div class="w-[272px] flex-shrink-0 bg-white border-l border-gray-200 flex flex-col overflow-y-auto">
-    <div class="border-b border-gray-200 p-3 space-y-2">
-      <button class="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-200 text-white text-xs rounded py-2"><i data-icon="zap" s="12"></i>AI Generate</button>
+  <!-- Right: properties -->
+  <aside id="rp" aria-label="Coach mark settings" class="w-[300px] flex-shrink-0 bg-white border-l border-gray-200 flex flex-col overflow-y-auto">
+    <div class="border-b border-gray-200 p-3">
       <div class="flex gap-2">
-        <button id="cm-save-ws" class="flex-1 flex items-center justify-center gap-1.5 border border-gray-200 rounded py-1.5 text-xs text-gray-600 hover:bg-gray-50"><i data-icon="save" s="11"></i> Save to Workspace</button>
-        <button id="cm-figma" title="Copy this suggestion as an editable Figma design" class="flex items-center gap-1 border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-500 hover:bg-gray-50"><i data-icon="figma" s="12"></i> Figma</button>
+        <button id="cm-save-ws" class="flex-1 flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded py-2 text-xs"><i data-icon="save" s="12"></i> Save to Workspace</button>
+        <button id="cm-figma" title="Copy this suggestion as an editable Figma design" class="flex items-center gap-1 border border-gray-200 rounded px-2.5 py-2 text-xs text-gray-600 hover:bg-gray-50"><i data-icon="figma" s="12"></i> Figma</button>
       </div>
     </div>
     <div class="flex border-b border-gray-200">
       <button data-tab="studio:config" class="flex-1 text-xs py-2.5 capitalize border-b-2 transition-colors border-blue-600 text-blue-600">Configuration</button>
       <button data-tab="studio:variants" class="flex-1 text-xs py-2.5 capitalize border-b-2 transition-colors border-transparent text-gray-500 hover:text-gray-700">Variants</button>
     </div>
-
-    <div data-panel="studio:config" class="flex-1 overflow-y-auto">
-      <div class="border-b border-gray-100">
-        <button data-acc class="w-full flex items-center justify-between px-3 py-2 hover:bg-gray-50"><div class="flex items-center gap-2"><i data-icon="type text-gray-400" s="12"></i><span class="text-xs text-gray-600" style="font-weight: 600;">Content</span></div><i data-icon="chevron-right text-gray-400 transition-transform rotate-90" s="11"></i></button>
-        <div class="px-3 pb-3"><div class="space-y-2">
-          <div><label class="text-xs text-gray-400 mb-1 block">Headline</label><input class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-700 outline-none focus:border-blue-300" value="Unlock more with Pro" id="cm-headline"></div>
-          <div><label class="text-xs text-gray-400 mb-1 block">Body</label><textarea rows="3" class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-700 resize-none outline-none focus:border-blue-300" id="cm-body">Join 12,400 teams. Save progress, share with your team, and access priority support.</textarea></div>
-          <div><label class="text-xs text-gray-400 mb-1 block">CTA</label><input class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-700 outline-none" value="Upgrade to Pro" id="cm-cta"></div>
-          <div><label class="text-xs text-gray-400 mb-1 block">Secondary CTA</label><input class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-700 outline-none" value="Learn more" id="cm-cta2"></div>
-          <div><p class="text-xs text-gray-400 mb-1.5">AI copy actions</p><div class="flex flex-wrap gap-1"><button class="text-xs border rounded px-2 py-0.5 transition-colors border-gray-200 text-gray-500 hover:bg-gray-50">Improve copy</button><button class="text-xs border rounded px-2 py-0.5 transition-colors border-gray-200 text-gray-500 hover:bg-gray-50">Shorten</button><button class="text-xs border rounded px-2 py-0.5 transition-colors border-gray-200 text-gray-500 hover:bg-gray-50">Make clearer</button><button class="text-xs border rounded px-2 py-0.5 transition-colors border-gray-200 text-gray-500 hover:bg-gray-50">More persuasive</button><button class="text-xs border rounded px-2 py-0.5 transition-colors border-gray-200 text-gray-500 hover:bg-gray-50">Alternative</button></div></div>
-        </div></div>
-      </div>
-      <div class="border-b border-gray-100">
-        <button data-acc class="w-full flex items-center justify-between px-3 py-2 hover:bg-gray-50"><div class="flex items-center gap-2"><i data-icon="sliders-vertical text-gray-400" s="12"></i><span class="text-xs text-gray-600" style="font-weight: 600;">Style</span></div><i data-icon="chevron-right text-gray-400 transition-transform" s="11"></i></button>
-        <div class="px-3 pb-3 hidden"><div class="space-y-2">
-          <div><label class="text-xs text-gray-400 mb-1 block">Theme</label><select id="cm-theme" class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>Dark</option><option>Light</option><option>Brand</option><option>System</option></select></div>
-          <div><label class="text-xs text-gray-400 mb-1 block">Radius</label><select class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>None</option><option>Small</option><option>Medium</option><option>Large</option><option>Full</option></select></div>
-          <div><label class="text-xs text-gray-400 mb-1 block">Icon</label><select class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>None</option><option>Zap</option><option>Info</option><option>Star</option><option>Check</option><option>Arrow</option></select></div>
-        </div></div>
-      </div>
-      <div class="border-b border-gray-100">
-        <button data-acc class="w-full flex items-center justify-between px-3 py-2 hover:bg-gray-50"><div class="flex items-center gap-2"><i data-icon="target text-gray-400" s="12"></i><span class="text-xs text-gray-600" style="font-weight: 600;">Placement</span></div><i data-icon="chevron-right text-gray-400 transition-transform" s="11"></i></button>
-        <div class="px-3 pb-3 hidden"><div class="space-y-2">
-          <div><label class="text-xs text-gray-400 mb-1 block">Anchor target</label><div class="flex gap-1"><input placeholder="#element-id or .class" class="flex-1 border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-700 outline-none font-mono" value="#settings-toggle" id="cm-anchor"><button class="border border-gray-200 rounded px-2 text-gray-400 hover:bg-gray-50" title="Visual selector"><i data-icon="mouse-pointer" s="11"></i></button></div><p class="text-xs text-gray-300 mt-0.5">CSS selector for smart anchoring</p></div>
-          <div><label class="text-xs text-gray-400 mb-1 block">Position</label><select id="cm-position" class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>Auto</option><option>Top</option><option>Bottom</option><option>Left</option><option>Right</option><option>Center</option></select></div>
-          <div><label class="text-xs text-gray-400 mb-1 block">Offset</label><div class="flex gap-1"><input class="flex-1 border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 outline-none" placeholder="X" value="8"><input class="flex-1 border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 outline-none" placeholder="Y" value="8"></div></div>
-        </div></div>
-      </div>
-      <div class="border-b border-gray-100">
-        <button data-acc class="w-full flex items-center justify-between px-3 py-2 hover:bg-gray-50"><div class="flex items-center gap-2"><i data-icon="zap text-gray-400" s="12"></i><span class="text-xs text-gray-600" style="font-weight: 600;">Trigger</span></div><i data-icon="chevron-right text-gray-400 transition-transform" s="11"></i></button>
-        <div class="px-3 pb-3 hidden"><div class="space-y-2">
-          <div><label class="text-xs text-gray-400 mb-1 block">Event</label><select id="cm-trigger" class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>Hover &gt;3s</option><option>Click</option><option>Page Load</option><option>Scroll Depth</option><option>Idle User</option><option>Rage Click</option><option>Custom</option></select></div>
-          <div><label class="text-xs text-gray-400 mb-1 block">Audience</label><select id="cm-audience" class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>All users</option><option>New users</option><option>Returning users</option><option>Trial users</option><option>Power users</option><option>Enterprise admins</option><option>Custom</option></select></div>
-        </div></div>
-      </div>
-      <div class="border-b border-gray-100">
-        <button data-acc class="w-full flex items-center justify-between px-3 py-2 hover:bg-gray-50"><div class="flex items-center gap-2"><i data-icon="eye text-gray-400" s="12"></i><span class="text-xs text-gray-600" style="font-weight: 600;">Behavior</span></div><i data-icon="chevron-right text-gray-400 transition-transform" s="11"></i></button>
-        <div class="px-3 pb-3 hidden"><div class="space-y-2">
-          <div><label class="text-xs text-gray-400 mb-1 block">Frequency</label><select id="cm-freq" class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>Once</option><option>Every session</option><option>Every 7 days</option><option>Always</option></select></div>
-          <div><label class="text-xs text-gray-400 mb-1 block">Dismissal</label><select id="cm-dismiss" class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>Click X</option><option>Click outside</option><option>Escape key</option><option>Any interaction</option></select></div>
-          <div class="flex items-center justify-between"><span class="text-xs text-gray-600">Progress bar</span><button data-pillswitch="false" class="w-8 h-4 rounded-full relative flex-shrink-0 bg-gray-200"><span class="absolute top-0.5 left-0 w-3 h-3 bg-white rounded-full shadow transition-transform translate-x-0.5"></span></button></div>
-        </div></div>
-      </div>
-      <div class="border-b border-gray-100">
-        <button data-acc class="w-full flex items-center justify-between px-3 py-2 hover:bg-gray-50"><div class="flex items-center gap-2"><i data-icon="square-check-big text-gray-400" s="12"></i><span class="text-xs text-gray-600" style="font-weight: 600;">Accessibility</span></div><i data-icon="chevron-right text-gray-400 transition-transform" s="11"></i></button>
-        <div class="px-3 pb-3 hidden"><div class="space-y-2">
-          <div><label class="text-xs text-gray-400 mb-1 block">Screen-reader label</label><input class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-700 outline-none" value="Product hint dialog"></div>
-          <div><label class="text-xs text-gray-400 mb-1 block">Keyboard behavior</label><select class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-600 bg-white"><option>Esc to dismiss</option><option>Tab through CTA</option><option>Focus trap</option><option>None</option></select></div>
-          <div class="flex items-center gap-1.5 border border-gray-100 rounded px-2 py-1.5 bg-gray-50"><span class="text-xs text-gray-500">Contrast ratio</span><span class="ml-auto text-xs text-gray-700" style="font-weight: 500;">4.7:1 · WCAG AA</span><i data-icon="square-check-big text-gray-400" s="11"></i></div>
-        </div></div>
-      </div>
-      <div class="border-b border-gray-100">
-        <button data-acc class="w-full flex items-center justify-between px-3 py-2 hover:bg-gray-50"><div class="flex items-center gap-2"><i data-icon="layers text-gray-400" s="12"></i><span class="text-xs text-gray-600" style="font-weight: 600;">Advanced</span></div><i data-icon="chevron-right text-gray-400 transition-transform" s="11"></i></button>
-        <div class="px-3 pb-3 hidden"><div class="space-y-2">
-          <div><label class="text-xs text-gray-400 mb-1 block">DOM selector</label><input class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs font-mono text-gray-700 outline-none" value="#settings-toggle" id="cm-dom"></div>
-          <div><label class="text-xs text-gray-400 mb-1 block">Fallback selector</label><input class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs font-mono text-gray-600 outline-none" value=".settings-panel"></div>
-          <div><label class="text-xs text-gray-400 mb-1 block">SDK payload key</label><input class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs font-mono text-gray-600 outline-none" value="cm_dark_mode_v2" id="cm-key"></div>
-        </div></div>
-      </div>
-    </div>
-
-    <div data-panel="studio:variants" class="flex-1 overflow-y-auto hidden">
-      <div class="p-3 space-y-2">
-        <div class="flex items-center justify-between mb-2"><p class="text-xs text-gray-400">Strategy Variants</p><span id="variant-note" class="text-xs text-gray-300">Iteration 1</span></div>
-        <div id="variant-list" class="space-y-2"><button data-variant class="w-full text-left p-2.5 rounded border transition-colors border-blue-300 bg-blue-50"><p class="text-xs text-gray-700" style="font-weight: 500;">P0 — Value Proposition</p><div class="flex items-center gap-2 mt-1"><span class="text-xs text-gray-400">Conf: <span class="text-blue-600">84%</span></span><span class="text-xs text-gray-300">Iter #1</span></div></button>
-        <button data-variant class="w-full text-left p-2.5 rounded border transition-colors border-gray-200 hover:border-gray-300"><p class="text-xs text-gray-700" style="font-weight: 400;">P1 — Social Proof</p><div class="flex items-center gap-2 mt-1"><span class="text-xs text-gray-400">Conf: <span class="text-blue-600">71%</span></span><span class="text-xs text-gray-300">Iter #1</span></div></button>
-        <button data-variant class="w-full text-left p-2.5 rounded border transition-colors border-gray-200 hover:border-gray-300"><p class="text-xs text-gray-700" style="font-weight: 400;">P2 — Urgency</p><div class="flex items-center gap-2 mt-1"><span class="text-xs text-gray-400">Conf: <span class="text-blue-600">61%</span></span><span class="text-xs text-gray-300">Iter #1</span></div></button></div>
-        <button class="w-full flex items-center justify-center gap-1.5 border border-dashed border-gray-200 rounded py-2 text-xs text-gray-400 hover:border-gray-300"><i data-icon="plus" s="11"></i> Save Variant</button>
-        <div class="border-t border-gray-100 pt-3 mt-3">
-          <p class="text-xs text-gray-400 mb-2">Version History</p>
-          <div class="flex items-start gap-2 mb-2"><div class="w-1.5 h-1.5 rounded-full bg-gray-300 mt-1.5 flex-shrink-0"></div><div class="flex-1"><div class="flex items-center gap-1"><span class="text-xs text-gray-700" style="font-weight: 500;">v3 (current)</span><span class="text-xs text-gray-300">· Today 14:22</span></div><p class="text-xs text-gray-400">Refined copy per PM feedback</p><div class="flex gap-2 mt-0.5"><button class="text-xs text-blue-600 hover:underline">View</button><button class="text-xs text-gray-400 hover:text-gray-600">Branch</button></div></div></div>
-          <div class="flex items-start gap-2 mb-2"><div class="w-1.5 h-1.5 rounded-full bg-gray-300 mt-1.5 flex-shrink-0"></div><div class="flex-1"><div class="flex items-center gap-1"><span class="text-xs text-gray-700" style="font-weight: 400;">v2</span><span class="text-xs text-gray-300">· Jul 18</span></div><p class="text-xs text-gray-400">Added mobile placement</p><div class="flex gap-2 mt-0.5"><button class="text-xs text-blue-600 hover:underline">View</button><button class="text-xs text-gray-400 hover:text-gray-600">Branch</button><button class="text-xs text-gray-400 hover:text-gray-600">Restore</button></div></div></div>
-          <div class="flex items-start gap-2 mb-2"><div class="w-1.5 h-1.5 rounded-full bg-gray-300 mt-1.5 flex-shrink-0"></div><div class="flex-1"><div class="flex items-center gap-1"><span class="text-xs text-gray-700" style="font-weight: 400;">v1</span><span class="text-xs text-gray-300">· Jul 17</span></div><p class="text-xs text-gray-400">Initial AI generation</p><div class="flex gap-2 mt-0.5"><button class="text-xs text-blue-600 hover:underline">View</button><button class="text-xs text-gray-400 hover:text-gray-600">Branch</button><button class="text-xs text-gray-400 hover:text-gray-600">Restore</button></div></div></div>
-        </div>
-      </div>
-    </div>
-  </div>
+    <div data-panel="studio:config" class="flex-1 overflow-y-auto"><div id="rp-config"></div></div>
+    <div data-panel="studio:variants" class="flex-1 overflow-y-auto hidden"><div id="rp-variants" class="p-3 space-y-3"></div></div>
+  </aside>
 </div>
 </section>
 
@@ -785,33 +695,6 @@ $('#live-rows').innerHTML = live.map(([id,name,st,j,t,ctr,conv,env,ver]) => `
     </div></td>
   </tr>`).join('');
 
-// Studio — intervention type tree
-const tree = [
-  ['Contextual Hints', true, ['Inline Hint','Tooltip','Popover','Floating Card','Callout','Coach Bubble']],
-  ['Notifications', false, []],
-  ['Embedded Education', false, []],
-  ['Interactive Guidance', true, ['Spotlight Overlay','Guided Task→','Interactive Demo→','Walkthrough→','Branching Walkthrough→']],
-  ['Behavioral Interventions', true, ['Exit Intent','Scroll Trigger','Idle Reminder','Rage Click Intervention','Error Recovery','Feature Rediscovery']],
-  ['Promotional', false, []],
-  ['AI-Native', true, ['AI Recommendation Card','Variant Comparison','Confidence Indicator','Business Justification','Evidence Panel']],
-];
-$('#type-tree').innerHTML = tree.map(([g, open, items]) => `
-  <div data-group>
-    <button data-group-toggle class="w-full flex items-center gap-1.5 px-3 py-2 text-left hover:bg-gray-50"><i data-icon="chevron-right text-gray-400 transition-transform ${open ? 'rotate-90' : ''}" s="11"></i><span class="text-xs text-gray-600" style="font-weight: 600;">${g}</span></button>
-    <div class="${open ? '' : 'hidden'}">${items.map(it => {
-      const multi = it.endsWith('→'); const label = it.replace('→','');
-      const active = label === 'Walkthrough';
-      return `<button data-type class="w-full flex items-center gap-2 px-5 py-1.5 text-left text-xs transition-colors ${active ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'}"><span class="w-1 h-1 rounded-full border border-current flex-shrink-0"></span>${label}${multi ? '<span class="ml-auto text-gray-300 text-xs">→</span>' : ''}</button>`;
-    }).join('')}</div>
-  </div>`).join('');
-
-// Studio — steps
-const steps = ['Dashboard — Feature entry','Feature page — First use','Settings — Configure','Confirmation — Success'];
-$('#steps').innerHTML = steps.map((s, i) => `
-  <button data-step="${i}" class="flex items-center gap-1.5 text-xs rounded px-3 py-1.5 flex-shrink-0 transition-colors border"><span class="w-4 h-4 rounded-full border border-current flex items-center justify-center" style="font-size: 9px;">${i + 1}</span><span class="max-w-[120px] truncate">${s}</span></button>`).join('') + `
-  <button class="flex items-center gap-1 text-xs border border-dashed border-gray-200 rounded px-2 py-1.5 text-gray-400 hover:border-gray-300 flex-shrink-0"><i data-icon="plus" s="11"></i> Add Step</button>
-  <button class="flex items-center gap-1 text-xs text-gray-400 border border-gray-200 rounded px-2 py-1.5 ml-1 flex-shrink-0 hover:bg-gray-50"><i data-icon="git-branch" s="11"></i> Branch</button>`;
-
 // KB — Business goals
 const goals = [
   ['Grow Pro Subscriptions','P0','Growth Team','MTU','+15%','FY26 Q1–Q4'],
@@ -1146,56 +1029,11 @@ $$('[data-acc]').forEach(b => b.addEventListener('click', () => {
   const open = body.classList.toggle('hidden') === false;
   b.querySelector('svg:last-child').classList.toggle('rotate-90', open);
 }));
-// Studio: type tree groups + selection
-$$('[data-group-toggle]').forEach(b => b.addEventListener('click', () => {
-  const list = b.nextElementSibling;
-  const open = list.classList.toggle('hidden') === false;
-  b.querySelector('svg').classList.toggle('rotate-90', open);
-}));
-$$('[data-type]').forEach(b => b.addEventListener('click', () => {
-  $$('[data-type]').forEach(o => swap(o, o === b, 'bg-blue-50 text-blue-600', 'text-gray-600 hover:bg-gray-50'));
-}));
-// Studio: variants
-$$('[data-variant]').forEach(b => b.addEventListener('click', () => {
-  $$('[data-variant]').forEach(o => {
-    swap(o, o === b, 'border-blue-300 bg-blue-50', 'border-gray-200 hover:border-gray-300');
-    o.querySelector('p').style.fontWeight = o === b ? 500 : 400;
-  });
-}));
-// Studio: steps + prev/next
-let step = 0;
-function setStep(i) {
-  step = Math.max(0, Math.min(steps.length - 1, i));
-  $$('[data-step]').forEach(b => swap(b, +b.dataset.step === step, 'bg-blue-50 border-blue-200 text-blue-600', 'border-gray-200 text-gray-500 hover:bg-gray-50'));
-  $('#step-count').textContent = `Step ${step + 1} of ${steps.length}`;
-  $('#prev').disabled = step === 0;
-  $('#next').disabled = step === steps.length - 1;
-  // nudge the coach mark around the mock page so each step reads differently
-  const pos = [[220, 100], [480, 150], [80, 250], [340, 320]][step];
-  Object.assign($('#coachmark').style, { left: pos[0] + 'px', top: pos[1] + 'px' });
-}
-$$('[data-step]').forEach(b => b.addEventListener('click', () => setStep(+b.dataset.step)));
-$('#prev').addEventListener('click', () => setStep(step - 1));
-$('#next').addEventListener('click', () => setStep(step + 1));
-setStep(0);
-// Studio: viewport switch
-$('#viewport').addEventListener('change', e => {
-  const mobile = e.target.value === 'mobile';
-  $('#canvas').style.width = mobile ? '375px' : '900px';
-  $('#canvas-grid').className = `grid ${mobile ? 'grid-cols-1' : 'grid-cols-3'} gap-3 mb-4`;
-  if (mobile) Object.assign($('#coachmark').style, { left: '40px', top: '100px' }); else setStep(step);
-});
-// Studio: drag the coach mark
-(() => {
-  const cm = $('#coachmark'); let sx, sy, ox, oy, drag = false;
-  cm.addEventListener('mousedown', e => { if (e.target.closest('button')) return; drag = true; sx = e.clientX; sy = e.clientY; ox = cm.offsetLeft; oy = cm.offsetTop; e.preventDefault(); });
-  window.addEventListener('mousemove', e => { if (!drag) return; cm.style.left = ox + e.clientX - sx + 'px'; cm.style.top = oy + e.clientY - sy + 'px'; });
-  window.addEventListener('mouseup', () => drag = false);
-})();
 </script>
 <script src="data/agent-config.js"></script>
 <script src="analytics.js"></script>
 <script src="workspace.js"></script>
 <script src="agent-demo.js"></script>
+<script src="studio.js"></script>
 </body>
 </html>
