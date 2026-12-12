@@ -227,7 +227,7 @@
       const kpi = goalOf(cm);
       return `
       <tr data-ai class="border-b border-gray-50 align-top" style="background: #f5f9ff;">
-        <td class="px-4 py-3" style="width: 36%; min-width: 300px;"><div class="flex items-start gap-2"><span class="flex-shrink-0" style="margin-top: 2px;">${sevPill(cm.severity)}</span><p class="text-sm text-gray-900" style="font-weight: 500;">${esc(cm.issue || cm.name)}</p></div></td>
+        <td class="px-4 py-3" style="width: 36%; min-width: 300px;"><div class="flex items-start gap-2"><span class="flex-shrink-0" style="margin-top: 0;">${sevPill(cm.severity)}</span><p class="text-sm text-gray-900" style="font-weight: 500; line-height: 18px; margin-top: -1px;">${esc(cm.issue || cm.name)}</p></div></td>
         <td class="px-3 py-3 text-xs text-gray-600">${esc(cm.issueLocation || cm.journey)}</td>
         <td class="px-3 py-3 text-xs text-gray-700">${kpi ? esc(kpi) : dash('No business goal to tie this to yet')}</td>
         <td class="px-3 py-3">${conf ? `<span class="text-sm text-blue-600" style="font-weight: 700;">${Math.round(+conf.percent)}%</span>${conf.basis ? `<span class="block text-xs text-gray-400 max-w-[150px] leading-snug">${esc(conf.basis)}</span>` : ''}` : dash('Not scored: the data does not support a number yet')}</td>
