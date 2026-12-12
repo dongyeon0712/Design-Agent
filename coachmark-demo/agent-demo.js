@@ -147,8 +147,8 @@
   const GEN_KEY = 'kae.generated-v1';
   const genAll = () => { try { return JSON.parse(localStorage.getItem(GEN_KEY)) || {}; } catch (e) { return {}; } };
   const genIds = site => genAll()[site] || [];
-  const genAdd = (site, ids) => { const all = genAll(); all[site] = [...new Set([...(all[site] || []), ...ids])]; try { localStorage.setItem(GEN_KEY, JSON.stringify(all)); } catch (e) {} };
-  const studioList = (a, cm) => { const ids = genIds(a.site); return a.interventions.filter(c => ids.includes(c.id) || c === cm); };
+  const genSet = (site, ids) => { const all = genAll(); all[site] = [...new Set(ids)]; try { localStorage.setItem(GEN_KEY, JSON.stringify(all)); } catch (e) {} };
+  const studioList = (a, cm) => { const ids = genIds(a.site); return ids.includes(cm.id) ? a.interventions.filter(c => ids.includes(c.id)) : [cm]; };
 
   /* ---------- Dashboard → Opportunity Queue ---------- */
   // One row per issue. Suggestions that fix the same issue (for example a tip in the cart and a reminder on the
@@ -194,7 +194,7 @@
       const a = analysisFor(gen.dataset.site), d = gen.closest('tr[data-detail]');
       const ids = d ? [...d.querySelectorAll('input:checked')].map(i => i.value) : [];
       if (!a || !ids.length) return;
-      genAdd(a.site, ids);
+      genSet(a.site, ids);
       location.hash = openLink(a.site, ids[0]);
       return;
     }

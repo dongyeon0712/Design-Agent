@@ -140,8 +140,7 @@
   const radio = (on, attrs, inner) => `<button type="button" role="radio" aria-checked="${on}" ${attrs} class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded ${on ? 'bg-gray-900 text-white' : 'text-gray-500 hover:text-gray-800'}">${inner}</button>`;
 
   function renderToolbar() {
-    const { a, cm } = cur, chev = '<i data-icon="chevron-right" s="11"></i>';
-    $('#studio-crumb').innerHTML = `<span class="text-gray-700" style="font-weight: 500;">${esc(cm.name)}</span>${chev}<span>${esc(cm.journey)}</span>${chev}<span>${esc(a.site)} · ${esc(cm.page)}</span>`;
+    const { a, cm } = cur;
     $('#dev-seg').innerHTML = Object.entries(DEVICES).map(([k, d]) => radio(cur.dev === k, `data-dev="${k}" title="${d.label} (${d.w} × ${d.h})"`, `<i data-icon="${d.icon}" s="13"></i><span>${d.label}</span>`)).join('');
     $('#mode-seg').innerHTML = [['before', 'Before'], ['after', 'After']].map(([k, l]) => radio(cur.mode === k, `data-mode="${k}"`, l)).join('');
     $('#anchor-code').textContent = cm.selector || '';
@@ -161,11 +160,24 @@
 
   function renderLeft() {
     const { a, cm } = cur, list = studioList(a, cm);
-    $('#ds-sub').textContent = `${a.site} · ${list.length} generated`;
-    $('#ds-list').innerHTML = list.map((c, i) => `
-      <a href="${openLink(a.site, c.id)}" ${c === cm ? 'aria-current="true"' : ''} class="flex items-center gap-2 px-2.5 py-2 rounded border ${c === cm ? 'bg-blue-50 border-blue-200' : 'border-transparent hover:bg-gray-50'}">
-        <span class="w-5 h-5 rounded-full border ${c === cm ? 'border-blue-300 text-blue-600' : 'border-gray-300 text-gray-400'} flex items-center justify-center flex-shrink-0" style="font-size: 10px;">${i + 1}</span>
-        <span class="min-w-0 flex-1"><span class="block text-xs ${c === cm ? 'text-blue-700' : 'text-gray-700'} truncate" style="font-weight: 500;">${esc(c.name)}</span><span class="block text-xs text-gray-400 truncate">${esc(c.page)} · ${esc(c.type)}</span></span></a>`).join('');
+    $('#ds-sub').textContent = a.site;
+    // Journey → page → component, so it is clear where each suggestion lives
+    const journeys = [];
+    list.forEach((c, i) => {
+      const jn = c.journey || 'Journey', pg = c.page || 'Page';
+      let j = journeys.find(x => x.name === jn); if (!j) journeys.push(j = { name: jn, pages: [] });
+      let p = j.pages.find(x => x.name === pg); if (!p) j.pages.push(p = { name: pg, items: [] });
+      p.items.push({ c, i });
+    });
+    $('#ds-list').innerHTML = journeys.map(j => `
+      <div class="mb-1">
+        <p class="flex items-center gap-1.5 px-2 pt-1.5 pb-1 text-xs text-gray-800" style="font-weight: 600;"><i data-icon="route text-gray-400" s="12"></i><span class="min-w-0 break-words">${esc(j.name)}</span><span class="ml-auto text-gray-400" style="font-weight: 400; font-size: 10px;">Journey</span></p>
+        ${j.pages.map(p => `<div class="ml-3 pl-2 border-l border-gray-200">
+          <p class="flex items-center gap-1.5 px-2 py-1 text-xs text-gray-600"><i data-icon="smartphone text-gray-400" s="11"></i><span class="min-w-0 break-words">${esc(p.name)}</span><span class="ml-auto text-gray-400" style="font-size: 10px;">Page</span></p>
+          ${p.items.map(({ c }) => `<a href="${openLink(a.site, c.id)}" ${c === cm ? 'aria-current="true"' : ''} class="ml-3 pl-2 border-l border-gray-200 flex items-start gap-2 px-2 py-2 rounded-r border ${c === cm ? 'bg-blue-50 border-blue-200' : 'border-transparent hover:bg-gray-50'}">
+            <i data-icon="component ${c === cm ? 'text-blue-600' : 'text-gray-400'} flex-shrink-0" s="13" style="margin-top: 2px;"></i>
+            <span class="min-w-0 flex-1"><span class="block text-xs ${c === cm ? 'text-blue-700' : 'text-gray-700'} leading-snug" style="font-weight: 500;">${esc(c.type)}</span><span class="block text-xs text-gray-500 leading-snug">${esc(c.name)}</span></span></a>`).join('')}</div>`).join('')}
+      </div>`).join('');
     const ul = items => `<ul class="space-y-1.5">${items.map(e => `<li class="text-xs text-gray-600 leading-relaxed flex gap-1.5"><span class="text-gray-300">•</span><span>${esc(e)}</span></li>`).join('')}</ul>`;
     const p = t => `<p class="text-xs text-gray-600 leading-relaxed">${esc(t)}</p>`;
     $('#ds-body').innerHTML = `
