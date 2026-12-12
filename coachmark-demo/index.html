@@ -137,6 +137,7 @@
     <nav class="flex-1 overflow-y-auto py-2 px-2" id="nav">
       <a data-route="dashboard" href="#/" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="layout-dashboard" s="15"></i><span class="flex-1">Dashboard</span></a>
       <a data-route="studio" href="#/studio" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="pen-tool" s="15"></i><span class="flex-1">Coach Mark Studio</span></a>
+      <a data-route="workspace" href="#/workspace" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="folder-open" s="15"></i><span class="flex-1">Workspace</span></a>
       <a data-route="analytics" href="#/analytics" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="trending-up" s="15"></i><span class="flex-1">Analytics</span></a>
       <a data-route="knowledge-base" href="#/knowledge-base" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="book-open" s="15"></i><span class="flex-1">Knowledge Base</span></a>
       <a data-route="settings" href="#/settings" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="settings" s="15"></i><span class="flex-1">Settings</span></a>
@@ -329,7 +330,7 @@
     <div class="border-b border-gray-200 p-3 space-y-2">
       <button class="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-200 text-white text-xs rounded py-2"><i data-icon="zap" s="12"></i>AI Generate</button>
       <div class="flex gap-2">
-        <button class="flex-1 flex items-center justify-center gap-1.5 border border-gray-200 rounded py-1.5 text-xs text-gray-600 hover:bg-gray-50"><i data-icon="save" s="11"></i> Save to Workspace</button>
+        <button id="cm-save-ws" class="flex-1 flex items-center justify-center gap-1.5 border border-gray-200 rounded py-1.5 text-xs text-gray-600 hover:bg-gray-50"><i data-icon="save" s="11"></i> Save to Workspace</button>
         <button id="cm-figma" title="Copy this suggestion as an editable Figma design" class="flex items-center gap-1 border border-gray-200 rounded px-2 py-1.5 text-xs text-gray-500 hover:bg-gray-50"><i data-icon="figma" s="12"></i> Figma</button>
       </div>
     </div>
@@ -420,6 +421,8 @@
 <!-- =====================================================================
      KNOWLEDGE BASE
 ====================================================================== -->
+<section data-page="workspace" class="hidden"><div id="ws-root"></div></section>
+
 <section data-page="analytics" class="hidden">
 <div id="an-root" class="p-4 sm:p-6 space-y-4"></div>
 </section>
@@ -1005,7 +1008,7 @@ const swap = (el, on, onCls, offCls) => {
 };
 
 // Page routing
-const titles = { dashboard: 'Dashboard', studio: 'Coach Mark Studio', analytics: 'Analytics', 'knowledge-base': 'Knowledge Base', settings: 'Settings' };
+const titles = { dashboard: 'Dashboard', studio: 'Coach Mark Studio', workspace: 'Workspace', analytics: 'Analytics', 'knowledge-base': 'Knowledge Base', settings: 'Settings' };
 function route() {
   const key = (location.hash.replace(/^#\/?/, '').split('?')[0] || 'dashboard');
   const onSignup = key === 'signup';
@@ -1190,6 +1193,7 @@ $('#viewport').addEventListener('change', e => {
 </script>
 <script src="data/agent-config.js"></script>
 <script src="analytics.js"></script>
+<script src="workspace.js"></script>
 <script src="agent-demo.js"></script>
 </body>
 </html>

@@ -611,6 +611,14 @@ ${hasSec ? `<text id="Secondary" x="${padX + ctaW + 14}" y="${btnY + 22}" font-s
 </g></g></svg>`;
     return { svg, name, imageNote, hadShot: !!cm.after.shot, hasImage: !!image };
   }
+  const saveWs = $('#cm-save-ws');
+  if (saveWs) saveWs.addEventListener('click', async () => {
+    if (!cur || !window.kdWorkspaceSave) return;
+    const { a, cm, content } = cur; let svg = '';
+    try { svg = (await figmaSVG()).svg; } catch (e) { /* saved without the Figma design */ }
+    window.kdWorkspaceSave({ site: a.site, cmId: cm.id, name: cm.name, severity: cm.severity, type: cm.type, page: cm.page, content: { ...content }, svg });
+    location.hash = '#/workspace';
+  });
   const figmaBtn = $('#cm-figma');
   if (figmaBtn) figmaBtn.addEventListener('click', async () => {
     if (!cur) return;
