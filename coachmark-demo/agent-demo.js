@@ -166,17 +166,17 @@
     return `<tr data-ai data-detail="${esc(cms.map(c => c.id).join(','))}" style="background: #fafcff;"><td colspan="${colspan}" class="px-4 pb-4 pt-1 border-b border-gray-100">
       <div class="border border-gray-200 rounded bg-white" style="position: sticky; left: 16px; width: var(--qw, 100%);">
         <p class="px-4 pt-3 text-sm text-gray-900" style="font-weight: 600;">Proposed solution${cms.length > 1 ? 's' : ''}</p>
-        <p class="px-4 pb-2 text-xs text-gray-400">Tick the ones you want to go with. The design appears after you generate.</p>
+        <p class="px-4 pb-2 text-xs text-gray-400">${cms.length > 1 ? 'Tick the ones you want to go with. ' : ''}The design appears after you generate.</p>
         <div class="divide-y divide-gray-50">${cms.map(cm => `
-          <label class="flex items-start gap-3 px-4 py-3 hover:bg-blue-50 cursor-pointer">
-            <input type="checkbox" value="${esc(cm.id)}" class="mt-1 flex-shrink-0">
+          <label class="flex items-start gap-3 px-4 py-3 ${cms.length === 1 ? '' : 'hover:bg-blue-50 cursor-pointer'}">
+            <input type="checkbox" value="${esc(cm.id)}" class="mt-1 flex-shrink-0${cms.length === 1 ? ' hidden' : ''}"${cms.length === 1 ? ' checked' : ''}>
             <span class="min-w-0 text-sm text-gray-800 leading-snug">
               <span class="block" style="font-weight: 500;">${esc(cm.name)}</span>
               ${cm.suggestion ? `<span class="block text-xs text-gray-600 mt-1"><span class="text-gray-400">How it influences behavior: </span>${esc(cm.suggestion)}</span>` : ''}
               ${cm.why ? `<span class="block text-xs text-gray-500 mt-0.5">${esc(cm.why)}</span>` : ''}
               <span class="block text-xs text-gray-500 mt-1.5"><i data-icon="map-pin inline -mt-0.5" s="11"></i> Where to put it: <span class="text-gray-800" style="font-weight: 500;">${esc(cm.page)}</span></span>
             </span></label>`).join('')}</div>
-        <div class="flex justify-end px-4 py-3 border-t border-gray-100"><button type="button" data-generate data-site="${esc(a.site)}" class="text-xs bg-blue-600 text-white rounded px-3 py-2 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-default" disabled>Generate + open in Studio</button></div>
+        <div class="flex justify-end px-4 py-3 border-t border-gray-100"><button type="button" data-generate data-site="${esc(a.site)}" class="text-xs bg-blue-600 text-white rounded px-3 py-2 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-default"${cms.length === 1 ? '' : ' disabled'}>Generate + open in Studio</button></div>
       </div></td></tr>`;
   }
   document.addEventListener('change', e => {
@@ -227,8 +227,7 @@
       const kpi = goalOf(cm);
       return `
       <tr data-ai class="border-b border-gray-50 align-top" style="background: #f5f9ff;">
-        <td class="px-4 py-3" style="width: 26%;"><div class="mb-1">${sevPill(cm.severity)}</div>
-          <p class="text-sm text-gray-900" style="font-weight: 500;">${esc(cm.issue || cm.name)}</p></td>
+        <td class="px-4 py-3" style="width: 36%; min-width: 300px;"><div class="flex items-start gap-2"><span class="flex-shrink-0" style="margin-top: 2px;">${sevPill(cm.severity)}</span><p class="text-sm text-gray-900" style="font-weight: 500;">${esc(cm.issue || cm.name)}</p></div></td>
         <td class="px-3 py-3 text-xs text-gray-600">${esc(cm.issueLocation || cm.journey)}</td>
         <td class="px-3 py-3 text-xs text-gray-700">${kpi ? esc(kpi) : dash('No business goal to tie this to yet')}</td>
         <td class="px-3 py-3">${conf ? `<span class="text-sm text-blue-600" style="font-weight: 700;">${Math.round(+conf.percent)}%</span>${conf.basis ? `<span class="block text-xs text-gray-400 max-w-[150px] leading-snug">${esc(conf.basis)}</span>` : ''}` : dash('Not scored: the data does not support a number yet')}</td>
