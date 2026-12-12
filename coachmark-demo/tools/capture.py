@@ -5,7 +5,7 @@ Uses the Google Chrome already installed on this Mac, run invisibly ("headless")
 and talks to it over Chrome's built-in remote-control protocol. No installs needed.
 
 Usage:
-  python3 capture.py URL [OUT.png] [--height 1624] [--desktop]
+  python3 capture.py URL [OUT.png] [--device mobile|tablet|desktop] [--height N]
                      [--decline "Decline All"] [--scroll 0]
                      [--click "Exact text" ...] [--text]
                      [--sel NAME=CSS_SELECTOR ...] [--wait 8]
@@ -28,6 +28,10 @@ never try to get around a block.
 import argparse, base64, ipaddress, json, os, random, re, socket, struct, subprocess, sys, tempfile, time, urllib.parse, urllib.request
 
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+TABLET_UA = ("Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 "
+             "(KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")
+# Same sizes as the Studio's device preview: (width, viewport height, pixel density, mobile?, default capture height)
+DEVICES = {"mobile": (375, 812, 2, True, 1624), "tablet": (768, 1024, 2, True, 2048), "desktop": (1280, 800, 1, False, 1600)}
 PHONE_UA = ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 "
             "(KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")
 
@@ -125,8 +129,9 @@ CLICKABLE = "a,button,summary,[role=button],[role=tab],[role=menuitem],[role=lin
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("url"); ap.add_argument("out", nargs="?", default="")
-    ap.add_argument("--height", type=int, default=1624, help="how much of the page to capture, CSS px")
-    ap.add_argument("--desktop", action="store_true", help="1440px wide desktop instead of phone")
+    ap.add_argument("--height", type=int, default=0, help="how much of the page to capture, CSS px (default depends on the device)")
+    ap.add_argument("--device", choices=list(DEVICES), default="mobile", help="mobile 375x812, tablet 768x1024 or desktop 1280x800")
+    ap.add_argument("--desktop", action="store_true", help="same as --device desktop")
     ap.add_argument("--decline", default="", help="exact text of a cookie-banner decline button to click")
     ap.add_argument("--scroll", type=int, default=0, help="start the capture this far down the page")
     ap.add_argument("--sel", action="append", default=[], help="NAME=CSS selector to locate")
@@ -154,7 +159,11 @@ def main():
         if FORBIDDEN.search(t):
             sys.exit(f"Refused: '{t}' looks like it would submit, buy, sign in or send something. Read-only only.")
 
-    width, vh, dpr = (1440, 900, 1) if a.desktop else (375, 812, 2)
+    if a.desktop:
+        a.device = "desktop"
+    width, vh, dpr, is_mobile, dh = DEVICES[a.device]
+    if not a.height:
+        a.height = dh
     port = random.randint(20000, 40000)
     prof = tempfile.mkdtemp(prefix="cm-chrome-")
     proc = subprocess.Popen([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
@@ -172,10 +181,10 @@ def main():
         ws = WS(page["webSocketDebuggerUrl"])
         ws.call("Page.enable")
         ws.call("Network.enable")
-        ws.call("Emulation.setDeviceMetricsOverride", width=width, height=vh, deviceScaleFactor=dpr, mobile=not a.desktop)
-        if not a.desktop:
+        ws.call("Emulation.setDeviceMetricsOverride", width=width, height=vh, deviceScaleFactor=dpr, mobile=is_mobile)
+        if is_mobile:
             ws.call("Emulation.setTouchEmulationEnabled", enabled=True)
-            ws.call("Network.setUserAgentOverride", userAgent=PHONE_UA)
+            ws.call("Network.setUserAgentOverride", userAgent=TABLET_UA if a.device == "tablet" else PHONE_UA)
         nav = ws.call("Page.navigate", url=a.url)
         ws.drain(a.wait)
 
@@ -288,7 +297,7 @@ def main():
             with open(a.out, "wb") as f:
                 f.write(base64.b64decode(shot["data"]))
         out = {"url": js("location.href"), "title": js("document.title"),
-               "width": width, "height": a.height, "rects": rects}
+               "device": a.device, "width": width, "height": a.height, "rects": rects}
         out.update(result)
         print(json.dumps(out, indent=1, ensure_ascii=False))
         if "blocked" in out:

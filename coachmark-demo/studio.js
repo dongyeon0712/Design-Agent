@@ -201,6 +201,7 @@
 
   function frameCaption(useShot, shot) {
     const D = DEVICES[cur.dev];
+    if (useShot && shot.live) return `Screenshot of the live page on a ${D.label.toLowerCase()} screen (${D.w} px wide).`;
     if (useShot) return /\/rec-[^/]+$/.test(shot.shot) ? 'Picture from the company’s session recording.' : 'Screenshot of the live site as a shopper sees it today.';
     if (cur.dev !== 'mobile' && shot.shot) return `The AI only has a phone screenshot, so ${D.label.toLowerCase()} shows a simplified layout. The target is cut from the phone screenshot.`;
     if (!shot.shot) return `No session recording shows this screen, so the coach mark sits on a simplified ${D.label.toLowerCase()} layout.`;
@@ -208,15 +209,17 @@
   }
 
   function renderStage() {
-    const { a, cm } = cur, D = DEVICES[cur.dev], shot = (cur.mode === 'before' ? cm.before : cm.after) || {};
-    const t = (cm.after && cm.after.target) || (cm.before && cm.before.target) || null;
-    const useShot = cur.dev === 'mobile' && !!shot.shot;
+    const { a, cm } = cur, D = DEVICES[cur.dev];
+    const dv = cm.devices && cm.devices[cur.dev] && cm.devices[cur.dev].shot ? cm.devices[cur.dev] : null;   // picture of the real page on this device
+    const shot = dv ? { shot: dv.shot, live: true } : (cur.mode === 'before' ? cm.before : cm.after) || {};
+    const t = dv ? dv.target || null : (cm.after && cm.after.target) || (cm.before && cm.before.target) || null;
+    const useShot = !!dv || (cur.dev === 'mobile' && !!shot.shot);
     cur.scale = stageScale();
     const s = cur.scale;
     cur.sy = useShot && t && t.y + t.h > D.h - 40 ? Math.max(0, t.y - D.h * 0.35) : 0;
     const inner = useShot
-      ? `<div id="layer" style="position:absolute;left:0;top:0;width:375px;transform:translateY(-${cur.sy}px)"><img src="${esc(shot.shot)}" alt="Screenshot of ${esc(a.site)}: ${esc(cm.page)}" draggable="false" style="width:375px;display:block">${t ? `<div id="anchor-el" style="position:absolute;left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px"></div>` : ''}</div>`
-      : wireframe(cur.dev, cm, shot.shot, t);
+      ? `<div id="layer" style="position:absolute;left:0;top:0;width:${D.w}px;transform:translateY(-${cur.sy}px)"><img src="${esc(shot.shot)}" alt="Screenshot of ${esc(a.site)}: ${esc(cm.page)} on ${D.label.toLowerCase()}" draggable="false" style="width:${D.w}px;display:block">${t ? `<div id="anchor-el" style="position:absolute;left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px"></div>` : ''}</div>`
+      : wireframe(cur.dev, cm, (cur.dev === 'mobile' ? shot.shot : (cm.after || {}).shot), t);
     const cap = frameCaption(useShot, shot);
     const v = V();
     $('#site-view').innerHTML = `

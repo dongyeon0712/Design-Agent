@@ -486,7 +486,7 @@
     const left = Number.isFinite(h.body.dailyLimit) && Number.isFinite(h.body.reviewsToday) ? Math.max(0, h.body.dailyLimit - h.body.reviewsToday) : null;
     $('#scan-result').innerHTML = `<div class="mt-3 border-t border-gray-200 pt-3">
       <p class="text-sm text-gray-800" style="font-weight: 500;">Run a live AI review of ${esc(domain)}?</p>
-      <p class="text-xs text-gray-500 mt-1">The agent reads your ${esc(inputs.summary)}, finds where people run into problems and suggests coach marks. It doesn't open your website. Your files are deleted from the agent computer when the review ends. It takes about 10–20 minutes.${left !== null ? ` Live reviews left today: ${left}.` : ''}</p>
+      <p class="text-xs text-gray-500 mt-1">The agent reads your ${esc(inputs.summary)}, finds where people run into problems and suggests coach marks. It opens your public pages read-only, only to take screenshots, and never signs in, adds to cart or submits anything. Your files are deleted from the agent computer when the review ends. It takes about 10–20 minutes.${left !== null ? ` Live reviews left today: ${left}.` : ''}</p>
       <label for="live-pass" class="text-xs text-gray-400 block mt-3 mb-1">Demo password</label>
       <div class="flex items-center gap-2">
         <input id="live-pass" type="password" autocomplete="off" class="border border-gray-200 rounded px-2.5 py-1.5 text-sm w-48 focus:outline-none focus:border-blue-400">
