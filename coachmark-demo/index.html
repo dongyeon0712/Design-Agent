@@ -140,6 +140,7 @@
       <a data-route="workspace" href="#/workspace" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="folder-open" s="15"></i><span class="flex-1">Workspace</span></a>
       <a data-route="analytics" href="#/analytics" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="trending-up" s="15"></i><span class="flex-1">Analytics</span></a>
       <a data-route="knowledge-base" href="#/knowledge-base" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="book-open" s="15"></i><span class="flex-1">Knowledge Base</span></a>
+      <a data-route="trash" href="#/trash" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="trash-2" s="15"></i><span class="flex-1">Trash</span></a>
       <a data-route="settings" href="#/settings" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="settings" s="15"></i><span class="flex-1">Settings</span></a>
     </nav>
     <div class="border-t border-gray-200 p-3">
@@ -215,6 +216,7 @@
       <div id="live-card" class="hidden bg-white border border-gray-200 rounded">
         <div class="px-4 py-3 border-b border-gray-200"><div class="flex items-center gap-2"><i data-icon="brain text-blue-600" s="15"></i><span class="text-sm text-gray-900" style="font-weight: 600;">Opportunity Queue</span><span id="live-ai-pill" class="hidden text-xs bg-blue-50 text-blue-600 border border-blue-100 rounded-full px-2"></span></div>
           <p class="text-xs text-gray-400 mt-1">Read each row as: this issue happens here, it pulls down this KPI, and the AI is this sure the solution will deliver this outcome.</p></div>
+        <div id="q-filters" class="px-4 py-3 border-b border-gray-100 flex flex-wrap items-center gap-2"></div>
         <div class="overflow-x-auto">
           <table class="w-full" style="min-width: 820px;">
             <thead><tr class="border-b border-gray-100 bg-gray-50"><th class="text-left text-xs text-gray-400 px-4 py-2.5">Issue</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Location</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">KPI impact</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Score of solution</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Expected outcome</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Solution</th></tr></thead>
@@ -421,6 +423,7 @@
      KNOWLEDGE BASE
 ====================================================================== -->
 <section data-page="workspace" class="hidden"><div id="ws-root"></div></section>
+<section data-page="trash" class="hidden"><div id="trash-root" class="p-4 sm:p-6 space-y-4"></div></section>
 
 <section data-page="analytics" class="hidden">
 <div id="an-root" class="p-4 sm:p-6 space-y-4"></div>
@@ -1007,7 +1010,7 @@ const swap = (el, on, onCls, offCls) => {
 };
 
 // Page routing
-const titles = { dashboard: 'Dashboard', studio: 'Coach Mark Studio', workspace: 'Workspace', analytics: 'Analytics', 'knowledge-base': 'Knowledge Base', settings: 'Settings' };
+const titles = { dashboard: 'Dashboard', studio: 'Coach Mark Studio', workspace: 'Workspace', trash: 'Trash', analytics: 'Analytics', 'knowledge-base': 'Knowledge Base', settings: 'Settings' };
 function route() {
   const key = (location.hash.replace(/^#\/?/, '').split('?')[0] || 'dashboard');
   const onSignup = key === 'signup';

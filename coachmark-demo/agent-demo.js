@@ -156,27 +156,32 @@
   const goalOf = cm => {
     if (cm.kpi) return cm.kpi;
     const g = (cm.grounding || []).find(x => /goal/i.test(x.doc || ''));
-    return g ? String(g.note).split(':')[0] : '';
+    if (!g) return '';
+    let t = String(g.note || '').trim();
+    const m = t.match(/^goal\s*\d+\s*[:\-–—]\s*(.+)$/i);
+    if (m) t = m[1];
+    t = t.split(/[:.;]/)[0].trim();
+    return t.length > 70 ? t.slice(0, 67).trimEnd() + '…' : t;
   };
   const dash = why => `<span class="text-gray-300" title="${esc(why)}">—</span>`;
   const closeMenu = () => {};
   const lc = t => { t = String(t || '').trim(); return t ? t.charAt(0).toLowerCase() + t.slice(1) : ''; };
   // The "Proposed solution" panel that opens under an issue row and pushes the table down
-  function detailRow(a, cms, colspan) {
+  function detailRow(a, cms, colspan, readonly) {
     return `<tr data-ai data-detail="${esc(cms.map(c => c.id).join(','))}" style="background: #fafcff;"><td colspan="${colspan}" class="px-4 pb-4 pt-1 border-b border-gray-100">
       <div class="border border-gray-200 rounded bg-white" style="position: sticky; left: 16px; width: var(--qw, 100%);">
         <p class="px-4 pt-3 text-sm text-gray-900" style="font-weight: 600;">Proposed solution${cms.length > 1 ? 's' : ''}</p>
-        <p class="px-4 pb-2 text-xs text-gray-400">${cms.length > 1 ? 'Tick the ones you want to go with. ' : ''}The design appears after you generate.</p>
+        <p class="px-4 pb-2 text-xs text-gray-400">${readonly ? 'Restore this opportunity to generate a design.' : (cms.length > 1 ? 'Tick the ones you want to go with. ' : '') + 'The design appears after you generate.'}</p>
         <div class="divide-y divide-gray-50">${cms.map(cm => `
-          <label class="flex items-start gap-3 px-4 py-3 ${cms.length === 1 ? '' : 'hover:bg-blue-50 cursor-pointer'}">
-            <input type="checkbox" value="${esc(cm.id)}" class="mt-1 flex-shrink-0${cms.length === 1 ? ' hidden' : ''}"${cms.length === 1 ? ' checked' : ''}>
+          <label class="flex items-start gap-3 px-4 py-3 ${cms.length === 1 || readonly ? '' : 'hover:bg-blue-50 cursor-pointer'}">
+            ${readonly ? '' : `<input type="checkbox" value="${esc(cm.id)}" class="mt-1 flex-shrink-0${cms.length === 1 ? ' hidden' : ''}"${cms.length === 1 ? ' checked' : ''}>`}
             <span class="min-w-0 text-sm text-gray-800 leading-snug">
               <span class="block" style="font-weight: 500;">${esc(cm.name)}</span>
               ${cm.suggestion ? `<span class="block text-xs text-gray-600 mt-1"><span class="text-gray-400">How it influences behavior: </span>${esc(cm.suggestion)}</span>` : ''}
               ${cm.why ? `<span class="block text-xs text-gray-500 mt-0.5">${esc(cm.why)}</span>` : ''}
               <span class="block text-xs text-gray-500 mt-1.5"><i data-icon="map-pin inline -mt-0.5" s="11"></i> Where to put it: <span class="text-gray-800" style="font-weight: 500;">${esc(cm.page)}</span></span>
             </span></label>`).join('')}</div>
-        <div class="flex justify-end px-4 py-3 border-t border-gray-100"><button type="button" data-generate data-site="${esc(a.site)}" class="text-xs bg-blue-600 text-white rounded px-3 py-2 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-default"${cms.length === 1 ? '' : ' disabled'}>Generate + open in Studio</button></div>
+        ${readonly ? '' : `<div class="flex justify-end px-4 py-3 border-t border-gray-100"><button type="button" data-generate data-site="${esc(a.site)}" class="text-xs bg-blue-600 text-white rounded px-3 py-2 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-default"${cms.length === 1 ? '' : ' disabled'}>Generate + open in Studio</button></div>`}
       </div></td></tr>`;
   }
   document.addEventListener('change', e => {
@@ -200,19 +205,26 @@
     if (open) { next.remove(); btn.setAttribute('aria-expanded', 'false'); btn.querySelector('svg')?.style.setProperty('transform', ''); return; }
     const a = analysisFor(btn.dataset.site); if (!a) return;
     const cms = btn.dataset.viewMenu.split(',').map(id => a.interventions.find(c => c.id === id)).filter(Boolean);
-    tr.insertAdjacentHTML('afterend', detailRow(a, cms, tr.children.length));
+    tr.insertAdjacentHTML('afterend', detailRow(a, cms, tr.children.length, !!tr.closest('#trash-root')));
     const sc = tr.closest('.overflow-x-auto'); if (sc) tr.nextElementSibling.querySelector('div').style.setProperty('--qw', (sc.clientWidth - 32) + 'px');
     btn.setAttribute('aria-expanded', 'true'); btn.querySelector('svg')?.style.setProperty('transform', 'rotate(180deg)');
     icons();
   });
 
-  function renderLive(domain) {
-    closeMenu();
-    $$('#live-rows tr[data-ai]').forEach(r => r.remove());
-    const a = domain && analysisFor(domain);
-    renderLearned(a);
-    const pill = $('#live-ai-pill');
-    if (!a) { pill.classList.add('hidden'); return; }
+  /* ---------- Filters, delete, Trash and restore ---------- */
+  const TRASH_KEY = 'kae.trash-v1', RESTORED_KEY = 'kae.restored-v1', RESTORED_MS = 24 * 3600 * 1000;
+  const jget = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+  const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const trashOf = site => jget(TRASH_KEY)[site] || {};
+  const setTrash = (site, o) => { const all = jget(TRASH_KEY); all[site] = o; jset(TRASH_KEY, all); };
+  const restoredKeys = site => { const r = jget(RESTORED_KEY)[site] || {}, now = Date.now(); return Object.keys(r).filter(k => now - r[k] < RESTORED_MS); };
+  const markRestored = (site, keys) => { const all = jget(RESTORED_KEY); const r = all[site] || {}; keys.forEach(k => r[k] = Date.now()); all[site] = r; jset(RESTORED_KEY, all); };
+  const unmarkRestored = (site, key) => { const all = jget(RESTORED_KEY); if (all[site]) { delete all[site][key]; jset(RESTORED_KEY, all); } };
+  const SEV_ORDER = ['Critical', 'High', 'Medium', 'Low'];
+  const FILTER = { sev: '', loc: '', kpi: '' };
+  const FILTER_LABEL = { sev: 'priorities', loc: 'locations', kpi: 'KPIs' };
+
+  const groupsOf = a => {
     const groups = [];
     a.interventions.forEach(cm => {
       const key = cm.issueId || cm.id;
@@ -220,24 +232,135 @@
       if (!g) groups.push(g = { key, cms: [] });
       g.cms.push(cm);
     });
-    pill.textContent = `${groups.length} issue${groups.length > 1 ? 's' : ''} · ${a.interventions.length} suggestion${a.interventions.length > 1 ? 's' : ''}`;
-    pill.classList.remove('hidden');
-    const rows = groups.map(g => {
-      const cm = g.cms[0], conf = cm.confidence && Number.isFinite(+cm.confidence.percent) ? cm.confidence : null;
-      const kpi = goalOf(cm);
-      return `
-      <tr data-ai class="border-b border-gray-50 align-top" style="background: #f5f9ff;">
-        <td class="px-4 py-3" style="width: 36%; min-width: 300px;"><div class="flex items-start gap-2"><span class="flex-shrink-0 flex" style="margin-top: 0;">${sevPill(cm.severity)}</span><p class="text-sm text-gray-900" style="font-weight: 500; line-height: 18px; margin-top: -1px;">${esc(cm.issue || cm.name)}</p></div></td>
-        <td class="px-3 py-3 text-xs text-gray-600">${esc(cm.issueLocation || cm.journey)}</td>
-        <td class="px-3 py-3 text-xs text-gray-700">${kpi ? esc(kpi) : dash('No business goal to tie this to yet')}</td>
+    groups.forEach(g => { const cm = g.cms[0]; g.cm = cm; g.sev = cm.severity || ''; g.loc = cm.issueLocation || cm.journey || ''; g.kpi = goalOf(cm); g.title = cm.issue || cm.name; });
+    return groups;
+  };
+
+  // One table row for an issue. mode "dash" has View + delete; mode "trash" has a leading checkbox and a read-only View.
+  const rowHtml = (a, g, mode, recent) => {
+    const cm = g.cm, conf = cm.confidence && Number.isFinite(+cm.confidence.percent) ? cm.confidence : null;
+    const chip = recent ? '<span class="inline-block mt-1 text-blue-600 bg-blue-50 border border-blue-100 rounded-full px-2" style="font-size: 10px; line-height: 16px;">Recently restored</span>' : '';
+    return `
+      <tr data-ai data-key="${esc(g.key)}" class="border-b border-gray-50 align-top" style="background: #f5f9ff;">
+        ${mode === 'trash' ? `<td class="pl-4 pr-0 py-3" style="width: 32px;"><input type="checkbox" data-restore value="${esc(g.key)}" aria-label="Select: ${esc(g.title)}" class="mt-0.5"></td>` : ''}
+        <td class="${mode === 'trash' ? 'px-3' : 'px-4'} py-3" style="width: 36%; min-width: 300px;"><div class="flex items-start gap-2"><span class="flex-shrink-0 flex" style="width: 60px;">${sevPill(g.sev)}</span><div class="min-w-0"><p class="text-sm text-gray-900" style="font-weight: 500; line-height: 18px; margin-top: -1px;">${esc(g.title)}</p>${chip}</div></div></td>
+        <td class="px-3 py-3 text-xs text-gray-600">${esc(g.loc)}</td>
+        <td class="px-3 py-3 text-xs text-gray-700" style="min-width: 150px;">${g.kpi ? esc(g.kpi) : dash('No business goal to tie this to yet')}</td>
         <td class="px-3 py-3">${conf ? `<span class="text-sm text-blue-600" style="font-weight: 700;">${Math.round(+conf.percent)}%</span>${conf.basis ? `<span class="block text-xs text-gray-400 max-w-[150px] leading-snug">${esc(conf.basis)}</span>` : ''}` : dash('Not scored: the data does not support a number yet')}</td>
         <td class="px-3 py-3 text-xs text-gray-700">${cm.expectedOutcome ? esc(cm.expectedOutcome) : dash('Not estimated: the data does not support a number yet')}</td>
-        <td class="px-3 py-3"><button type="button" data-view-menu="${g.cms.map(c => esc(c.id)).join(',')}" data-site="${esc(a.site)}" class="inline-flex items-center gap-1 text-xs border border-gray-200 bg-white rounded px-2.5 py-1.5 text-gray-700 hover:bg-gray-50" aria-haspopup="true">View${g.cms.length > 1 ? ` (${g.cms.length})` : ''} <i data-icon="chevron-down" s="12"></i></button></td>
+        <td class="px-3 py-3"><div class="flex items-center gap-1.5"><button type="button" data-view-menu="${g.cms.map(c => esc(c.id)).join(',')}" data-site="${esc(a.site)}" class="inline-flex items-center gap-1 text-xs border border-gray-200 bg-white rounded px-2.5 py-1.5 text-gray-700 hover:bg-gray-50" aria-haspopup="true" aria-expanded="false">View${g.cms.length > 1 ? ` (${g.cms.length})` : ''} <i data-icon="chevron-down" s="12"></i></button>${mode === 'dash' ? `<button type="button" data-del="${esc(g.key)}" data-site="${esc(a.site)}" class="p-1.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50" title="Delete" aria-label="Delete: ${esc(g.title)}"><i data-icon="trash-2" s="14"></i></button>` : ''}</div></td>
       </tr>`;
-    }).join('');
+  };
+
+  const sel = (id, key, all, vals) => `<select id="${id}" data-qf="${key}" aria-label="Filter by ${key === 'sev' ? 'priority' : key === 'loc' ? 'location' : 'KPI impact'}" class="text-xs border border-gray-200 rounded px-2 py-1.5 text-gray-600 bg-white" style="max-width: 240px;"><option value="">${all}</option>${vals.map(v => `<option value="${esc(v)}"${FILTER[key] === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
+
+  function confirmBox({ title, body, yes, danger }) {
+    return new Promise(resolve => {
+      const prev = document.activeElement;
+      const o = document.createElement('div');
+      o.className = 'fixed inset-0 flex items-center justify-center p-4';
+      o.style.cssText = 'background: rgba(17,24,39,.45); z-index: 80;';
+      o.innerHTML = `<div role="alertdialog" aria-modal="true" aria-labelledby="cf-t" class="bg-white rounded border border-gray-200 shadow-xl w-full" style="max-width: 380px;">
+        <div class="px-5 pt-5"><p id="cf-t" class="text-sm text-gray-900" style="font-weight: 600;">${esc(title)}</p>${body ? `<p class="text-xs text-gray-500 mt-1.5 leading-relaxed">${esc(body)}</p>` : ''}</div>
+        <div class="flex justify-end gap-2 px-5 py-4"><button type="button" data-no class="text-xs border border-gray-200 rounded px-3 py-1.5 text-gray-700 hover:bg-gray-50">Cancel</button><button type="button" data-yes class="text-xs rounded px-3 py-1.5 text-white ${danger ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'}">${esc(yes)}</button></div></div>`;
+      const done = v => { document.removeEventListener('keydown', onKey, true); o.remove(); prev && prev.focus && prev.focus(); resolve(v); };
+      const onKey = e => {
+        if (e.key === 'Escape') { e.stopPropagation(); done(false); }
+        if (e.key === 'Tab') { const b = [...o.querySelectorAll('button')], i = b.indexOf(document.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? -1 : 1) + b.length) % b.length].focus(); }
+      };
+      o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-no]')) done(false); else if (e.target.closest('[data-yes]')) done(true); });
+      document.addEventListener('keydown', onKey, true);
+      document.body.appendChild(o);
+      o.querySelector('[data-no]').focus();
+    });
+  }
+
+  function renderLive(domain) {
+    $$('#live-rows tr[data-ai]').forEach(r => r.remove());
+    const a = domain && analysisFor(domain);
+    renderLearned(a);
+    const pill = $('#live-ai-pill'), bar = $('#q-filters');
+    if (!a) { pill.classList.add('hidden'); bar && (bar.innerHTML = ''); renderTrash(); return; }
+    const trash = trashOf(a.site), recent = restoredKeys(a.site);
+    const live = groupsOf(a).filter(g => !trash[g.key]);
+    ['sev', 'loc', 'kpi'].forEach(k => { if (FILTER[k] && !live.some(g => g[k] === FILTER[k])) FILTER[k] = ''; });
+    const shown = live.filter(g => ['sev', 'loc', 'kpi'].every(k => !FILTER[k] || g[k] === FILTER[k]));
+    const nCm = live.reduce((n, g) => n + g.cms.length, 0);
+    pill.textContent = `${live.length} issue${live.length === 1 ? '' : 's'} · ${nCm} suggestion${nCm === 1 ? '' : 's'}`;
+    pill.classList.remove('hidden');
+    const uniq = k => [...new Set(live.map(g => g[k]).filter(Boolean))];
+    const sevs = uniq('sev').sort((x, y) => SEV_ORDER.indexOf(x) - SEV_ORDER.indexOf(y));
+    const nTrash = Object.keys(trash).filter(k => groupsOf(a).some(g => g.key === k)).length;
+    const filtering = FILTER.sev || FILTER.loc || FILTER.kpi;
+    bar.innerHTML = `<i data-icon="funnel text-gray-400" s="13"></i>${sel('q-f-sev', 'sev', 'All priorities', sevs)}${sel('q-f-loc', 'loc', 'All locations', uniq('loc'))}${sel('q-f-kpi', 'kpi', 'All KPI impacts', uniq('kpi'))}
+      ${filtering ? '<button type="button" data-qf-clear class="text-xs text-blue-600 hover:underline">Clear filters</button>' : ''}
+      <span class="text-xs text-gray-400 ml-auto" aria-live="polite">Showing ${shown.length} of ${live.length}</span>
+      <a href="#/trash" class="text-xs text-gray-500 hover:text-gray-800 inline-flex items-center gap-1"><i data-icon="trash-2" s="12"></i>Trash${nTrash ? ` (${nTrash})` : ''}</a>`;
+    const rows = shown.length ? shown.map(g => rowHtml(a, g, 'dash', recent.includes(g.key))).join('')
+      : `<tr data-ai><td colspan="6" class="px-4 py-10 text-center text-sm text-gray-400">${live.length ? 'No opportunities match these filters.' : 'Every opportunity is in the Trash.'}</td></tr>`;
     $('#live-rows').insertAdjacentHTML('afterbegin', rows);
     icons();
+    renderTrash();
   }
+
+  function renderTrash() {
+    const root = $('#trash-root'); if (!root) return;
+    const a = analysisFor(domainOf(store.get() || ''));
+    const trash = a ? trashOf(a.site) : {};
+    const items = a ? groupsOf(a).filter(g => trash[g.key]) : [];
+    root.innerHTML = `<div><h1 class="text-gray-900" style="font-size: 22px; font-weight: 600;">Trash</h1><p class="text-sm text-gray-400 mt-0.5">Opportunities you deleted from the Dashboard. Tick the ones you want back and press Restore.</p></div>
+      ${items.length ? `<div class="bg-white border border-gray-200 rounded">
+        <div class="flex items-center justify-between gap-3 flex-wrap px-4 py-3 border-b border-gray-200"><div class="flex items-center gap-2"><i data-icon="trash-2 text-gray-500" s="15"></i><span class="text-sm text-gray-900" style="font-weight: 600;">Deleted opportunities</span><span class="text-xs bg-gray-50 text-gray-500 border border-gray-200 rounded-full px-2">${items.length}</span></div>
+          <button type="button" id="trash-restore" class="inline-flex items-center gap-1.5 text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-default" disabled><i data-icon="undo-2" s="13"></i><span>Restore</span></button></div>
+        <div class="overflow-x-auto"><table class="w-full" style="min-width: 860px;">
+          <thead><tr class="border-b border-gray-100 bg-gray-50"><th class="pl-4 pr-0 py-2.5 text-left" style="width: 32px;"><input type="checkbox" id="trash-all" aria-label="Select all"></th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Issue</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Location</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">KPI impact</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Score of solution</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Expected outcome</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Solution</th></tr></thead>
+          <tbody id="trash-rows">${items.map(g => rowHtml(a, g, 'trash', false)).join('')}</tbody></table></div></div>`
+      : `<div class="bg-white border border-gray-200 rounded px-6 py-10 text-center"><div class="w-10 h-10 mx-auto rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center mb-3"><i data-icon="trash-2 text-gray-400" s="18"></i></div><p class="text-sm text-gray-800" style="font-weight: 600;">Trash is empty</p><p class="text-xs text-gray-400 mt-1">Opportunities you delete from the Dashboard show up here, and you can restore them.</p></div>`}`;
+    icons();
+  }
+  const syncRestoreBtn = () => {
+    const boxes = $$('#trash-rows input[data-restore]'), n = boxes.filter(b => b.checked).length;
+    const btn = $('#trash-restore'); if (btn) { btn.disabled = !n; btn.querySelector('span').textContent = n ? `Restore (${n})` : 'Restore'; }
+    const all = $('#trash-all'); if (all) { all.checked = n > 0 && n === boxes.length; all.indeterminate = n > 0 && n < boxes.length; }
+  };
+  document.addEventListener('change', e => {
+    if (e.target.matches('[data-qf]')) {
+      FILTER[e.target.dataset.qf] = e.target.value;
+      const a = analysisFor(domainOf(store.get() || '')); if (a) renderLive(a.site);
+      $('#' + e.target.id)?.focus();
+    } else if (e.target.id === 'trash-all') {
+      $$('#trash-rows input[data-restore]').forEach(b => b.checked = e.target.checked); syncRestoreBtn();
+    } else if (e.target.matches('input[data-restore]')) syncRestoreBtn();
+  });
+  document.addEventListener('click', async e => {
+    if (e.target.closest('[data-qf-clear]')) {
+      FILTER.sev = FILTER.loc = FILTER.kpi = '';
+      const a = analysisFor(domainOf(store.get() || '')); if (a) renderLive(a.site);
+      return;
+    }
+    const del = e.target.closest('[data-del]');
+    if (del) {
+      const a = analysisFor(del.dataset.site); if (!a) return;
+      const g = groupsOf(a).find(x => x.key === del.dataset.del); if (!g) return;
+      const ok = await confirmBox({ title: 'Are you sure you want to delete?', body: `"${g.title}" moves to the Trash. You can restore it from there.`, yes: 'Delete', danger: true });
+      if (!ok) return;
+      const t = trashOf(a.site); t[g.key] = Date.now(); setTrash(a.site, t); unmarkRestored(a.site, g.key);
+      renderLive(a.site);
+      return;
+    }
+    if (e.target.closest('#trash-restore')) {
+      const a = analysisFor(domainOf(store.get() || '')); if (!a) return;
+      const keys = $$('#trash-rows input[data-restore]:checked').map(b => b.value);
+      if (!keys.length) return;
+      const n = keys.length;
+      const ok = await confirmBox({ title: `Restore ${n} opportunit${n === 1 ? 'y' : 'ies'} back to the Dashboard?`, body: 'They will show on the Dashboard with a "Recently restored" tag.', yes: 'Yes, restore' });
+      if (!ok) return;
+      const t = trashOf(a.site); keys.forEach(k => delete t[k]); setTrash(a.site, t); markRestored(a.site, keys);
+      renderLive(a.site);
+      location.hash = '#/';
+    }
+  });
+  addEventListener('hashchange', renderTrash);
 
   /* ---------- Knowledge Base → Review with AI: run the review ---------- */
   let scanRun = 0;
