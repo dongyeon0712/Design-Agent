@@ -1,4 +1,4 @@
-/* kae.do demo: Primary Product → AI site review → Live Interventions → design suggestion on the Studio canvas.
+/* kae.do demo: Primary Product → AI site review → Opportunity Queue → design suggestion on the Studio canvas.
    Findings come from data/analyses.js, written by the coach mark agent (.claude/skills/coachmark-agent). */
 (() => {
   const DATA = window.KAE_ANALYSES || {};
@@ -132,7 +132,7 @@
   /* ---------- Knowledge Base and Dashboard: what the agent learned ---------- */
   const kindIcon = { recording: 'video', metrics: 'chart-no-axes-column', site: 'smartphone' };
   function renderLearned(a) {
-    const kb = $('#kb-ai'), kbEmpty = $('#kb-empty'), pain = $('#dash-pain');
+    const kb = $('#kb-ai'), kbEmpty = $('#kb-empty');
     const know = (a && a.knowledge) || [], pains = (a && a.painPoints) || [];
     if (kb) {
       kb.classList.toggle('hidden', !know.length); kbEmpty && kbEmpty.classList.toggle('hidden', !!know.length);
@@ -141,41 +141,95 @@
         ${cats.map(c => `<div class="bg-white border border-gray-200 rounded"><div class="px-4 py-3 border-b border-gray-200 text-sm text-gray-900" style="font-weight: 600;">${esc(c)}</div>
           <ul class="divide-y divide-gray-50">${know.filter(k => (k.category || 'Other') === c).map(k => `<li class="px-4 py-3"><p class="text-sm text-gray-800" style="font-weight: 500;">${esc(k.item)}</p>${k.detail ? `<p class="text-xs text-gray-500 mt-0.5 leading-relaxed">${esc(k.detail)}</p>` : ''}<p class="text-xs text-gray-400 mt-1 flex items-center gap-1"><i data-icon="file-text" s="11"></i>${esc(k.source)}</p></li>`).join('')}</ul></div>`).join('')}` : '';
     }
-    if (pain) {
-      pain.classList.toggle('hidden', !pains.length);
-      pain.innerHTML = pains.length ? `<div class="bg-white border border-gray-200 rounded">
-        <div class="flex items-center gap-2 px-4 py-3 border-b border-gray-200"><i data-icon="triangle-alert text-gray-500" s="15"></i><span class="text-sm text-gray-900" style="font-weight: 600;">Where people get stuck</span><span class="text-xs text-gray-400">${esc(a.site)}</span></div>
-        <ul class="divide-y divide-gray-50">${pains.map(p => `<li class="px-4 py-3 flex gap-3"><i data-icon="${kindIcon[p.kind]} text-gray-400 shrink-0 mt-0.5" s="14"></i><div class="min-w-0"><p class="text-sm text-gray-800" style="font-weight: 500;">${esc(p.title)}${p.where ? ` <span class="text-gray-400" style="font-weight: 400;">· ${esc(p.where)}</span>` : ''}</p>${p.detail ? `<p class="text-xs text-gray-500 mt-0.5 leading-relaxed">${esc(p.detail)}</p>` : ''}<p class="text-xs text-gray-400 mt-1">${esc(p.source)}</p></div></li>`).join('')}</ul></div>` : '';
-    }
   }
 
-  /* ---------- Dashboard → Live Interventions ---------- */
+  /* ---------- Which recommendations the user chose to generate ---------- */
+  const GEN_KEY = 'kae.generated-v1';
+  const genAll = () => { try { return JSON.parse(localStorage.getItem(GEN_KEY)) || {}; } catch (e) { return {}; } };
+  const genIds = site => genAll()[site] || [];
+  const genAdd = (site, ids) => { const all = genAll(); all[site] = [...new Set([...(all[site] || []), ...ids])]; try { localStorage.setItem(GEN_KEY, JSON.stringify(all)); } catch (e) {} };
+  const studioList = (a, cm) => { const ids = genIds(a.site); return a.interventions.filter(c => ids.includes(c.id) || c === cm); };
+
+  /* ---------- Dashboard → Opportunity Queue ---------- */
+  // One row per issue. Suggestions that fix the same issue (for example a tip in the cart and a reminder on the
+  // homepage) share an `issueId` and appear together in that row's "View" dropdown.
+  const goalOf = cm => {
+    if (cm.kpi) return cm.kpi;
+    const g = (cm.grounding || []).find(x => /goal/i.test(x.doc || ''));
+    return g ? String(g.note).split(':')[0] : '';
+  };
+  const dash = why => `<span class="text-gray-300" title="${esc(why)}">—</span>`;
+  let menuEl = null;
+  const closeMenu = () => { if (menuEl) { menuEl.remove(); menuEl = null; } };
+  document.addEventListener('click', e => {
+    const gen = e.target.closest('[data-generate]');
+    if (gen && menuEl) {
+      const a = analysisFor(gen.dataset.site);
+      const ids = [...menuEl.querySelectorAll('input[type=checkbox]:checked')].map(i => i.value);
+      if (!a || !ids.length) return;
+      genAdd(a.site, ids); closeMenu();
+      location.hash = openLink(a.site, ids[0]);
+      return;
+    }
+    const btn = e.target.closest('[data-view-menu]');
+    if (!btn) { if (!e.target.closest('#view-menu')) closeMenu(); return; }
+    const wasOpen = menuEl && menuEl.dataset.for === btn.dataset.viewMenu;
+    closeMenu();
+    if (wasOpen) return;
+    const a = analysisFor(btn.dataset.site); if (!a) return;
+    const cms = btn.dataset.viewMenu.split(',').map(id => a.interventions.find(c => c.id === id)).filter(Boolean);
+    menuEl = document.createElement('div');
+    menuEl.id = 'view-menu'; menuEl.dataset.for = btn.dataset.viewMenu;
+    menuEl.className = 'bg-white border border-gray-200 rounded shadow-lg py-1';
+    const r = btn.getBoundingClientRect(), w = Math.min(340, innerWidth - 16);
+    menuEl.style.cssText = `position:fixed;z-index:60;width:${w}px;top:${r.bottom + 4}px;left:${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px;`;
+    menuEl.innerHTML = `<p class="px-3 pt-2 pb-1 text-xs text-gray-500" style="font-weight: 600;">Proposed solutions</p>
+      <p class="px-3 pb-1 text-xs text-gray-400">Tick the ones you want to go with.</p>
+      <div style="max-height: 46vh; overflow-y: auto;">${cms.map(cm => `
+      <label class="flex items-start gap-2 px-3 py-2 hover:bg-blue-50 cursor-pointer border-t border-gray-50">
+        <input type="checkbox" value="${esc(cm.id)}" class="mt-0.5 flex-shrink-0">
+        <span class="min-w-0">
+          <span class="block text-sm text-gray-800" style="font-weight: 500;">${esc(cm.name)}</span>
+          ${cm.suggestion ? `<span class="block text-xs text-gray-600 mt-0.5 leading-snug"><span class="text-gray-400">Influence the behavior: </span>${esc(cm.suggestion)}</span>` : ''}
+          <span class="flex flex-wrap gap-1.5 mt-1"><span class="text-xs text-gray-500 border border-gray-200 rounded px-1.5">Location: ${esc(cm.page)}</span><span class="text-xs text-gray-500 border border-gray-200 rounded px-1.5">UI: ${esc(cm.type)}</span></span>
+        </span></label>`).join('')}</div>
+      <div class="px-3 pt-2 pb-2 border-t border-gray-100"><button type="button" data-generate data-site="${esc(a.site)}" class="w-full text-xs bg-blue-600 text-white rounded px-3 py-2 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-default" disabled>Generate + open in Studio</button></div>`;
+    menuEl.addEventListener('change', () => { menuEl.querySelector('[data-generate]').disabled = !menuEl.querySelector('input:checked'); });
+    document.body.appendChild(menuEl); icons();
+  });
+  addEventListener('scroll', closeMenu, true); addEventListener('resize', closeMenu);
+  addEventListener('hashchange', closeMenu);
+
   function renderLive(domain) {
+    closeMenu();
     $$('#live-rows tr[data-ai]').forEach(r => r.remove());
     const a = domain && analysisFor(domain);
     renderLearned(a);
     const pill = $('#live-ai-pill');
     if (!a) { pill.classList.add('hidden'); return; }
-    pill.textContent = `${a.interventions.length} AI suggestions · ${a.site}`;
+    const groups = [];
+    a.interventions.forEach(cm => {
+      const key = cm.issueId || cm.id;
+      let g = groups.find(x => x.key === key);
+      if (!g) groups.push(g = { key, cms: [] });
+      g.cms.push(cm);
+    });
+    pill.textContent = `${groups.length} issue${groups.length > 1 ? 's' : ''} · ${a.interventions.length} suggestion${a.interventions.length > 1 ? 's' : ''}`;
     pill.classList.remove('hidden');
-    const rows = a.interventions.map(cm => `
-      <tr data-ai class="border-b border-gray-50 hover:bg-blue-50" style="background: #f5f9ff;">
-        <td class="px-4 py-2.5"><div class="flex items-center gap-1.5 text-xs text-gray-400">${esc(cm.id)} ${sevPill(cm.severity)}</div>
-          <div class="text-sm text-gray-800 max-w-[170px] truncate" title="${esc(cm.name)}">${esc(cm.name)}</div>
-          <div class="text-xs text-gray-400 max-w-[170px] truncate">${esc(a.site)} · ${esc(cm.page)}</div></td>
-        <td class="px-3 py-2.5"><span class="text-xs rounded-full px-2 py-0.5 bg-blue-50 text-blue-600 border border-blue-200 whitespace-nowrap">AI Suggested</span></td>
-        <td class="px-3 py-2.5 text-xs text-gray-600">${esc(cm.journey)}</td>
-        <td class="px-3 py-2.5 text-xs text-gray-500">${esc(cm.type)}</td>
-        <td class="px-3 py-2.5 text-xs text-gray-400 text-right">—</td>
-        <td class="px-3 py-2.5 text-xs text-gray-400 text-right">—</td>
-        <td class="px-3 py-2.5 text-xs text-gray-400">Not live</td>
-        <td class="px-3 py-2.5 text-xs text-gray-400">v1</td>
-        <td class="px-3 py-2.5"><div class="flex items-center justify-end gap-1">
-          <a href="${openLink(a.site, cm.id)}" class="p-1 hover:bg-blue-100 rounded text-blue-600" title="View design suggestion" aria-label="View design suggestion for ${esc(cm.name)}"><i data-icon="eye" s="13"></i></a>
-          <button class="p-1 rounded text-gray-200 cursor-default" title="Not live yet" disabled><i data-icon="pause" s="13"></i></button>
-          <button class="p-1 rounded text-gray-200 cursor-default" title="Not live yet" disabled><i data-icon="power" s="13"></i></button>
-        </div></td>
-      </tr>`).join('');
+    const rows = groups.map(g => {
+      const cm = g.cms[0], conf = cm.confidence && Number.isFinite(+cm.confidence.percent) ? cm.confidence : null;
+      const kpi = goalOf(cm);
+      return `
+      <tr data-ai class="border-b border-gray-50 align-top" style="background: #f5f9ff;">
+        <td class="px-4 py-3" style="width: 26%;"><div class="mb-1">${sevPill(cm.severity)}</div>
+          <p class="text-sm text-gray-900" style="font-weight: 500;">${esc(cm.issue || cm.name)}</p></td>
+        <td class="px-3 py-3 text-xs text-gray-600">${esc(cm.issueLocation || cm.journey)}</td>
+        <td class="px-3 py-3 text-xs text-gray-700">${kpi ? esc(kpi) : dash('No business goal to tie this to yet')}</td>
+        <td class="px-3 py-3">${conf ? `<span class="text-sm text-blue-600" style="font-weight: 700;">${Math.round(+conf.percent)}%</span>${conf.basis ? `<span class="block text-xs text-gray-400 max-w-[150px] leading-snug">${esc(conf.basis)}</span>` : ''}` : dash('Not scored: the data does not support a number yet')}</td>
+        <td class="px-3 py-3 text-xs text-gray-700">${cm.expectedOutcome ? esc(cm.expectedOutcome) : dash('Not estimated: the data does not support a number yet')}</td>
+        <td class="px-3 py-3"><button type="button" data-view-menu="${g.cms.map(c => esc(c.id)).join(',')}" data-site="${esc(a.site)}" class="inline-flex items-center gap-1 text-xs border border-gray-200 bg-white rounded px-2.5 py-1.5 text-gray-700 hover:bg-gray-50" aria-haspopup="true">View${g.cms.length > 1 ? ` (${g.cms.length})` : ''} <i data-icon="chevron-down" s="12"></i></button></td>
+      </tr>`;
+    }).join('');
     $('#live-rows').insertAdjacentHTML('afterbegin', rows);
     icons();
   }
@@ -235,10 +289,10 @@
   function showFound(a) {
     renderLive(a.site);
     $('#scan-result').innerHTML = `<div class="mt-3 border-t border-gray-200 pt-3">
-      <p class="text-sm text-gray-800" style="font-weight: 600;">Found ${a.interventions.length} design opportunities on ${esc(a.site)}</p>
-      <ul class="mt-2 space-y-1.5">${a.interventions.map(cm => `<li class="flex items-start gap-2 text-xs"><span class="flex-shrink-0 w-14">${sevPill(cm.severity)}</span><span><a class="text-gray-700 hover:underline" href="${openLink(a.site, cm.id)}">${esc(cm.name)}</a><span class="block text-gray-400">${esc(cm.page)}</span></span></li>`).join('')}</ul>
+      <p class="text-sm text-gray-800" style="font-weight: 600;">Found ${a.interventions.length} written recommendations for ${esc(a.site)}</p>
+      <ul class="mt-2 space-y-1.5">${a.interventions.map(cm => `<li class="flex items-start gap-2 text-xs"><span class="flex-shrink-0 w-14">${sevPill(cm.severity)}</span><span><span class="text-gray-700">${esc(cm.name)}</span><span class="block text-gray-400">${esc(cm.page)}</span></span></li>`).join('')}</ul>
       ${a.inputsRead && a.inputsRead.length ? `<p class="text-xs text-gray-500 mt-3" style="font-weight: 500;">Your files and links</p><ul class="mt-1 space-y-1">${a.inputsRead.map(x => `<li class="text-xs flex gap-2"><span class="${x.status === 'Read' ? 'text-gray-500' : 'text-red-500'} flex-shrink-0 w-24">${esc(x.status)}</span><span class="text-gray-700 min-w-0 break-words">${esc(x.name)}${x.note ? `<span class="block text-gray-400">${esc(x.note)}</span>` : ''}</span></li>`).join('')}</ul>` : ''}
-      <div class="flex items-center gap-3 mt-3"><a href="#/" class="text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700">View in Live Interventions →</a>${a.knowledge && a.knowledge.length ? '<span class="text-xs text-gray-400">What the AI learned is below.</span>' : ''}</div>
+      <div class="flex items-center gap-3 mt-3"><a href="#/" class="text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700">Choose recommendations in the Opportunity Queue →</a>${a.knowledge && a.knowledge.length ? '<span class="text-xs text-gray-400">What the AI learned is below.</span>' : ''}</div>
       <p class="text-xs text-gray-400 mt-3">${a.live ? 'Reviewed live' : 'Demo: these findings were produced'} by the coach mark agent on ${esc(a.analyzedOn)} (${esc(a.device)}). ${esc(a.method)}</p></div>`;
     icons();
   }
@@ -367,7 +421,7 @@
     const steps = list(b.steps, s => str(s, 160), 40);
     if (b.status === 'queued') {
       setLines([...steps, Number.isFinite(b.position) ? `Waiting in line (position ${b.position})` : 'Waiting in line'], true);
-      setNote('You can leave this page open. Results appear here and under Live Interventions.');
+      setNote('You can leave this page open. Results appear here and in the Opportunity Queue.');
       return again(5000);
     }
     if (b.status === 'running') {
@@ -414,14 +468,15 @@
       $('#anchor-conf').textContent = a.painPoints && a.painPoints.length ? '· Evidence: session recordings and analytics' : '· Evidence: seen in a phone walkthrough, not yet in analytics';
     }
 
-    const idx = a.interventions.indexOf(cm);
-    $('#steps').innerHTML = a.interventions.map((c, i) => `
+    const list = studioList(a, cm);
+    const idx = list.indexOf(cm);
+    $('#steps').innerHTML = list.map((c, i) => `
       <a href="${openLink(a.site, c.id)}" class="flex items-center gap-1.5 text-xs rounded px-3 py-1.5 flex-shrink-0 transition-colors border ${c === cm ? 'bg-blue-50 border-blue-200 text-blue-600' : 'border-gray-200 text-gray-500 hover:bg-gray-50'}">
         <span class="w-4 h-4 rounded-full border border-current flex items-center justify-center" style="font-size: 9px;">${i + 1}</span><span class="max-w-[150px] truncate">${esc(c.name)}</span></a>`).join('') +
       `<span class="text-xs text-gray-300 ml-2 flex-shrink-0">AI suggestions for ${esc(a.site)}</span>`;
-    $('#step-count').textContent = `Suggestion ${idx + 1} of ${a.interventions.length}`;
+    $('#step-count').textContent = `Suggestion ${idx + 1} of ${list.length}`;
     $('#prev').disabled = idx === 0;
-    $('#next').disabled = idx === a.interventions.length - 1;
+    $('#next').disabled = idx === list.length - 1;
 
     setVal('cm-headline', cm.content.headline);
     setVal('cm-body', cm.content.body);
@@ -438,7 +493,7 @@
     setSelect('cm-dismiss', cm.dismissal);
     $$('[data-type]').forEach(b => swap(b, b.textContent.replace('→', '').trim() === cm.type, 'bg-blue-50 text-blue-600', 'text-gray-600 hover:bg-gray-50'));
     // Show only the intervention types the AI's suggestions use
-    const used = new Set((a.interventions || []).map(i => i.type));
+    const used = new Set(list.map(i => i.type));
     $$('[data-type]').forEach(b => b.classList.toggle('hidden', !used.has(b.textContent.replace('→', '').trim())));
     $$('#type-tree [data-group]').forEach(g => {
       const any = !!g.querySelector('[data-type]:not(.hidden)'), body = g.lastElementChild;
@@ -467,7 +522,7 @@
   const jump = d => e => {
     if (!cur) return;
     e.stopImmediatePropagation();
-    const list = cur.a.interventions, i = list.indexOf(cur.cm) + d;
+    const list = studioList(cur.a, cur.cm), i = list.indexOf(cur.cm) + d;
     if (list[i]) location.hash = openLink(cur.a.site, list[i].id);
   };
   $('#prev').addEventListener('click', jump(-1), true);
@@ -650,7 +705,8 @@ ${hasSec ? `<text id="Secondary" x="${padX + ctaW + 14}" y="${btnY + 22}" font-s
   // Coach Mark Studio from the menu: open the first suggestion once there are any
   window.kdStudioLink = () => {
     const a = analysisFor(domainOf(store.get() || ''));
-    return a && a.interventions && a.interventions[0] ? openLink(a.site, a.interventions[0].id) : '';
+    const first = a && a.interventions.find(c => genIds(a.site).includes(c.id));
+    return first ? openLink(a.site, first.id) : '';
   };
   const saved = store.get();
   const savedDomain = saved ? domainOf(saved) : '';

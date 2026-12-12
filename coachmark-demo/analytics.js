@@ -257,12 +257,7 @@
   function renderDashboard() {
     const rows = $$('#live-rows tr').length;
     $('#live-card')?.classList.toggle('hidden', !rows);
-    const m = $('#dash-metrics');
-    if (m) {
-      m.classList.toggle('hidden', !files.length);
-      m.querySelector('span').textContent = files.length ? `${files.length} metrics file${files.length > 1 ? 's' : ''} read. See what the numbers show.` : '';
-    }
-    $('#dash-empty')?.classList.toggle('hidden', !!rows || !!files.length);
+    $('#dash-empty')?.classList.toggle('hidden', !!rows);
   }
   const lr = $('#live-rows'); if (lr) new MutationObserver(renderDashboard).observe(lr, { childList: true });
 

@@ -195,7 +195,6 @@
     <p class="text-xs text-gray-400 mt-1 max-w-[360px] mx-auto">Add your website, session recordings, documents and metrics. The AI's findings and coach mark suggestions will show up here.</p>
     <a href="#/knowledge-base" class="inline-flex items-center gap-1.5 mt-4 text-sm bg-gray-900 text-white rounded px-4 py-2 hover:bg-gray-800"><i data-icon="upload" s="13"></i> Add your product and data</a>
   </div>
-  <a id="dash-metrics" href="#/analytics" class="hidden flex items-center gap-3 bg-white border border-gray-200 rounded px-4 py-3 hover:border-gray-300"><i data-icon="trending-up text-blue-600" s="16"></i><span class="flex-1 text-sm text-gray-700"></span><span class="text-xs text-blue-600">Open Analytics →</span></a>
 
   <div class="grid grid-cols-1 gap-5">
     <div class="space-y-5 min-w-0">
@@ -212,13 +211,13 @@
         </div>
       </div>
 
-      <div id="dash-pain" class="hidden"></div>
-      <!-- Live Interventions -->
+      <!-- Opportunity Queue (AI findings) -->
       <div id="live-card" class="hidden bg-white border border-gray-200 rounded">
-        <div class="flex items-center justify-between px-4 py-3 border-b border-gray-200"><div class="flex items-center gap-2"><i data-icon="activity text-gray-500" s="15"></i><span class="text-sm text-gray-900" style="font-weight: 600;">Live Interventions</span><span id="live-ai-pill" class="hidden text-xs bg-blue-50 text-blue-600 border border-blue-100 rounded-full px-2"></span></div><button class="text-xs text-blue-600 hover:underline">Full analytics →</button></div>
+        <div class="px-4 py-3 border-b border-gray-200"><div class="flex items-center gap-2"><i data-icon="brain text-blue-600" s="15"></i><span class="text-sm text-gray-900" style="font-weight: 600;">Opportunity Queue</span><span id="live-ai-pill" class="hidden text-xs bg-blue-50 text-blue-600 border border-blue-100 rounded-full px-2"></span></div>
+          <p class="text-xs text-gray-400 mt-1">Read each row as: this issue happens here, it pulls down this KPI, and the AI is this sure the solution will deliver this outcome.</p></div>
         <div class="overflow-x-auto">
-          <table class="w-full">
-            <thead><tr class="border-b border-gray-100 bg-gray-50"><th class="text-left text-xs text-gray-400 px-4 py-2.5">Name</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Status</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Journey</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Type</th><th class="text-right text-xs text-gray-400 px-3 py-2.5">CTR</th><th class="text-right text-xs text-gray-400 px-3 py-2.5">Conv.</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Env</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Ver.</th><th class="text-right text-xs text-gray-400 px-3 py-2.5 w-40">Actions</th></tr></thead>
+          <table class="w-full" style="min-width: 820px;">
+            <thead><tr class="border-b border-gray-100 bg-gray-50"><th class="text-left text-xs text-gray-400 px-4 py-2.5">Issue</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Location</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">KPI impact</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Score of solution</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Expected outcome</th><th class="text-left text-xs text-gray-400 px-3 py-2.5">Solution</th></tr></thead>
             <tbody id="live-rows"></tbody>
           </table>
         </div>
@@ -274,7 +273,7 @@
 <div class="p-6"><div class="bg-white border border-gray-200 rounded px-6 py-10 text-center">
     <div class="w-10 h-10 mx-auto rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center mb-3"><i data-icon="pen-tool text-gray-400" s="18"></i></div>
     <p class="text-sm text-gray-800" style="font-weight: 600;">No coach mark suggestions yet</p>
-    <p class="text-xs text-gray-400 mt-1 max-w-[380px] mx-auto">Add your session recordings, analytics data and business documents in the Knowledge Base. The AI suggests coach marks for the places people get stuck, and you can open each one here.</p>
+    <p class="text-xs text-gray-400 mt-1 max-w-[380px] mx-auto">Add your session recordings, analytics data and business documents in the Knowledge Base. The AI writes recommendations for the places people get stuck. Pick the ones you want in the Opportunity Queue on the Dashboard and press Generate, and they open here.</p>
     <a href="#/knowledge-base" class="inline-flex items-center gap-1.5 mt-4 text-sm bg-gray-900 text-white rounded px-4 py-2 hover:bg-gray-800"><i data-icon="upload" s="13"></i> Add your product and data</a>
   </div></div>
 </section>
@@ -763,7 +762,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-// Dashboard — Live Interventions
+// Dashboard — Opportunity Queue
 const live = []; // no sample rows: only real AI suggestions are shown
 const statusCls = { Live: 'bg-gray-100 text-gray-700', Paused: 'bg-gray-50 text-gray-500', Draft: 'bg-gray-50 text-gray-400' };
 $('#live-rows').innerHTML = live.map(([id,name,st,j,t,ctr,conv,env,ver]) => `
