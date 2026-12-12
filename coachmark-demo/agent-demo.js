@@ -159,46 +159,52 @@
     return g ? String(g.note).split(':')[0] : '';
   };
   const dash = why => `<span class="text-gray-300" title="${esc(why)}">—</span>`;
-  let menuEl = null;
-  const closeMenu = () => { if (menuEl) { menuEl.remove(); menuEl = null; } };
+  const closeMenu = () => {};
+  const lc = t => { t = String(t || '').trim(); return t ? t.charAt(0).toLowerCase() + t.slice(1) : ''; };
+  // The "Proposed solution" panel that opens under an issue row and pushes the table down
+  function detailRow(a, cms, colspan) {
+    return `<tr data-ai data-detail="${esc(cms.map(c => c.id).join(','))}" style="background: #fafcff;"><td colspan="${colspan}" class="px-4 pb-4 pt-1 border-b border-gray-100">
+      <div class="border border-gray-200 rounded bg-white" style="position: sticky; left: 16px; width: var(--qw, 100%);">
+        <p class="px-4 pt-3 text-sm text-gray-900" style="font-weight: 600;">Proposed solution${cms.length > 1 ? 's' : ''}</p>
+        <p class="px-4 pb-2 text-xs text-gray-400">Tick the ones you want to go with. The design appears after you generate.</p>
+        <div class="divide-y divide-gray-50">${cms.map(cm => `
+          <label class="flex items-start gap-3 px-4 py-3 hover:bg-blue-50 cursor-pointer">
+            <input type="checkbox" value="${esc(cm.id)}" class="mt-1 flex-shrink-0">
+            <span class="min-w-0 text-sm text-gray-800 leading-snug">
+              <span class="block" style="font-weight: 500;">${esc(cm.name)}</span>
+              ${cm.suggestion ? `<span class="block text-xs text-gray-600 mt-1"><span class="text-gray-400">How it influences behavior: </span>${esc(cm.suggestion)}</span>` : ''}
+              ${cm.why ? `<span class="block text-xs text-gray-500 mt-0.5">${esc(cm.why)}</span>` : ''}
+              <span class="block text-xs text-gray-500 mt-1.5"><i data-icon="map-pin inline -mt-0.5" s="11"></i> Where to put it: <span class="text-gray-800" style="font-weight: 500;">${esc(cm.page)}</span></span>
+            </span></label>`).join('')}</div>
+        <div class="flex justify-end px-4 py-3 border-t border-gray-100"><button type="button" data-generate data-site="${esc(a.site)}" class="text-xs bg-blue-600 text-white rounded px-3 py-2 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-default" disabled>Generate + open in Studio</button></div>
+      </div></td></tr>`;
+  }
+  document.addEventListener('change', e => {
+    const d = e.target.closest && e.target.closest('tr[data-detail]');
+    if (d) d.querySelector('[data-generate]').disabled = !d.querySelector('input:checked');
+  });
   document.addEventListener('click', e => {
     const gen = e.target.closest('[data-generate]');
-    if (gen && menuEl) {
-      const a = analysisFor(gen.dataset.site);
-      const ids = [...menuEl.querySelectorAll('input[type=checkbox]:checked')].map(i => i.value);
+    if (gen) {
+      const a = analysisFor(gen.dataset.site), d = gen.closest('tr[data-detail]');
+      const ids = d ? [...d.querySelectorAll('input:checked')].map(i => i.value) : [];
       if (!a || !ids.length) return;
-      genAdd(a.site, ids); closeMenu();
+      genAdd(a.site, ids);
       location.hash = openLink(a.site, ids[0]);
       return;
     }
     const btn = e.target.closest('[data-view-menu]');
-    if (!btn) { if (!e.target.closest('#view-menu')) closeMenu(); return; }
-    const wasOpen = menuEl && menuEl.dataset.for === btn.dataset.viewMenu;
-    closeMenu();
-    if (wasOpen) return;
+    if (!btn) return;
+    const tr = btn.closest('tr'), next = tr.nextElementSibling;
+    const open = next && next.dataset.detail === btn.dataset.viewMenu;
+    if (open) { next.remove(); btn.setAttribute('aria-expanded', 'false'); btn.querySelector('svg')?.style.setProperty('transform', ''); return; }
     const a = analysisFor(btn.dataset.site); if (!a) return;
     const cms = btn.dataset.viewMenu.split(',').map(id => a.interventions.find(c => c.id === id)).filter(Boolean);
-    menuEl = document.createElement('div');
-    menuEl.id = 'view-menu'; menuEl.dataset.for = btn.dataset.viewMenu;
-    menuEl.className = 'bg-white border border-gray-200 rounded shadow-lg py-1';
-    const r = btn.getBoundingClientRect(), w = Math.min(340, innerWidth - 16);
-    menuEl.style.cssText = `position:fixed;z-index:60;width:${w}px;top:${r.bottom + 4}px;left:${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px;`;
-    menuEl.innerHTML = `<p class="px-3 pt-2 pb-1 text-xs text-gray-500" style="font-weight: 600;">Proposed solutions</p>
-      <p class="px-3 pb-1 text-xs text-gray-400">Tick the ones you want to go with.</p>
-      <div style="max-height: 46vh; overflow-y: auto;">${cms.map(cm => `
-      <label class="flex items-start gap-2 px-3 py-2 hover:bg-blue-50 cursor-pointer border-t border-gray-50">
-        <input type="checkbox" value="${esc(cm.id)}" class="mt-0.5 flex-shrink-0">
-        <span class="min-w-0">
-          <span class="block text-sm text-gray-800" style="font-weight: 500;">${esc(cm.name)}</span>
-          ${cm.suggestion ? `<span class="block text-xs text-gray-600 mt-0.5 leading-snug"><span class="text-gray-400">Influence the behavior: </span>${esc(cm.suggestion)}</span>` : ''}
-          <span class="flex flex-wrap gap-1.5 mt-1"><span class="text-xs text-gray-500 border border-gray-200 rounded px-1.5">Location: ${esc(cm.page)}</span><span class="text-xs text-gray-500 border border-gray-200 rounded px-1.5">UI: ${esc(cm.type)}</span></span>
-        </span></label>`).join('')}</div>
-      <div class="px-3 pt-2 pb-2 border-t border-gray-100"><button type="button" data-generate data-site="${esc(a.site)}" class="w-full text-xs bg-blue-600 text-white rounded px-3 py-2 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-default" disabled>Generate + open in Studio</button></div>`;
-    menuEl.addEventListener('change', () => { menuEl.querySelector('[data-generate]').disabled = !menuEl.querySelector('input:checked'); });
-    document.body.appendChild(menuEl); icons();
+    tr.insertAdjacentHTML('afterend', detailRow(a, cms, tr.children.length));
+    const sc = tr.closest('.overflow-x-auto'); if (sc) tr.nextElementSibling.querySelector('div').style.setProperty('--qw', (sc.clientWidth - 32) + 'px');
+    btn.setAttribute('aria-expanded', 'true'); btn.querySelector('svg')?.style.setProperty('transform', 'rotate(180deg)');
+    icons();
   });
-  addEventListener('scroll', closeMenu, true); addEventListener('resize', closeMenu);
-  addEventListener('hashchange', closeMenu);
 
   function renderLive(domain) {
     closeMenu();
