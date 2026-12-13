@@ -130,7 +130,8 @@
 <div id="app" class="fixed inset-0 flex bg-gray-50 overflow-hidden" style="font-family: system-ui, sans-serif;">
 
   <!-- ============ SIDEBAR ============ -->
-  <aside class="w-[260px] flex-shrink-0 bg-white border-r border-gray-200 flex flex-col z-10">
+  <div id="nav-scrim" class="hidden md:hidden fixed inset-0 bg-gray-900/30 z-20"></div>
+  <aside id="nav" class="w-[260px] flex-shrink-0 bg-white border-r border-gray-200 flex flex-col z-30 fixed md:static inset-y-0 left-0 -translate-x-full md:translate-x-0 transition-transform">
     <div class="h-[72px] flex items-center px-4 border-b border-gray-200 gap-3">
       <div class="w-8 h-8 bg-gray-900 rounded flex items-center justify-center flex-shrink-0"><span class="text-white text-sm leading-none" style="font-weight: 600;">k</span></div>
       <span class="text-sm text-gray-900" style="font-weight: 600;">kae.do</span>
@@ -155,11 +156,12 @@
 
   <div class="flex-1 flex flex-col min-w-0">
     <!-- ============ HEADER ============ -->
-    <header class="h-[72px] bg-white border-b border-gray-200 flex items-center px-6 gap-4 flex-shrink-0">
+    <header class="h-[72px] bg-white border-b border-gray-200 flex items-center px-3 sm:px-6 gap-3 sm:gap-4 flex-shrink-0">
+      <button type="button" id="nav-open" class="md:hidden p-2 -ml-1 rounded hover:bg-gray-50 flex-shrink-0" aria-label="Open menu" aria-controls="nav" aria-expanded="false"><i data-icon="menu text-gray-600" s="18"></i></button>
       <div class="flex items-center gap-1 text-sm text-gray-500 flex-1 min-w-0"><span class="hidden sm:inline">kae.do</span><i data-icon="chevron-right hidden sm:inline" s="12"></i><span id="crumb" class="text-gray-900 truncate" style="font-weight: 500;">Dashboard</span></div>
-      <button class="flex items-center gap-2 border border-gray-200 rounded px-3 py-1.5 text-sm text-gray-400 hover:border-gray-300 w-48 flex-shrink-0"><i data-icon="search" s="13"></i><span>Search...</span><span class="ml-auto text-xs border border-gray-100 rounded px-1 bg-gray-50" style="font-size: 10px;">⌘K</span></button>
-      <button class="flex items-center gap-2 border border-gray-200 rounded px-3 py-1.5 text-sm text-gray-500 hover:border-blue-300 hover:text-blue-600 flex-shrink-0"><i data-icon="command" s="13"></i><span>AI</span></button>
-      <button class="p-2 hover:bg-gray-50 rounded flex-shrink-0"><i data-icon="circle-help text-gray-500" s="17"></i></button>
+      <button class="hidden md:flex items-center gap-2 border border-gray-200 rounded px-3 py-1.5 text-sm text-gray-400 hover:border-gray-300 w-48 flex-shrink-0"><i data-icon="search" s="13"></i><span>Search...</span><span class="ml-auto text-xs border border-gray-100 rounded px-1 bg-gray-50" style="font-size: 10px;">⌘K</span></button>
+      <button class="hidden sm:flex items-center gap-2 border border-gray-200 rounded px-3 py-1.5 text-sm text-gray-500 hover:border-blue-300 hover:text-blue-600 flex-shrink-0"><i data-icon="command" s="13"></i><span>AI</span></button>
+      <button class="hidden sm:block p-2 hover:bg-gray-50 rounded flex-shrink-0"><i data-icon="circle-help text-gray-500" s="17"></i></button>
       <div class="relative flex-shrink-0"><button class="flex items-center gap-2 hover:bg-gray-50 rounded px-2 py-1.5"><div data-user-initials class="w-7 h-7 rounded-full bg-gray-200 border border-gray-300 flex items-center justify-center text-xs text-gray-600">JD</div><i data-icon="chevron-down text-gray-400" s="11"></i></button></div>
     </header>
 
@@ -1033,6 +1035,18 @@ $$('[data-acc]').forEach(b => b.addEventListener('click', () => {
 <script src="analytics.js"></script>
 <script src="workspace.js"></script>
 <script src="agent-demo.js"></script>
-<script src="studio.js"></script>
+<script src="studio.js">
+// Phone-width menu: the sidebar slides in over the page
+(() => {
+  const nav = document.getElementById('nav'), scrim = document.getElementById('nav-scrim'), btn = document.getElementById('nav-open');
+  if (!nav || !btn) return;
+  const set = open => { nav.classList.toggle('-translate-x-full', !open); scrim.classList.toggle('hidden', !open); btn.setAttribute('aria-expanded', open); };
+  btn.addEventListener('click', () => set(true));
+  scrim.addEventListener('click', () => set(false));
+  nav.addEventListener('click', e => { if (e.target.closest('a')) set(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+  window.addEventListener('hashchange', () => set(false));
+})();
+</script>
 </body>
 </html>
