@@ -446,6 +446,7 @@
   const setNote = t => { const n = $('#scan-note'); if (n) n.textContent = t || ''; };
   const showMsg = (title, text) => {
     setNote('');
+    $('#scan-stop')?.remove();
     $$('#scan-lines svg.animate-spin').forEach(s => s.classList.remove('animate-spin'));
     $('#scan-result').innerHTML = `<div class="mt-3 border-t border-gray-200 pt-3"><p class="text-sm text-gray-800" style="font-weight: 500;">${esc(title)}</p><p class="text-xs text-gray-500 mt-1">${esc(text)}</p></div>`;
   };
@@ -538,6 +539,31 @@
     $('#live-pass').focus();
   }
 
+  // "Stop review": asks for the demo password again (it is never saved), then ends the review on the agent computer
+  function ensureStop(jobId, domain, run) {
+    if ($('#scan-stop') || !$('#scan-note')) return;
+    const box = document.createElement('div'); box.id = 'scan-stop'; box.className = 'mt-3';
+    $('#scan-note').insertAdjacentElement('afterend', box);
+    const idle = () => { box.innerHTML = '<button type="button" id="stop-open" class="text-xs border border-gray-200 rounded px-3 py-1.5 bg-white text-gray-700 hover:bg-gray-50">Stop review</button>'; $('#stop-open').addEventListener('click', ask); };
+    const ask = () => {
+      box.innerHTML = `<div class="flex flex-wrap items-end gap-2"><label class="text-xs text-gray-500">Demo password <input id="stop-pass" type="password" autocomplete="off" class="block border border-gray-200 rounded px-2.5 py-1.5 text-sm w-44 mt-1 focus:outline-none focus:border-blue-300"></label>
+        <button type="button" id="stop-go" class="text-sm bg-red-600 text-white rounded px-3 py-1.5 hover:bg-red-700">Stop review</button><button type="button" id="stop-no" class="text-sm text-gray-500 hover:text-gray-800 px-2 py-1.5">Keep going</button></div><p id="stop-err" role="alert" class="text-xs text-red-700 mt-1"></p>`;
+      $('#stop-pass').focus();
+      $('#stop-no').addEventListener('click', () => { idle(); $('#stop-open').focus(); });
+      const go = async () => {
+        const pass = $('#stop-pass').value; if (!pass) { $('#stop-err').textContent = 'Enter the demo password.'; return; }
+        $('#stop-go').disabled = true;
+        const r = await agent('/review/stop', { method: 'POST', body: JSON.stringify({ jobId, password: pass }) });
+        if (r.status === 200) { box.innerHTML = '<p role="status" class="text-xs text-gray-500">Stopping the review…</p>'; setNote(''); return; }
+        $('#stop-go').disabled = false;
+        $('#stop-err').textContent = r.body.error === 'wrong_password' ? 'Wrong demo password.' : r.body.error === 'too_many_attempts' ? 'Too many tries. Wait a little while.' : r.status === 0 ? 'Can’t reach the agent computer. Try again.' : 'Couldn’t stop it. Try again.';
+      };
+      $('#stop-go').addEventListener('click', go);
+      $('#stop-pass').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    };
+    idle();
+  }
+
   async function pollJob(jobId, domain, run) {
     if (run !== scanRun) return;
     const r = await agent('/review/' + encodeURIComponent(jobId));
@@ -550,15 +576,19 @@
     if (b.status === 'queued') {
       setLines([...steps, Number.isFinite(b.position) ? `Waiting in line (position ${b.position})` : 'Waiting in line'], true);
       setNote('You can leave this page open. Results appear here and in the Opportunity Queue.');
+      ensureStop(jobId, domain, run);
       return again(5000);
     }
     if (b.status === 'running') {
       setLines(steps.length ? steps : ['Reading your files'], true);
       setNote('A live review takes about 10–20 minutes. You can leave this page open.');
+      ensureStop(jobId, domain, run);
       return again(5000);
     }
     jobStore.set(null);
+    $('#scan-stop')?.remove();
     setLines(steps, false);
+    if (b.status === 'stopped') return showMsg('Review stopped', 'You stopped this review. Nothing was saved and your files were deleted from the agent computer. Press Review with AI to start again.');
     if (b.status === 'done') {
       const a = adopt(b.result);
       setNote('');

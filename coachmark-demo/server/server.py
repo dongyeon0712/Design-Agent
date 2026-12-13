@@ -18,7 +18,9 @@ Endpoints (all JSON, CORS only for ALLOWED_ORIGIN):
                The site is only a label: the agent never opens it. It works from the uploads and links.
                                -> {jobId, site, status} | {site, status: "done", result} (saved;
                                   only when nothing was uploaded and no links were given)
-  GET  /review/<jobId>         -> {jobId, site, status: queued|running|done|blocked|failed,
+  POST /review/stop {jobId, password}
+                               -> {jobId, status: stopped|stopping}   (ends a queued or running review)
+  GET  /review/<jobId>         -> {jobId, site, status: queued|running|done|blocked|failed|stopped,
                                    steps: [..], position?, result?, reason?}
   GET  /shots/<site>/<file>    -> screenshot image
   GET  /analytics/<site>       header X-Demo-Password -> {workspace, files: [{name, kind, title, headers, rows, at}]}
@@ -95,6 +97,7 @@ lock = threading.Lock()
 jobs = {}            # jobId -> job dict
 queue = deque()      # jobIds waiting
 current = {"job": None}
+procs = {}  # job id -> the running review process, so a stop request can end it
 bad_passwords = deque()
 wake = threading.Event()
 
@@ -419,9 +422,15 @@ def run_review(job):
     os.makedirs(log_dir, exist_ok=True)
     out_path = os.path.join(log_dir, f"review-{site}-{job['id'][:8]}.json")
     started = time.time()
+    if job.get("stop"):  # stopped while the files were being prepared
+        forget_inputs(job, inputs_dir)
+        return "stopped", "You stopped this review.", None
     with open(out_path, "w") as out:
         proc = subprocess.Popen(cmd, cwd=RUNNER, env=env, stdout=out, stderr=subprocess.STDOUT,
                                 stdin=subprocess.DEVNULL, start_new_session=True)
+        procs[job["id"]] = proc
+        if job.get("stop"):
+            kill_review(proc)
         try:
             proc.wait(timeout=REVIEW_SECONDS)
         except subprocess.TimeoutExpired:
@@ -432,6 +441,12 @@ def run_review(job):
                 os.killpg(proc.pid, signal.SIGKILL)
             forget_inputs(job, inputs_dir)
             return "failed", f"The review took longer than {REVIEW_SECONDS // 60} minutes and was stopped.", None
+        finally:
+            procs.pop(job["id"], None)
+    if job.get("stop"):
+        forget_inputs(job, inputs_dir)
+        log(f"review {site} stopped by the user after {int(time.time() - started)}s")
+        return "stopped", "You stopped this review.", None
     log(f"review {site} finished in {int(time.time() - started)}s, exit {proc.returncode}, output {out_path}")
 
     data = read_result(site)
@@ -482,6 +497,22 @@ def keep_input_shots(data, site, inputs_dir):
                 kept[rel] = name
             part["shot"] = f"shots/{site}/{kept[rel]}"
     return data
+
+
+def kill_review(proc):
+    """End a review's whole process group: politely first, firmly after 10 seconds."""
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+    except (ProcessLookupError, PermissionError):
+        return
+
+    def firm():
+        if proc.poll() is None:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+    threading.Timer(10, firm).start()
 
 
 def forget_inputs(job, inputs_dir):
@@ -733,10 +764,51 @@ class Handler(http.server.BaseHTTPRequestHandler):
         log("analytics saved", site, len(cleaned), "files")
         return self.send_json(200, {"workspace": site, "saved": len(cleaned)})
 
+    def review_stop(self):
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+            if n <= 0 or n > 4096:
+                raise ValueError
+            body = json.loads(self.rfile.read(n))
+            if not isinstance(body, dict):
+                raise ValueError
+        except Exception:
+            return self.send_json(400, {"error": "bad_request"})
+        bad = self.password_ok(body.get("password"))
+        if bad:
+            return self.send_json(*bad)
+        jid = body.get("jobId") if isinstance(body.get("jobId"), str) else ""
+        proc = None
+        with lock:
+            job = jobs.get(jid)
+            if not job:
+                return self.send_json(404, {"error": "unknown_job"})
+            if job["status"] == "queued":
+                try:
+                    queue.remove(jid)
+                except ValueError:
+                    pass
+                job.update(status="stopped", reason="You stopped this review.", finished=time.time(), steps=[])
+                status = "stopped"
+            elif job["status"] == "running":
+                job["stop"] = True
+                proc = procs.get(jid)
+                status = "stopping"
+            else:
+                return self.send_json(200, {"jobId": jid, "status": job["status"]})
+        if status == "stopped" and job.get("intake"):
+            shutil.rmtree(intake_dir(job["intake"]), ignore_errors=True)
+        if proc:
+            kill_review(proc)
+        log("stop requested", job["site"], jid, status)
+        return self.send_json(200, {"jobId": jid, "status": status})
+
     def do_POST(self):
         path = urlsplit(self.path).path.rstrip("/")
         if path == "/upload":
             return self.do_upload()
+        if path == "/review/stop":
+            return self.review_stop()
         if path in ("/analytics/save", "/analytics/delete"):
             return self.analytics_write(path)
         if path != "/review":
