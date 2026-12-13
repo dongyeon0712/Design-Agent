@@ -135,8 +135,16 @@
   }
   function expired() {
     session = null; drop(SESSION); account(); teamList(); window.dispatchEvent(new Event('kd-team'));
-    banner('Your sign-in ran out. Sign in again to keep sharing.', 'Sign in', () => { location.hash = '#/signup?mode=signin'; });
+    gate();
+    banner('Your sign-in ran out. Sign in again.');
     return false;
+  }
+
+  // The website can only be viewed signed in. Opening index.html straight from a folder is the
+  // offline demo: it can't reach the agent computer to sign in, so it stays open.
+  function gate() {
+    if (session || !AGENT || location.protocol === 'file:' || /^#\/?signup\b/.test(location.hash)) return;
+    location.replace('#/signup?mode=signin');
   }
 
   /* ---------- On screen ---------- */
@@ -229,6 +237,7 @@
   window.kdTeam = { token: () => session && session.token, signedIn: () => !!session, push, pull, refresh: watch, changeMember,
     me: () => session && session.member, members: () => meta.members || [], audit: () => meta.audit || null };
   account(); teamList();
+  window.addEventListener('hashchange', gate); gate();
   window.addEventListener('hashchange', () => { if (/^#\/settings/.test(location.hash)) watch(); });
   document.addEventListener('visibilitychange', watch);
   let notice = ''; try { notice = sessionStorage.getItem(NOTICE) || ''; sessionStorage.removeItem(NOTICE); } catch (e) {}
