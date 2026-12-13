@@ -243,9 +243,7 @@
       .map(f => card(esc(f.kind === 'other' ? pretty(f.name.replace(/\.csv$/i, '')) : f.title), table(f, sortFor[f.kind]), srcTag(f.name))).join('');
     root.innerHTML = `
       <div><h1 class="text-gray-900">Analytics</h1><p class="text-sm text-gray-400 mt-0.5">From ${files.length} file${files.length > 1 ? 's' : ''} you uploaded${esc(range)}</p></div>
-      ${kpis}
       ${fnd.length ? card('What the numbers show', `<ul class="divide-y divide-gray-50">${fnd.map(x => `<li class="px-4 py-3 flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-3"><p class="flex-1 text-sm text-gray-700 leading-snug">${x.text}</p>${srcTag(x.src)}</li>`).join('')}</ul>`, '<span class="text-xs text-gray-400">Calculated from your files</span>') : ''}
-      ${daily ? card('Per day', `<div class="relative px-3 pt-3 pb-1" id="an-trend"></div>`, `<div class="flex gap-1">${SERIES.filter(s => daily.headers.includes(s.key)).map(s => `<button type="button" data-trend="${s.key}" class="text-xs border rounded px-2.5 py-1">${s.label}</button>`).join('')}</div>`) : ''}
       ${byKind('funnel') ? card('Checkout funnel', funnel(byKind('funnel')), srcTag(byKind('funnel').name)) : ''}
       ${tables}`;
     $$('[data-trend]', root).forEach(b => b.addEventListener('click', () => { trendKey = b.dataset.trend; drawTrend(); }));
