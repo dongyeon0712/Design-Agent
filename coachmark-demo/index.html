@@ -45,56 +45,19 @@
     </div>
     <div class="flex-1 flex items-center justify-center px-8 py-10">
       <div class="w-full max-w-[400px]">
-        <h1 class="text-gray-900">Create your account</h1>
-        <p class="text-sm text-gray-400 mt-0.5 mb-6">Start building AI-guided coach marks in minutes. Free for 14 days.</p>
-
-        <div class="grid grid-cols-2 gap-2 mb-5">
-          <button type="button" class="flex items-center justify-center gap-2 border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"><span class="w-4 h-4 rounded-full border border-gray-300 flex items-center justify-center text-gray-600" style="font-size: 10px; font-weight: 700;">G</span>Google</button>
-          <button type="button" class="flex items-center justify-center gap-2 border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"><i data-icon="key-round text-gray-500" s="14"></i>SSO / SAML</button>
-        </div>
-        <div class="flex items-center gap-3 mb-5"><div class="flex-1 h-px bg-gray-200"></div><span class="text-xs text-gray-400">or sign up with email</span><div class="flex-1 h-px bg-gray-200"></div></div>
-
+        <h1 id="su-title" class="text-gray-900">Join your team</h1>
+        <p class="text-sm text-gray-400 mt-0.5 mb-6">See and share each other’s work. Ask whoever set up kae.do for the team password.</p>
         <form id="signup-form" novalidate class="space-y-4">
-          <div>
-            <label for="su-name" class="text-xs text-gray-500 block mb-1">Full name</label>
-            <input id="su-name" name="name" autocomplete="name" placeholder="Jane Doe" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300">
-            <p data-err="name" class="hidden text-xs text-red-500 mt-1">Enter your name.</p>
-          </div>
-          <div>
-            <label for="su-email" class="text-xs text-gray-500 block mb-1">Work email</label>
-            <input id="su-email" name="email" type="email" autocomplete="email" placeholder="jane@company.com" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300">
-            <p data-err="email" class="hidden text-xs text-red-500 mt-1">Enter a valid email address.</p>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label for="su-company" class="text-xs text-gray-500 block mb-1">Company</label>
-              <input id="su-company" name="company" autocomplete="organization" placeholder="Acme Corp" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300">
-              <p data-err="company" class="hidden text-xs text-red-500 mt-1">Enter your company.</p>
-            </div>
-            <div>
-              <label for="su-role" class="text-xs text-gray-500 block mb-1">Role</label>
-              <select id="su-role" name="role" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 bg-white outline-none focus:border-blue-300">
-                <option>Product Manager</option><option>Product Designer</option><option>UX Writer</option><option>Developer</option><option>Growth Manager</option><option>Admin</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label for="su-password" class="text-xs text-gray-500 block mb-1">Password</label>
-            <div class="relative">
-              <input id="su-password" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" class="w-full border border-gray-200 rounded pl-3 pr-9 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300">
-              <button type="button" id="su-toggle-pw" aria-label="Show password" class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600"><span data-pw="show"><i data-icon="eye" s="14"></i></span><span data-pw="hide" class="hidden"><i data-icon="eye-off" s="14"></i></span></button>
-            </div>
-            <div class="flex gap-1 mt-2" id="su-strength"><div class="h-1 flex-1 rounded bg-gray-100"></div><div class="h-1 flex-1 rounded bg-gray-100"></div><div class="h-1 flex-1 rounded bg-gray-100"></div><div class="h-1 flex-1 rounded bg-gray-100"></div></div>
-            <p id="su-strength-label" class="text-xs text-gray-400 mt-1">Use 8+ characters with a mix of letters, numbers and symbols.</p>
-            <p data-err="password" class="hidden text-xs text-red-500 mt-1">Password must be at least 8 characters.</p>
-          </div>
-          <div>
-            <label class="flex items-start gap-2 text-xs text-gray-500" style="font-weight: 400;"><input id="su-terms" type="checkbox" class="mt-0.5 accent-blue-600"><span>I agree to the <a href="#/signup" class="text-blue-600 hover:underline">Terms of Service</a> and <a href="#/signup" class="text-blue-600 hover:underline">Privacy Policy</a>.</span></label>
-            <p data-err="terms" class="hidden text-xs text-red-500 mt-1">Please accept the terms to continue.</p>
-          </div>
+          <div data-join-only><label for="su-name" class="text-xs text-gray-500 block mb-1">Full name</label><input id="su-name" name="name" autocomplete="name" maxlength="80" placeholder="Your name" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300"></div>
+          <div><label for="su-email" class="text-xs text-gray-500 block mb-1">Work email</label><input id="su-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300"></div>
+          <div data-join-only><label for="su-role" class="text-xs text-gray-500 block mb-1">Role</label><select id="su-role" name="role" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300 bg-white"><option>Product Manager</option><option>Product Designer</option><option>UX Writer</option><option>Developer</option><option>Growth Manager</option><option>Admin</option></select></div>
+          <div><label for="su-password" class="text-xs text-gray-500 block mb-1">Team password</label>
+            <div class="flex gap-2"><input id="su-password" name="password" type="password" autocomplete="current-password" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300"><button type="button" id="su-toggle-pw" class="text-xs border border-gray-200 rounded px-3 text-gray-600 hover:bg-gray-50 shrink-0">Show</button></div></div>
+          <p id="su-error" class="text-xs text-red-500" role="alert"></p>
           <button type="submit" id="su-submit" class="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white text-sm rounded px-4 py-2.5">Create account</button>
         </form>
-        <p class="text-sm text-gray-500 text-center mt-5">Already have an account? <a href="#/" class="text-blue-600 hover:underline">Sign in</a></p>
+        <p id="su-switch" class="text-sm text-gray-500 text-center mt-5"></p>
+        <p class="text-xs text-center mt-3"><a href="#/" class="text-gray-400 hover:underline">Continue without signing in</a></p>
       </div>
     </div>
   </div>
@@ -151,7 +114,7 @@
       <div class="flex items-center gap-2 p-1 hover:bg-gray-50 rounded cursor-pointer">
         <div data-user-initials class="w-7 h-7 rounded-full bg-gray-200 border border-gray-300 flex items-center justify-center text-xs text-gray-600 flex-shrink-0">JD</div>
         <div class="flex-1 min-w-0"><p data-user-name class="text-xs text-gray-900 truncate" style="font-weight: 500;">Jane Doe</p><p data-user-role class="text-xs text-gray-400">Product Manager</p></div>
-        <a href="#/signup" title="Sign out" class="p-1 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100"><i data-icon="log-out" s="13"></i></a>
+        <button type="button" data-signout title="Sign out" aria-label="Sign out" class="hidden p-1 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100"><i data-icon="log-out" s="13"></i></button>
       </div>
     </div>
   </aside>
@@ -493,7 +456,7 @@
     </div>
 
     <!-- Organization -->
-    <div data-panel="set:org" class="p-6 max-w-[480px] hidden"><div class="space-y-4">
+    <div data-panel="set:org" class="p-6 max-w-[480px] hidden"><div id="team-box" class="mb-6 pb-6 border-b border-gray-100"></div><div class="space-y-4">
       <div><label for="org-product" class="text-xs text-gray-400 block mb-1">Your website or web app</label><input id="org-product" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300" value="" placeholder="e.g. yourcompany.com">
         <p class="text-xs text-gray-400 mt-1">Your site's public address. Review with AI in the Knowledge Base uses it. The AI only opens public pages to take pictures: it never signs in or submits anything.</p></div>
       <div><label class="text-xs text-gray-400 block mb-1">Organization Name</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300" value="" placeholder="Your company name"></div>
@@ -737,60 +700,6 @@ $$('[data-pill]').forEach(el => el.addEventListener('click', () => {
   });
 }));
 
-// Sign up: validation, password strength, then into the app as the new user
-const suForm = $('#signup-form');
-const suField = id => $('#su-' + id);
-const showErr = (key, on) => {
-  $(`[data-err="${key}"]`).classList.toggle('hidden', !on);
-  const input = suField(key);
-  if (input && input.type !== 'checkbox') swap(input, on, 'border-red-300', 'border-gray-200');
-};
-const suChecks = {
-  name: () => suField('name').value.trim().length > 0,
-  email: () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(suField('email').value.trim()),
-  company: () => suField('company').value.trim().length > 0,
-  password: () => suField('password').value.length >= 8,
-  terms: () => suField('terms').checked,
-};
-Object.keys(suChecks).forEach(k => {
-  const input = suField(k);
-  input.addEventListener(input.type === 'checkbox' ? 'change' : 'input', () => {
-    if (!$(`[data-err="${k}"]`).classList.contains('hidden')) showErr(k, !suChecks[k]());
-  });
-});
-$('#su-toggle-pw').addEventListener('click', () => {
-  const pw = suField('password'), show = pw.type === 'password';
-  pw.type = show ? 'text' : 'password';
-  $('[data-pw="show"]').classList.toggle('hidden', show);
-  $('[data-pw="hide"]').classList.toggle('hidden', !show);
-  $('#su-toggle-pw').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-});
-suField('password').addEventListener('input', () => {
-  const v = suField('password').value;
-  const score = !v ? 0 : [v.length >= 8, /[a-z]/.test(v) && /[A-Z]/.test(v), /\d/.test(v), /[^A-Za-z0-9]/.test(v)].filter(Boolean).length || 1;
-  const colors = ['bg-gray-100', 'bg-red-400', 'bg-yellow-400', 'bg-blue-400', 'bg-blue-600'];
-  $$('#su-strength > div').forEach((bar, i) => { bar.className = 'h-1 flex-1 rounded ' + (i < score ? colors[score] : 'bg-gray-100'); });
-  $('#su-strength-label').textContent = !v ? 'Use 8+ characters with a mix of letters, numbers and symbols.' : ['', 'Weak password', 'Fair password', 'Good password', 'Strong password'][score];
-});
-suForm.addEventListener('submit', e => {
-  e.preventDefault();
-  let firstBad = null;
-  Object.keys(suChecks).forEach(k => { const ok = suChecks[k](); showErr(k, !ok); if (!ok && !firstBad) firstBad = suField(k); });
-  if (firstBad) { firstBad.focus(); return; }
-  const btn = $('#su-submit');
-  btn.disabled = true; btn.textContent = 'Creating account…';
-  setTimeout(() => {
-    const name = suField('name').value.trim();
-    const initials = name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
-    $$('[data-user-name]').forEach(e => e.textContent = name);
-    $$('[data-user-role]').forEach(e => e.textContent = suField('role').value);
-    $$('[data-user-initials]').forEach(e => e.textContent = initials);
-    suForm.reset(); suField('password').dispatchEvent(new Event('input'));
-    btn.disabled = false; btn.textContent = 'Create account';
-    location.hash = '#/';
-  }, 700);
-});
-
 // Toggle switches (icon style)
 $$('[data-switch]').forEach(b => b.addEventListener('click', () => {
   const on = b.dataset.on !== 'true';
@@ -822,6 +731,7 @@ $$('[data-acc]').forEach(b => b.addEventListener('click', () => {
 }));
 </script>
 <script src="data/agent-config.js"></script>
+<script src="team.js"></script>
 <script src="notifications.js"></script>
 <script src="platform.js"></script>
 <script src="kb.js"></script>

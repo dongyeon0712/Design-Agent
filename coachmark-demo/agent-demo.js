@@ -36,7 +36,7 @@
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 15000);
     try {
-      const r = await fetch(AGENT_URL + path, { ...opts, signal: ctl.signal, headers: opts.body ? { 'Content-Type': 'application/json' } : undefined });
+      const r = await fetch(AGENT_URL + path, { ...opts, signal: ctl.signal, headers: { ...(opts.body ? { 'Content-Type': 'application/json' } : {}), ...(window.kdTeam && kdTeam.token() ? { 'X-Team-Token': kdTeam.token() } : {}) } });
       let body = null;
       try { body = await r.json(); } catch (e) {}
       return { status: r.status, body: body || {} };
@@ -519,6 +519,10 @@
       setLines([`Looking for a saved review of ${domain}`], true);
       const saved = await agent('/results/' + encodeURIComponent(domain));
       if (run !== scanRun) return;
+      if (saved.status === 401) {
+        setLines([`Looking for a saved review of ${domain}`], false);
+        return showMsg('Sign in to see your team’s saved reviews', 'Use “Sign in to share” at the bottom of the menu. To run a new review, add a session recording or analytics file first.');
+      }
       if (saved.status === 200 && saved.body.result) {
         const a = adopt(saved.body.result);
         if (a) { setLines([`Found a saved review of ${a.site}`], false); return showFound(a); }

@@ -39,7 +39,7 @@ Settings come from ~/.coachmark-agent.env (KEY=value lines, chmod 600):
   PORT            default 8787
   ANTHROPIC_API_KEY  optional: if set, reviews bill this key instead of the Claude login
 """
-import hmac, http.server, ipaddress, json, os, re, shutil, signal, socket, sqlite3, subprocess, threading, time, uuid
+import hashlib, hmac, http.server, ipaddress, json, os, re, secrets, shutil, signal, socket, sqlite3, subprocess, threading, time, uuid
 from collections import deque
 from datetime import date
 from urllib.parse import parse_qs, urlsplit
@@ -309,6 +309,69 @@ def result_path(site):
     return os.path.join(LIVE, site + ".json")
 
 
+# ---------- Team: who has joined, and the work they share ----------
+TEAM_PASSWORD = CFG.get("TEAM_PASSWORD") or PASSWORD
+SESSION_SECONDS = 12 * 3600
+MAX_MEMBERS = 50
+MAX_TEAM_BODY = 8 * 1024 * 1024
+MAX_SHARED_VALUE = 3 * 1024 * 1024
+# only these pieces of the page's saved work are shared
+SHARED_KEYS = {"kae.product", "kae.kb-v1", "kae.generated-v1", "kae.trash-v1", "kae.restored-v1",
+               "kae.variants-v1", "kae.workspace-v1", "kd-metrics-v1", "kae.notifications-v1", "kae.platform-v1"}
+EMAIL_RE = re.compile(r"^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$")
+
+
+def team_db():
+    path = os.path.join(os.path.dirname(STATE_FILE), "team.db")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    c = sqlite3.connect(path, timeout=10)
+    c.execute("CREATE TABLE IF NOT EXISTS members (email TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, joined REAL NOT NULL)")
+    c.execute("CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, email TEXT NOT NULL, pw TEXT NOT NULL, expires REAL NOT NULL)")
+    c.execute("CREATE TABLE IF NOT EXISTS shared (key TEXT PRIMARY KEY, value TEXT, rev INTEGER NOT NULL, by TEXT NOT NULL, at REAL NOT NULL)")
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+    return c
+
+
+def digest(text):
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def session_email(token):
+    """Who a sign-in token belongs to, or None. Changing the team password signs everyone out."""
+    if not isinstance(token, str) or not 20 <= len(token) <= 100:
+        return None
+    with db_lock:
+        c = team_db()
+        try:
+            row = c.execute("SELECT email, pw, expires FROM sessions WHERE token=?", (digest(token),)).fetchone()
+        finally:
+            c.close()
+    if not row or row[2] < time.time() or row[1] != digest(TEAM_PASSWORD):
+        return None
+    return row[0]
+
+
+def members(c):
+    return [{"email": e, "name": n, "role": r} for e, n, r in c.execute("SELECT email, name, role FROM members ORDER BY joined")]
+
+
+def shot_key(site, name):
+    """A short signature, so pictures open only through a link this server handed out."""
+    path = os.path.join(os.path.dirname(STATE_FILE), "shot.key")
+    with lock:
+        if not os.path.exists(path):
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w") as f:
+                f.write(secrets.token_hex(32))
+            os.chmod(path, 0o600)
+        with open(path) as f:
+            key = f.read().strip()
+    return hmac.new(key.encode(), f"{site}/{name}".encode(), "sha256").hexdigest()[:24]
+
+
 def rewrite_shots(obj, site, base):
     """Turn shots/<site>/<file> paths into full addresses on this server."""
     pat = re.compile(r"^(?:\./)?(?:coachmark-demo/)?(?:data/live/)?shots/" + re.escape(site) + r"/([A-Za-z0-9._-]+\.(?:png|jpe?g))$")
@@ -319,7 +382,7 @@ def rewrite_shots(obj, site, base):
     if isinstance(obj, str):
         m = pat.match(obj)
         if m:
-            return f"{base}/shots/{site}/{m.group(1)}"
+            return f"{base}/shots/{site}/{m.group(1)}?k={shot_key(site, m.group(1))}"
     return obj
 
 
@@ -591,7 +654,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", ORIGIN)
             self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Demo-Password")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Demo-Password, X-Team-Token")
             self.send_header("Access-Control-Max-Age", "600")
 
     def send_json(self, code, obj):
@@ -623,7 +686,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                         "reviewsToday": st["count"], "dailyLimit": DAILY_LIMIT})
         if len(parts) == 2 and parts[0] == "analytics":
             return self.analytics_read(parts[1])
+        if parts == ["team", "state"]:
+            return self.team_state()
         if len(parts) == 2 and parts[0] == "results":
+            if not session_email(self.headers.get("X-Team-Token")):
+                if not self.headers.get("X-Demo-Password"):
+                    return self.send_json(401, {"error": "sign_in"})
+                bad = self.password_ok(self.headers.get("X-Demo-Password"))
+                if bad:
+                    return self.send_json(*bad)
             site = normalize_site(parts[1])
             data = read_result(site) if site else None
             if not valid_review(data):
@@ -652,6 +723,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             site = normalize_site(parts[1])
             if not site or site != parts[1] or not FILE_RE.match(parts[2]):
                 return self.send_json(404, {"error": "not_found"})
+            given = (parse_qs(urlsplit(self.path).query).get("k") or [""])[0]
+            if not hmac.compare_digest(given.encode(), shot_key(site, parts[2]).encode()):
+                return self.send_json(404, {"error": "not_found"})
             fp = os.path.join(LIVE, "shots", site, parts[2])
             if not os.path.isfile(fp):
                 return self.send_json(404, {"error": "not_found"})
@@ -666,20 +740,124 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.wfile.write(body)
         return self.send_json(404, {"error": "not_found"})
 
-    def password_ok(self, pw):
-        """Check the demo password, slowing down and limiting wrong guesses. Returns an error reply or None."""
+    def password_ok(self, pw, expected=None):
+        """Check the demo (or team) password, slowing down and limiting wrong guesses. Returns an error reply or None."""
         now = time.time()
         with lock:
             while bad_passwords and now - bad_passwords[0] > 3600:
                 bad_passwords.popleft()
             if len(bad_passwords) >= MAX_BAD_PASSWORDS_PER_HOUR:
                 return (429, {"error": "too_many_attempts"})
-        if not isinstance(pw, str) or not hmac.compare_digest(pw.encode(), PASSWORD.encode()):
+        if not isinstance(pw, str) or not hmac.compare_digest(pw.encode(), (expected or PASSWORD).encode()):
             with lock:
                 bad_passwords.append(now)
             time.sleep(1)
             return (401, {"error": "wrong_password"})
         return None
+
+    def team_state(self):
+        email = session_email(self.headers.get("X-Team-Token"))
+        if not email:
+            return self.send_json(401, {"error": "sign_in"})
+        with db_lock:
+            c = team_db()
+            try:
+                rows = c.execute("SELECT key, value, rev, by FROM shared").fetchall()
+                team = members(c)
+            finally:
+                c.close()
+        return self.send_json(200, {"items": {k: {"value": v, "rev": r, "by": b} for k, v, r, b in rows},
+                                    "members": team, "me": email})
+
+    def team_post(self, path):
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+            if n <= 0 or n > MAX_TEAM_BODY:
+                return self.send_json(413, {"error": "too_big"})
+            body = json.loads(self.rfile.read(n))
+            if not isinstance(body, dict):
+                raise ValueError
+        except Exception:
+            return self.send_json(400, {"error": "bad_request"})
+
+        def text(key, limit):
+            v = body.get(key)
+            return v.strip()[:limit] if isinstance(v, str) else ""
+
+        if path in ("/team/signup", "/team/signin"):
+            bad = self.password_ok(body.get("password"), TEAM_PASSWORD)
+            if bad:
+                return self.send_json(*bad)
+            email = text("email", 256).lower()
+            if not EMAIL_RE.match(email):
+                return self.send_json(400, {"error": "bad_email"})
+            with db_lock:
+                c = team_db()
+                try:
+                    row = c.execute("SELECT name, role FROM members WHERE email=?", (email,)).fetchone()
+                    if path == "/team/signup":
+                        name, role = text("name", 80), text("role", 40) or "Member"
+                        if not name:
+                            return self.send_json(400, {"error": "bad_name"})
+                        if row:
+                            return self.send_json(409, {"error": "already_joined"})
+                        if c.execute("SELECT COUNT(*) FROM members").fetchone()[0] >= MAX_MEMBERS:
+                            return self.send_json(403, {"error": "team_full"})
+                        c.execute("INSERT INTO members VALUES (?,?,?,?)", (email, name, role, time.time()))
+                    elif not row:
+                        return self.send_json(404, {"error": "not_member"})
+                    else:
+                        name, role = row
+                    token = secrets.token_urlsafe(32)
+                    c.execute("DELETE FROM sessions WHERE expires < ?", (time.time(),))
+                    c.execute("INSERT INTO sessions VALUES (?,?,?,?)", (digest(token), email, digest(TEAM_PASSWORD), time.time() + SESSION_SECONDS))
+                    c.commit()
+                finally:
+                    c.close()
+            log("team", path.rsplit("/", 1)[1], name)
+            return self.send_json(200, {"token": token, "member": {"email": email, "name": name, "role": role}})
+
+        token = self.headers.get("X-Team-Token")
+        email = session_email(token)
+        if not email:
+            return self.send_json(401, {"error": "sign_in"})
+        if path == "/team/signout":
+            with db_lock:
+                c = team_db()
+                try:
+                    c.execute("DELETE FROM sessions WHERE token=?", (digest(token),))
+                    c.commit()
+                finally:
+                    c.close()
+            return self.send_json(200, {"ok": True})
+        changes = body.get("changes")
+        if not isinstance(changes, list) or len(changes) > len(SHARED_KEYS):
+            return self.send_json(400, {"error": "bad_changes"})
+        for ch in changes:
+            if not isinstance(ch, dict) or ch.get("key") not in SHARED_KEYS or not isinstance(ch.get("baseRev"), int):
+                return self.send_json(400, {"error": "bad_changes"})
+            v = ch.get("value")
+            if v is not None and (not isinstance(v, str) or len(v) > MAX_SHARED_VALUE):
+                return self.send_json(413, {"error": "too_big", "key": ch.get("key")})
+        applied, conflicts = {}, {}
+        with db_lock:
+            c = team_db()
+            try:
+                who = c.execute("SELECT name FROM members WHERE email=?", (email,)).fetchone()
+                who = who[0] if who else email
+                for ch in changes:
+                    row = c.execute("SELECT value, rev, by FROM shared WHERE key=?", (ch["key"],)).fetchone()
+                    # someone else saved this since the page last read it: keep theirs and say so
+                    if row and row[1] != ch["baseRev"] and row[0] != ch.get("value"):
+                        conflicts[ch["key"]] = {"value": row[0], "rev": row[1], "by": row[2]}
+                        continue
+                    rev = c.execute("SELECT COALESCE(MAX(rev), 0) + 1 FROM shared").fetchone()[0]
+                    c.execute("INSERT OR REPLACE INTO shared VALUES (?,?,?,?,?)", (ch["key"], ch.get("value"), rev, who, time.time()))
+                    applied[ch["key"]] = rev
+                c.commit()
+            finally:
+                c.close()
+        return self.send_json(200, {"applied": applied, "conflicts": conflicts})
 
     def do_upload(self):
         q = parse_qs(urlsplit(self.path).query)
@@ -829,6 +1007,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path.rstrip("/")
+        if path in ("/team/signup", "/team/signin", "/team/signout", "/team/state"):
+            return self.team_post(path)
         if path == "/upload":
             return self.do_upload()
         if path == "/review/stop":
