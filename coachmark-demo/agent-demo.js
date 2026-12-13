@@ -65,9 +65,9 @@
       return {
         id: str(cm.id, 20).replace(/[^\w-]/g, '') || 'CM',
         // one problem can have several solutions: they share an issueId and show together in the Opportunity Queue
-        issueId: str(cm.issueId, 20).replace(/[^\w-]/g, ''), issue: str(cm.issue, 200), issueLocation: str(cm.issueLocation, 80), kpi: str(cm.kpi, 120),
+        issueId: str(cm.issueId, 20).replace(/[^\w-]/g, ''), issue: str(cm.issue, 200), issueDetail: str(cm.issueDetail, 300), issueLocation: str(cm.issueLocation, 80), kpi: str(cm.kpi, 120),
         expectedOutcome: str(cm.expectedOutcome, 120),
-        confidence: cm.confidence && Number.isFinite(+cm.confidence.percent) && str(cm.confidence.basis, 200) ? { percent: num(cm.confidence.percent, 0, 100), basis: str(cm.confidence.basis, 200) } : null,
+        confidence: cm.confidence && cm.confidence.kind === 'measured' && Number.isFinite(+cm.confidence.percent) && str(cm.confidence.basis, 200) ? { percent: num(cm.confidence.percent, 0, 100), basis: str(cm.confidence.basis, 200) } : null,
         // pictures of the real page on each device (only from the agent computer)
         devices: Object.fromEntries(['mobile', 'tablet', 'desktop'].map(k => { const d = (cm.devices || {})[k] || {}; return [k, { shot: shotUrl(d.shot), target: rectW(d.target, k === 'mobile' ? 375 : k === 'tablet' ? 768 : 1280) }]; }).filter(([, v]) => v.shot)),
         name: str(cm.name, 80), severity: ['Critical', 'High', 'Medium', 'Low'].includes(cm.severity) ? cm.severity : 'Medium',
@@ -178,6 +178,7 @@
     return `<tr data-ai data-detail="${esc(cms.map(c => c.id).join(','))}" style="background: #fafcff;"><td colspan="${colspan}" class="px-4 pb-4 pt-1 border-b border-gray-100">
       <div class="border border-gray-200 rounded bg-white" style="position: sticky; left: 16px; width: var(--qw, 100%);">
         <p class="px-4 pt-3 text-sm text-gray-900" style="font-weight: 600;">Proposed solution${cms.length > 1 ? 's' : ''}</p>
+        ${(cms[0].issueDetail || (cms[0].issue && cms[0].issue.length > 60 ? cms[0].issue : '')) ? `<p class="px-4 pt-1 text-xs text-gray-600"><span class="text-gray-400">The problem: </span>${esc(cms[0].issueDetail || cms[0].issue)}</p>` : ''}
         <p class="px-4 pb-2 text-xs text-gray-400">${readonly ? 'Restore this opportunity to generate a design.' : (cms.length > 1 ? 'Tick the ones you want to go with. ' : '') + 'The design appears after you generate.'}</p>
         <div class="divide-y divide-gray-50">${cms.map(cm => `
           <label class="flex items-start gap-3 px-4 py-3 ${cms.length === 1 || readonly ? '' : 'hover:bg-blue-50 cursor-pointer'}">
@@ -239,7 +240,7 @@
       if (!g) groups.push(g = { key, cms: [] });
       g.cms.push(cm);
     });
-    groups.forEach(g => { const cm = g.cms[0]; g.cm = cm; g.sev = cm.severity || ''; g.loc = cm.issueLocation || cm.journey || ''; g.kpi = goalOf(cm); g.title = cm.issue || cm.name; });
+    groups.forEach(g => { const cm = g.cms[0]; g.cm = cm; g.sev = cm.severity || ''; g.loc = cm.issueLocation || cm.journey || ''; g.kpi = goalOf(cm); g.title = cm.issue && cm.issue.length <= 60 ? cm.issue : cm.name; g.detail = cm.issueDetail || (cm.issue && cm.issue.length > 60 ? cm.issue : ''); });
     return groups;
   };
 
