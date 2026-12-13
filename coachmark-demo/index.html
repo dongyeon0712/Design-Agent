@@ -18,6 +18,9 @@
     label { font-weight: 500; }
     input, textarea, select { font-weight: 400; }
   }
+  /* The app frame itself never scrolls; hidden file inputs stay inside the area that does, so focusing one can't push the frame out of view */
+  #app { overflow: clip; }
+  #app main, #app .overflow-y-auto:not(.fixed):not(.absolute):not(.sticky) { position: relative; }
   [data-sample] { display: none !important; }
   [data-switch][data-on="true"] .sw-off, [data-switch][data-on="false"] .sw-on { display: none; }
 </style>
