@@ -53,6 +53,7 @@
   const httpUrl = v => { try { const u = new URL(String(v)); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch (e) { return ''; } };
   const shotUrl = v => { const u = httpUrl(v); return u && u.startsWith(AGENT_URL + '/shots/') ? u : ''; };
   const rect = t => (t && typeof t === 'object') ? { x: num(t.x, 0, 375), y: num(t.y, 0, 2000), w: num(t.w, 0, 375), h: num(t.h, 0, 2000) } : null;
+  const rectW = (t, W) => (t && typeof t === 'object') ? { x: num(t.x, 0, W), y: num(t.y, 0, 6000), w: num(t.w, 0, W), h: num(t.h, 0, 6000) } : null;
   const list = (v, f, max) => Array.isArray(v) ? v.slice(0, max).map(f) : [];
   function cleanLive(r) {
     const site = domainOf(r && r.site);
@@ -63,6 +64,12 @@
       const b = cm.before || {}, af = cm.after || {}, m = af.mark || {}, c = cm.content || {};
       return {
         id: str(cm.id, 20).replace(/[^\w-]/g, '') || 'CM',
+        // one problem can have several solutions: they share an issueId and show together in the Opportunity Queue
+        issueId: str(cm.issueId, 20).replace(/[^\w-]/g, ''), issue: str(cm.issue, 200), issueLocation: str(cm.issueLocation, 80), kpi: str(cm.kpi, 120),
+        expectedOutcome: str(cm.expectedOutcome, 120),
+        confidence: cm.confidence && Number.isFinite(+cm.confidence.percent) && str(cm.confidence.basis, 200) ? { percent: num(cm.confidence.percent, 0, 100), basis: str(cm.confidence.basis, 200) } : null,
+        // pictures of the real page on each device (only from the agent computer)
+        devices: Object.fromEntries(['mobile', 'tablet', 'desktop'].map(k => { const d = (cm.devices || {})[k] || {}; return [k, { shot: shotUrl(d.shot), target: rectW(d.target, k === 'mobile' ? 375 : k === 'tablet' ? 768 : 1280) }]; }).filter(([, v]) => v.shot)),
         name: str(cm.name, 80), severity: ['Critical', 'High', 'Medium', 'Low'].includes(cm.severity) ? cm.severity : 'Medium',
         journey: str(cm.journey, 40), type: str(cm.type, 40), page: str(cm.page, 80), pageUrl: httpUrl(cm.pageUrl),
         audience: str(cm.audience, 40), trigger: str(cm.trigger, 60), frequency: str(cm.frequency, 40), dismissal: str(cm.dismissal, 40),
@@ -78,7 +85,7 @@
         content: { headline: str(c.headline, 80), body: str(c.body, 200), cta: str(c.cta, 30), secondary: str(c.secondary, 30) },
         variants: list(cm.variants, v => ({ name: str(v && v.name, 60), headline: str(v && v.headline, 80), body: str(v && v.body, 200), cta: str(v && v.cta, 30) }), 4),
       };
-    }, 8); // keep suggestions without a screenshot: the Studio shows them with a note instead
+    }, 12); // keep suggestions without a screenshot: the Studio shows them with a note instead
     if (!ivs.length) return null;
     ivs.forEach((cm, i) => { if (ivs.findIndex(o => o.id === cm.id) !== i) cm.id += '-' + (i + 1); });
     return {
