@@ -21,6 +21,11 @@ Endpoints (all JSON, CORS only for ALLOWED_ORIGIN):
   GET  /review/<jobId>         -> {jobId, site, status: queued|running|done|blocked|failed,
                                    steps: [..], position?, result?, reason?}
   GET  /shots/<site>/<file>    -> screenshot image
+  GET  /analytics/<site>       header X-Demo-Password -> {workspace, files: [{name, kind, title, headers, rows, at}]}
+  POST /analytics/save   {password, site, files: [{name, kind, title, headers, rows}]}
+                               -> {workspace, saved: n}     (shared Analytics numbers, one row per file)
+  POST /analytics/delete {password, site, name}
+                               -> {workspace, deleted: n}
 
 Settings come from ~/.coachmark-agent.env (KEY=value lines, chmod 600):
   DEMO_PASSWORD   required
@@ -32,7 +37,7 @@ Settings come from ~/.coachmark-agent.env (KEY=value lines, chmod 600):
   PORT            default 8787
   ANTHROPIC_API_KEY  optional: if set, reviews bill this key instead of the Claude login
 """
-import hmac, http.server, ipaddress, json, os, re, shutil, signal, socket, subprocess, threading, time, uuid
+import hmac, http.server, ipaddress, json, os, re, shutil, signal, socket, sqlite3, subprocess, threading, time, uuid
 from collections import deque
 from datetime import date
 from urllib.parse import parse_qs, urlsplit
@@ -140,6 +145,44 @@ def normalize_site(raw):
     except ValueError:
         pass
     return host
+
+
+# ---------- shared Analytics numbers (a small database file on this Mac) ----------
+# SQLite is a database that lives in one file and needs no installing. Summary tables only: columns and rows
+# of counts and rates, the same shape the page reads from CSV files. Secret keys for connectors will never be stored here.
+DB_FILE = os.path.join(os.path.dirname(STATE_FILE), "analytics.db")
+ANALYTICS_KINDS = {"daily", "traffic", "devices", "geo", "pages", "products", "funnel", "form_errors", "retention", "complaints", "other"}
+MAX_ANALYTICS_BODY = 4 * 1024 * 1024
+MAX_FILES, MAX_COLS, MAX_ROWS, MAX_CELL = 20, 40, 5000, 300
+db_lock = threading.Lock()
+
+
+def db():
+    os.makedirs(os.path.dirname(DB_FILE), exist_ok=True)
+    c = sqlite3.connect(DB_FILE, timeout=10)
+    c.execute("""CREATE TABLE IF NOT EXISTS snapshots (
+        workspace TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL,
+        headers TEXT NOT NULL, rows TEXT NOT NULL, fetched_at REAL NOT NULL, PRIMARY KEY (workspace, name))""")
+    return c
+
+
+def clean_snapshot(f):
+    """Check one file from the page. Returns (name, kind, title, headers, rows) or None."""
+    if not isinstance(f, dict):
+        return None
+    name = safe_name(f.get("name"))
+    kind = f.get("kind") if f.get("kind") in ANALYTICS_KINDS else "other"
+    title = str(f.get("title") or kind)[:80]
+    headers, rows = f.get("headers"), f.get("rows")
+    if not isinstance(headers, list) or not isinstance(rows, list) or not headers or len(headers) > MAX_COLS or len(rows) > MAX_ROWS:
+        return None
+    headers = [str(h)[:60] for h in headers]
+    out = []
+    for r in rows:
+        if not isinstance(r, dict):
+            return None
+        out.append({h: str(r.get(h, ""))[:MAX_CELL] for h in headers})
+    return name, kind, title, headers, out
 
 
 def is_public(host):
@@ -523,6 +566,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 q = len(queue)
             return self.send_json(200, {"ok": True, "busy": busy, "queued": q,
                                         "reviewsToday": st["count"], "dailyLimit": DAILY_LIMIT})
+        if len(parts) == 2 and parts[0] == "analytics":
+            return self.analytics_read(parts[1])
         if len(parts) == 2 and parts[0] == "results":
             site = normalize_site(parts[1])
             data = read_result(site) if site else None
@@ -627,10 +672,73 @@ class Handler(http.server.BaseHTTPRequestHandler):
         log("upload", iid[:8], kind, name, n)
         return self.send_json(200, {"intake": iid, "name": name, "kind": kind, "size": n})
 
+    def analytics_read(self, raw_site):
+        bad = self.password_ok(self.headers.get("X-Demo-Password"))
+        if bad:
+            return self.send_json(*bad)
+        site = normalize_site(raw_site)
+        if not site:
+            return self.send_json(400, {"error": "bad_site"})
+        with db_lock:
+            c = db()
+            try:
+                rows = c.execute("SELECT name, kind, title, headers, rows, fetched_at FROM snapshots WHERE workspace=? ORDER BY name", (site,)).fetchall()
+            finally:
+                c.close()
+        files = [{"name": n, "kind": k, "title": t, "headers": json.loads(h), "rows": json.loads(r), "at": int(at * 1000)} for n, k, t, h, r, at in rows]
+        return self.send_json(200, {"workspace": site, "files": files})
+
+    def analytics_write(self, path):
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+            if n <= 0 or n > MAX_ANALYTICS_BODY:
+                return self.send_json(413, {"error": "too_big"})
+            body = json.loads(self.rfile.read(n))
+            if not isinstance(body, dict):
+                raise ValueError
+        except Exception:
+            return self.send_json(400, {"error": "bad_request"})
+        bad = self.password_ok(body.get("password"))
+        if bad:
+            return self.send_json(*bad)
+        site = normalize_site(body.get("site") if isinstance(body.get("site"), str) else "")
+        if not site:
+            return self.send_json(400, {"error": "bad_site"})
+        if path == "/analytics/delete":
+            name = safe_name(body.get("name"))
+            with db_lock:
+                c = db()
+                try:
+                    cur = c.execute("DELETE FROM snapshots WHERE workspace=? AND name=?", (site, name))
+                    c.commit()
+                finally:
+                    c.close()
+            return self.send_json(200, {"workspace": site, "deleted": cur.rowcount})
+        files = body.get("files")
+        if not isinstance(files, list) or not files or len(files) > MAX_FILES:
+            return self.send_json(400, {"error": "bad_files"})
+        cleaned = [clean_snapshot(f) for f in files]
+        if any(x is None for x in cleaned):
+            return self.send_json(400, {"error": "bad_files"})
+        now = time.time()
+        with db_lock:
+            c = db()
+            try:
+                for name, kind, title, headers, rows in cleaned:
+                    c.execute("INSERT OR REPLACE INTO snapshots (workspace, name, kind, title, headers, rows, fetched_at) VALUES (?,?,?,?,?,?,?)",
+                              (site, name, kind, title, json.dumps(headers, ensure_ascii=False), json.dumps(rows, ensure_ascii=False), now))
+                c.commit()
+            finally:
+                c.close()
+        log("analytics saved", site, len(cleaned), "files")
+        return self.send_json(200, {"workspace": site, "saved": len(cleaned)})
+
     def do_POST(self):
         path = urlsplit(self.path).path.rstrip("/")
         if path == "/upload":
             return self.do_upload()
+        if path in ("/analytics/save", "/analytics/delete"):
+            return self.analytics_write(path)
         if path != "/review":
             return self.send_json(404, {"error": "not_found"})
         try:

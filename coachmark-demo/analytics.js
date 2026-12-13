@@ -172,7 +172,7 @@
      are left out for now.
      ===================================================================== */
   const ST_KEY = 'kae.analytics-v1';
-  const ST_DEF = { sample: false, range: 28, compare: false, tab: 'struggle', activation: '', conversion: '', pins: {}, status: {}, by: {}, preview: 'normal', trend: 'active_users' };
+  const ST_DEF = { source: 'browser', sample: false, range: 28, compare: false, tab: 'struggle', activation: '', conversion: '', pins: {}, status: {}, by: {}, preview: 'normal', trend: 'active_users' };
   const st = (() => { try { return { ...ST_DEF, ...JSON.parse(localStorage.getItem(ST_KEY) || '{}') }; } catch (e) { return { ...ST_DEF }; } })();
   // A link like #/analytics?sample=1&state=failed&tab=who opens the page in sample mode (handy for demos and screenshots)
   (() => { const q = new URLSearchParams((location.hash.split('?')[1] || '')); if (q.get('sample') === '1') { st.sample = true; if (q.get('state')) st.preview = q.get('state'); if (q.get('tab')) st.tab = q.get('tab'); } })();
@@ -212,7 +212,7 @@
   }
   // The files the page is showing right now (real ones, or sample, or a sample state preview)
   function cur() {
-    if (!st.sample) return files;
+    if (!st.sample) return st.source === 'shared' ? sharedFiles() : files;
     const all = sampleFiles(), p = st.preview;
     if (p === 'empty') return [];
     if (p === 'one') return all.filter(f => f.kind === 'traffic');
@@ -469,6 +469,52 @@
     $$('[data-trend]').forEach(b => { const on = b.dataset.trend === ser.key; b.className = `text-xs border rounded px-2.5 py-1 ${on ? 'bg-blue-50 border-blue-200 text-blue-600' : 'border-gray-200 text-gray-500 hover:bg-gray-50'}`; b.setAttribute('aria-pressed', on); });
   }
 
+
+  /* ---------- Shared storage on the agent computer (gaji) ---------- */
+  const SH_KEY = 'kae.analytics-shared-v1';
+  const AGENT = String(window.KAE_AGENT_URL || '').trim().replace(/\/+$/, '');
+  let shared = (() => { try { return JSON.parse(localStorage.getItem(SH_KEY) || 'null') || { files: [], site: '' }; } catch (e) { return { files: [], site: '' }; } })();
+  let sync = { mode: '', busy: false, msg: '', err: '' }, syncPass = '';  // the password stays in memory only, never saved
+  const wsSite = () => { const v = (localStorage.getItem('kae.product') || '').trim().toLowerCase(); try { return (new URL(v.includes('://') ? v : 'http://' + v).hostname || '').replace(/^www\./, ''); } catch (e) { return ''; } };
+  const sharedFiles = () => shared.site && shared.site === wsSite() ? shared.files : [];
+  function syncStrip() {
+    if (!AGENT || st.sample) return '';
+    const site = wsSite(), nS = sharedFiles().length, nL = files.length, at = nS ? Math.max(...sharedFiles().map(f => f.at || 0)) : 0;
+    const seg = (id, label, sub, off) => `<label class="inline-flex items-center gap-1.5 text-xs ${off ? 'text-gray-400' : 'text-gray-700'}"><input type="radio" name="an-src" data-source value="${id}" ${st.source === id ? 'checked' : ''} ${off ? 'disabled' : ''}> ${label} <span class="text-gray-400">${sub}</span></label>`;
+    const btn = (k, label, off) => `<button type="button" data-sync="${k}" ${off ? 'disabled' : ''} class="text-xs border rounded px-3 py-1.5 ${off ? 'border-gray-100 text-gray-300 cursor-not-allowed' : 'border-gray-200 text-gray-700 hover:bg-gray-50 bg-white'}">${label}</button>`;
+    return `<div role="group" aria-label="Where these numbers are stored" class="bg-white border border-gray-200 rounded px-3 py-2.5 flex flex-wrap items-center gap-x-5 gap-y-2">
+      <span class="text-xs text-gray-500">Stored in</span>
+      ${seg('browser', 'This browser', nL + ' file' + (nL === 1 ? '' : 's'))}
+      ${seg('shared', 'Shared (agent computer)', nS ? `${nS} file${nS === 1 ? '' : 's'} · saved ${ago(at)}` : 'nothing saved yet', !nS)}
+      <span class="flex flex-wrap gap-2 sm:ml-auto">${btn('save', 'Save this browser’s files to shared', !nL || !site)}${btn('load', 'Load shared data', !site)}</span>
+      ${sync.mode ? `<form data-sync-form class="w-full flex flex-wrap items-end gap-2 pt-1"><label class="text-xs text-gray-500">Demo password <input id="sync-pass" type="password" autocomplete="off" class="block border border-gray-200 rounded px-2.5 py-1.5 text-sm w-48 mt-1 outline-none focus:border-blue-300"></label><button type="submit" class="text-sm bg-gray-900 text-white rounded px-4 py-1.5 hover:bg-gray-800">${sync.mode === 'save' ? 'Save' : 'Load'}</button><button type="button" data-sync="cancel" class="text-sm text-gray-500 hover:text-gray-800 px-2 py-1.5">Cancel</button></form>` : ''}
+      ${sync.busy ? '<p role="status" class="w-full text-xs text-gray-500">Working…</p>' : ''}
+      ${sync.msg ? `<p role="status" class="w-full text-xs text-green-700">${esc(sync.msg)}</p>` : ''}
+      ${sync.err ? `<p role="alert" class="w-full text-xs text-red-700">${esc(sync.err)}</p>` : ''}
+      ${site ? '' : '<p class="w-full text-xs text-gray-400">Add your website on the Knowledge Base page first. Shared numbers are saved under that name.</p>'}</div>`;
+  }
+  async function doSync(mode, pass) {
+    sync = { mode: '', busy: true, msg: '', err: '' }; renderAnalytics();
+    const site = wsSite();
+    try {
+      if (mode === 'save') {
+        const r = await fetch(AGENT + '/analytics/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pass, site, files: files.map(({ name, kind, title, headers, rows }) => ({ name, kind, title, headers, rows })) }) });
+        const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'failed');
+      }
+      const r2 = await fetch(`${AGENT}/analytics/${encodeURIComponent(site)}`, { headers: { 'X-Demo-Password': pass } });
+      const j2 = await r2.json().catch(() => ({})); if (!r2.ok) throw new Error(j2.error || 'failed');
+      syncPass = pass; shared = { files: j2.files, site };
+      try { localStorage.setItem(SH_KEY, JSON.stringify(shared)); } catch (e) {}
+      st.source = j2.files.length ? 'shared' : 'browser';
+      sync = { mode: '', busy: false, msg: mode === 'save' ? `Saved ${files.length} file${files.length === 1 ? '' : 's'}. Now showing the shared copy.` : j2.files.length ? `Loaded ${j2.files.length} shared file${j2.files.length === 1 ? '' : 's'}.` : 'Nothing is saved to shared yet for this website.', err: '' };
+    } catch (e) {
+      const map = { wrong_password: 'Wrong demo password.', too_many_attempts: 'Too many tries. Wait a little while.', too_big: 'These files are too big to save (limit 4 MB).', bad_files: 'These files could not be saved.', bad_site: 'That website name isn’t valid.' };
+      if (e.message === 'wrong_password') syncPass = '';
+      sync = { mode: '', busy: false, msg: '', err: map[e.message] || 'Couldn’t reach the agent computer. The numbers in this browser are unchanged.' };
+    }
+    rerender();
+  }
+
   /* ---------- The page ---------- */
   let openChip = '', openErr = '', addOpen = false, lastFocus = '';
   const PREVIEWS = [['normal', 'Everything connected'], ['empty', 'Nothing connected'], ['one', 'One source only'], ['loading', 'Loading'], ['failed', 'Update failed'], ['thin', 'Too little data'], ['noerrors', 'No errors']];
@@ -513,7 +559,7 @@
       ${st.sample ? `<label class="inline-flex items-center gap-2 text-xs text-gray-500">Preview a state ${select('data-preview', st.preview, PREVIEWS.map(([id, label]) => ({ id, label })), 'Preview a state')}</label>` : ''}</div></div>
       ${st.sample ? '<div role="note" class="flex items-start gap-2 bg-amber-50 border border-amber-200 text-amber-900 rounded px-3 py-2 text-sm"><i data-lucide="flask-conical" width="15" height="15" class="mt-0.5 shrink-0"></i><span><b>Sample data.</b> These numbers are made up for demos. They are not from your company.</span></div>' : ''}`;
     if (!list.length) {
-      root.innerHTML = head + `<div class="bg-white border border-gray-200 rounded px-6 py-10 text-center"><div class="w-10 h-10 mx-auto rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center mb-3"><i data-lucide="trending-up" width="18" height="18" class="text-gray-400"></i></div>
+      root.innerHTML = head + syncStrip() + `<div class="bg-white border border-gray-200 rounded px-6 py-10 text-center"><div class="w-10 h-10 mx-auto rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center mb-3"><i data-lucide="trending-up" width="18" height="18" class="text-gray-400"></i></div>
         <p class="text-sm text-gray-800" style="font-weight: 600;">Nothing connected yet</p>
         <p class="text-xs text-gray-500 mt-1 max-w-[440px] mx-auto">This page brings the numbers from your tools into one view: who is coming, what they do, where they struggle, whether they come back. Every number shows where it came from, and missing numbers show a dash.</p>
         <div class="flex flex-wrap justify-center gap-2 mt-4"><a href="#/knowledge-base" class="inline-flex items-center gap-1.5 text-sm bg-gray-900 text-white rounded px-4 py-2 hover:bg-gray-800"><i data-lucide="upload" width="13" height="13"></i> Upload CSV files</a>
@@ -531,7 +577,7 @@
     const summary = (st.preview === 'thin' && st.sample) ? '' : findings()[0];
     const miss = ['funnel', 'form_errors', 'daily', 'devices', 'pages'].filter(k => !byKind(k)).map(k => ({ funnel: 'where people drop off', form_errors: 'errors', daily: 'a daily trend', devices: 'device splits', pages: 'page exits' }[k]));
     const pins = (st.pins[tab.id] || []).map(id => CATALOG.find(m => m.id === id)).filter(m => m && d[m.key]);
-    root.innerHTML = head
+    root.innerHTML = head + syncStrip()
       + (failed ? `<div role="alert" class="flex items-center justify-between gap-3 flex-wrap bg-red-50 border border-red-200 text-red-900 rounded px-3 py-2 text-sm"><span class="flex items-start gap-2"><i data-lucide="circle-alert" width="15" height="15" class="mt-0.5 shrink-0"></i>We couldn’t update just now. Showing the last good numbers from ${esc(new Date(last).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}.</span><button type="button" data-retry class="text-sm border border-red-300 rounded px-3 py-1 bg-white hover:bg-red-100">Retry</button></div>` : '')
       + (loading ? `<div role="status" class="bg-white border border-gray-200 rounded px-3 py-2.5"><p class="text-sm text-gray-700">Updating your numbers… <span class="text-gray-400">Last update ${esc(ago(last))}</span></p><div class="h-1.5 bg-gray-100 rounded-full overflow-hidden mt-2"><div class="h-full w-1/3 bg-blue-500 rounded-full animate-pulse"></div></div></div>` : '')
       + bar + chips(list)
@@ -556,8 +602,9 @@
   (() => {
     const root = $('#an-root'); if (!root) return;
     root.addEventListener('click', e => {
-      const t = e.target.closest('[data-tab],[data-chip],[data-err],[data-close],[data-addmetric],[data-pin],[data-trend],[data-retry],[data-smp-on]'); if (!t) return;
-      if (t.dataset.tab) { st.tab = t.dataset.tab; rerender('#tab-' + st.tab); }
+      const t = e.target.closest('[data-tab],[data-chip],[data-err],[data-close],[data-addmetric],[data-pin],[data-trend],[data-retry],[data-smp-on],[data-sync]'); if (!t) return;
+      if (t.dataset.sync) { const m = t.dataset.sync; if (m === 'cancel') { sync.mode = ''; renderAnalytics(); } else if (syncPass) doSync(m, syncPass); else { sync = { mode: m, busy: false, msg: '', err: '' }; renderAnalytics('#sync-pass'); } }
+      else if (t.dataset.tab) { st.tab = t.dataset.tab; rerender('#tab-' + st.tab); }
       else if (t.dataset.chip !== undefined) { openChip = openChip === t.dataset.chip ? '' : t.dataset.chip; renderAnalytics(`[data-chip="${CSS.escape(t.dataset.chip)}"]`); }
       else if (t.dataset.err) { lastFocus = `[data-err="${CSS.escape(t.dataset.err)}"]`; openErr = t.dataset.err; renderAnalytics('#drw-x'); }
       else if (t.dataset.close) { openErr = ''; addOpen = false; renderAnalytics(lastFocus); }
@@ -569,9 +616,11 @@
     });
     // keep the page behind the add-metric dialog in step with the pins, without losing the search text
     const renderPinsOnly = id => { const q = $('#am-q').value; renderAnalytics(); $('#am-q').value = q; addList(q); const b = $(`#am-list [data-pin="${id}"]`); if (b) b.focus(); };
+    root.addEventListener('submit', e => { if (!e.target.matches('[data-sync-form]')) return; e.preventDefault(); const pw = ($('#sync-pass') || {}).value || ''; if (!pw) { sync.err = 'Enter the demo password.'; renderAnalytics('#sync-pass'); return; } doSync(sync.mode, pw); });
     root.addEventListener('change', e => {
       const t = e.target;
-      if (t.matches('[data-smp]')) { st.sample = t.checked; if (!t.checked) st.preview = 'normal'; rerender('[data-smp]'); }
+      if (t.matches('[data-source]')) { st.source = t.value; rerender('[data-source]:checked'); }
+      else if (t.matches('[data-smp]')) { st.sample = t.checked; if (!t.checked) st.preview = 'normal'; rerender('[data-smp]'); }
       else if (t.matches('[data-preview]')) { st.preview = t.value; rerender('[data-preview]'); }
       else if (t.matches('[data-range]')) { st.range = +t.value; if (!compareOk()) st.compare = false; rerender('[data-range]'); }
       else if (t.matches('[data-compare]')) { st.compare = t.checked; rerender('[data-compare]'); }
