@@ -66,7 +66,7 @@
         id: str(cm.id, 20).replace(/[^\w-]/g, '') || 'CM',
         // one problem can have several solutions: they share an issueId and show together in the Opportunity Queue
         issueId: str(cm.issueId, 20).replace(/[^\w-]/g, ''), issue: str(cm.issue, 200), issueDetail: str(cm.issueDetail, 300), issueLocation: str(cm.issueLocation, 80), kpi: str(cm.kpi, 120),
-        expectedOutcome: str(cm.expectedOutcome, 120),
+        expectedOutcome: str(cm.expectedOutcome, 120), affected: str(cm.affected, 60),
         confidence: cm.confidence && cm.confidence.kind === 'measured' && Number.isFinite(+cm.confidence.percent) && str(cm.confidence.basis, 200) ? { percent: num(cm.confidence.percent, 0, 100), basis: str(cm.confidence.basis, 200) } : null,
         // pictures of the real page on each device (only from the agent computer)
         devices: Object.fromEntries(['mobile', 'tablet', 'desktop'].map(k => { const d = (cm.devices || {})[k] || {}; return [k, { shot: shotUrl(d.shot), target: rectW(d.target, k === 'mobile' ? 375 : k === 'tablet' ? 768 : 1280) }]; }).filter(([, v]) => v.shot)),
@@ -99,7 +99,7 @@
       inputsRead: list(r.inputsRead, x => ({ name: str(x && x.name, 120), kind: str(x && x.kind, 30), status: str(x && x.status, 30), note: str(x && x.note, 200) }), 40),
     };
   }
-  const adopt = result => { const a = cleanLive(result); if (a) DATA[a.site] = a; return a; };
+  const adopt = result => { const a = cleanLive(result); if (a) { DATA[a.site] = a; window.kdReviewAdopted && window.kdReviewAdopted(a); } return a; };
   const sevCls = { Critical: 'bg-gray-800 text-white', High: 'bg-gray-200 text-gray-700', Medium: 'bg-gray-100 text-gray-600', Low: 'bg-gray-50 text-gray-500' };
   const sevPill = sev => `<span class="rounded px-1.5 py-0.5 ${sevCls[sev] || sevCls.Low}" style="font-size: 10px; line-height: 1.2;">${esc(sev)}</span>`;
   const openLink = (site, id) => `#/studio?site=${encodeURIComponent(site)}&cm=${encodeURIComponent(id)}`;
@@ -174,9 +174,8 @@
   const closeMenu = () => {};
   const lc = t => { t = String(t || '').trim(); return t ? t.charAt(0).toLowerCase() + t.slice(1) : ''; };
   // The "Proposed solution" panel that opens under an issue row and pushes the table down
-  function detailRow(a, cms, colspan, readonly) {
-    return `<tr data-ai data-detail="${esc(cms.map(c => c.id).join(','))}" style="background: #fafcff;"><td colspan="${colspan}" class="px-4 pb-4 pt-1 border-b border-gray-100">
-      <div class="border border-gray-200 rounded bg-white" style="position: sticky; left: 16px; width: var(--qw, 100%);">
+  function detailBox(a, cms, readonly, sticky) {
+    return `<div class="border border-gray-200 rounded bg-white" style="${sticky ? 'position: sticky; left: 16px; width: var(--qw, 100%);' : ''}">
         <p class="px-4 pt-3 text-sm text-gray-900" style="font-weight: 600;">Proposed solution${cms.length > 1 ? 's' : ''}</p>
         ${(cms[0].issueDetail || (cms[0].issue && cms[0].issue.length > 60 ? cms[0].issue : '')) ? `<p class="px-4 pt-1 text-xs text-gray-600"><span class="text-gray-400">The problem: </span>${esc(cms[0].issueDetail || cms[0].issue)}</p>` : ''}
         <p class="px-4 pb-2 text-xs text-gray-400">${readonly ? 'Restore this opportunity to generate a design.' : (cms.length > 1 ? 'Tick the ones you want to go with. ' : '') + 'The design appears after you generate.'}</p>
@@ -190,31 +189,37 @@
               <span class="block text-xs text-gray-500 mt-1.5"><i data-icon="map-pin inline -mt-0.5" s="11"></i> Where to put it: <span class="text-gray-800" style="font-weight: 500;">${esc(cm.page)}</span></span>
             </span></label>`).join('')}</div>
         ${readonly ? '' : `<div class="flex justify-end px-4 py-3 border-t border-gray-100"><button type="button" data-generate data-site="${esc(a.site)}" class="text-xs bg-blue-600 text-white rounded px-3 py-2 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-default"${cms.length === 1 ? '' : ' disabled'}>Generate + open in Studio</button></div>`}
-      </div></td></tr>`;
+      </div>`;
   }
+  const detailRow = (a, cms, colspan, readonly) => `<tr data-ai data-detail="${esc(cms.map(c => c.id).join(','))}" style="background: #fafcff;"><td colspan="${colspan}" class="px-4 pb-4 pt-1 border-b border-gray-100">${detailBox(a, cms, readonly, true)}</td></tr>`;
   document.addEventListener('change', e => {
-    const d = e.target.closest && e.target.closest('tr[data-detail]');
+    const d = e.target.closest && e.target.closest('[data-detail]');
     if (d) d.querySelector('[data-generate]').disabled = !d.querySelector('input:checked');
   });
   document.addEventListener('click', e => {
     const gen = e.target.closest('[data-generate]');
     if (gen) {
-      const a = analysisFor(gen.dataset.site), d = gen.closest('tr[data-detail]');
+      const a = analysisFor(gen.dataset.site), d = gen.closest('[data-detail]');
       const ids = d ? [...d.querySelectorAll('input:checked')].map(i => i.value) : [];
       if (!a || !ids.length) return;
       genSet(a.site, ids);
       location.hash = openLink(a.site, ids[0]);
       return;
     }
-    const btn = e.target.closest('[data-view-menu]');
+    let btn = e.target.closest('[data-view-menu]');
+    // a click anywhere on a card's text opens it too
+    if (!btn && !e.target.closest('a, button, input, label, select, [data-detail]')) btn = e.target.closest('[data-card]')?.querySelector('[data-view-menu]');
     if (!btn) return;
-    const tr = btn.closest('tr'), next = tr.nextElementSibling;
-    const open = next && next.dataset.detail === btn.dataset.viewMenu;
-    if (open) { next.remove(); btn.setAttribute('aria-expanded', 'false'); btn.querySelector('svg')?.style.setProperty('transform', ''); return; }
+    const card = btn.closest('[data-card]'), tr = !card && btn.closest('tr');
+    const open = card ? card.querySelector('[data-detail]') : tr.nextElementSibling?.dataset.detail === btn.dataset.viewMenu && tr.nextElementSibling;
+    if (open) { open.remove(); btn.setAttribute('aria-expanded', 'false'); btn.querySelector('svg')?.style.setProperty('transform', ''); return; }
     const a = analysisFor(btn.dataset.site); if (!a) return;
     const cms = btn.dataset.viewMenu.split(',').map(id => a.interventions.find(c => c.id === id)).filter(Boolean);
-    tr.insertAdjacentHTML('afterend', detailRow(a, cms, tr.children.length, !!tr.closest('#trash-root')));
-    const sc = tr.closest('.overflow-x-auto'); if (sc) tr.nextElementSibling.querySelector('div').style.setProperty('--qw', (sc.clientWidth - 32) + 'px');
+    if (card) card.insertAdjacentHTML('beforeend', `<div data-detail="${esc(btn.dataset.viewMenu)}" class="px-4 pb-4">${detailBox(a, cms, false, false)}</div>`);
+    else {
+      tr.insertAdjacentHTML('afterend', detailRow(a, cms, tr.children.length, !!tr.closest('#trash-root')));
+      const sc = tr.closest('.overflow-x-auto'); if (sc) tr.nextElementSibling.querySelector('div').style.setProperty('--qw', (sc.clientWidth - 32) + 'px');
+    }
     btn.setAttribute('aria-expanded', 'true'); btn.querySelector('svg')?.style.setProperty('transform', 'rotate(180deg)');
     icons();
   });
@@ -260,6 +265,33 @@
       </tr>`;
   };
 
+  // Dashboard card: what is wrong on the left, business impact and confidence on the right
+  const short = t => String(t || '').split(/[(;:]/)[0].trim();
+  const cardHtml = (a, g, recent) => {
+    const cm = g.cm, conf = cm.confidence && Number.isFinite(+cm.confidence.percent) ? cm.confidence : null;
+    const kpi = short(g.kpi);
+    return `<div data-ai data-card data-key="${esc(g.key)}" class="border border-gray-200 rounded hover:border-gray-300 transition-colors">
+      <div class="flex flex-col lg:flex-row lg:items-center gap-3 p-4 cursor-pointer">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 mb-1.5 flex-wrap">${sevPill(g.sev)}${g.loc ? `<span class="text-xs text-gray-500 border border-gray-100 rounded px-1.5 py-0.5">${esc(g.loc)}</span>` : ''}${recent ? '<span class="text-xs text-blue-600 bg-blue-50 border border-blue-100 rounded-full px-2">Recently restored</span>' : ''}</div>
+          <p class="text-sm text-gray-900" style="font-weight: 600;">${esc(g.title)}</p>
+          <p class="text-xs text-gray-400 mt-1 flex items-center gap-1.5 flex-wrap"><i data-icon="users" s="12"></i>${cm.affected ? esc(cm.affected) : '<span title="Your files don’t say how many people hit this">People affected: —</span>'}</p>
+        </div>
+        <div class="flex items-stretch border border-gray-200 rounded bg-gray-50 lg:shrink-0">
+          <div class="px-3 py-2 flex-1 lg:text-right" style="max-width: 320px;">
+            <p class="text-xs text-gray-400">Business impact</p>
+            <p class="text-xs text-gray-800 leading-snug" style="font-weight: 500;" title="${esc(g.kpi)}">${kpi ? esc(kpi) : '—'}</p>
+            ${cm.expectedOutcome ? `<p class="text-xs text-blue-600">Est. ${esc(cm.expectedOutcome)}</p>` : '<p class="text-xs text-gray-400">Lift not estimated</p>'}
+          </div>
+          <div class="px-3 py-2 border-l border-gray-200 text-center flex flex-col justify-center" style="min-width: 96px;" title="${esc(conf ? conf.basis : 'Scored only when your files report a measured result, such as an A/B test')}">
+            <p class="text-xs text-gray-400">Confidence</p>
+            <p class="${conf ? 'text-blue-600' : 'text-gray-300'}" style="font-weight: 700; font-size: 16px;">${conf ? Math.round(+conf.percent) + '%' : '—'}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 lg:shrink-0"><button type="button" data-view-menu="${g.cms.map(c => esc(c.id)).join(',')}" data-site="${esc(a.site)}" class="inline-flex items-center gap-1 text-xs border border-gray-200 bg-white rounded px-2.5 py-1.5 text-gray-700 hover:bg-gray-50" aria-expanded="false">${g.cms.length > 1 ? `${g.cms.length} solutions` : 'View'} <i data-icon="chevron-down" s="12"></i></button><button type="button" data-del="${esc(g.key)}" data-site="${esc(a.site)}" class="p-1.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50" aria-label="Delete: ${esc(g.title)}"><i data-icon="trash-2" s="14"></i></button></div>
+      </div></div>`;
+  };
+
   const sel = (id, key, all, vals) => `<select id="${id}" data-qf="${key}" aria-label="Filter by ${key === 'sev' ? 'priority' : key === 'loc' ? 'location' : 'KPI impact'}" class="text-xs border border-gray-200 rounded px-2 py-1.5 text-gray-600 bg-white" style="max-width: 240px;"><option value="">${all}</option>${vals.map(v => `<option value="${esc(v)}"${FILTER[key] === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
 
   function confirmBox({ title, body, yes, danger }) {
@@ -284,7 +316,7 @@
   }
 
   function renderLive(domain) {
-    $$('#live-rows tr[data-ai]').forEach(r => r.remove());
+    $$('#live-rows [data-ai]').forEach(r => r.remove());
     const a = domain && analysisFor(domain);
     renderLearned(a);
     const pill = $('#live-ai-pill'), bar = $('#q-filters');
@@ -304,8 +336,8 @@
       ${filtering ? '<button type="button" data-qf-clear class="text-xs text-blue-600 hover:underline">Clear filters</button>' : ''}
       <span class="text-xs text-gray-400 ml-auto" aria-live="polite">Showing ${shown.length} of ${live.length}</span>
       <a href="#/trash" class="text-xs text-gray-500 hover:text-gray-800 inline-flex items-center gap-1"><i data-icon="trash-2" s="12"></i>Trash${nTrash ? ` (${nTrash})` : ''}</a>`;
-    const rows = shown.length ? shown.map(g => rowHtml(a, g, 'dash', recent.includes(g.key))).join('')
-      : `<tr data-ai><td colspan="6" class="px-4 py-10 text-center text-sm text-gray-400">${live.length ? 'No opportunities match these filters.' : 'Every opportunity is in the Trash.'}</td></tr>`;
+    const rows = shown.length ? shown.map(g => cardHtml(a, g, recent.includes(g.key))).join('')
+      : `<p data-ai class="px-4 py-8 text-center text-sm text-gray-400">${live.length ? 'No opportunities match these filters.' : 'Every opportunity is in the Trash.'}</p>`;
     $('#live-rows').insertAdjacentHTML('afterbegin', rows);
     icons();
     renderTrash();
@@ -508,7 +540,10 @@
       $('#live-start').disabled = true; $('#live-err').textContent = '';
       // Send files first (one at a time), then start the review with them
       let intake = '';
+      // what was typed into the Knowledge Base goes along with a new review, but is not an upload on its own
+      const kbFile = window.kdKb && window.kdKb.file();
       const queueFiles = [
+        ...(kbFile ? [['document', kbFile.name, kbFile]] : []),
         ...inputs.recordings.map(f => ['recording', f.name, f]),
         ...inputs.documents.map(f => ['document', f.name, f]),
         ...inputs.metrics.map(m => ['metrics', m.name, new Blob([m.csv], { type: 'text/csv' })]),
@@ -526,7 +561,7 @@
         $('#live-err').textContent = why || (u.status === 0 ? `Couldn't send ${name}. Check the agent computer is on, then try again.` : `Couldn't send ${name}. Try again.`);
         return;
       }
-      const r = await agent('/review', { method: 'POST', body: JSON.stringify({ site: domain, password: pass, intake: intake || undefined, links: inputs.linkCount ? inputs.links : undefined }) });
+      const r = await agent('/review', { method: 'POST', body: JSON.stringify({ site: domain, password: pass, intake: intake || undefined, links: inputs.linkCount ? inputs.links : undefined, settings: window.kdKb && window.kdKb.ai() }) });
       if (run !== scanRun) return;
       if (r.status === 200 && r.body.result) {
         const a = adopt(r.body.result);

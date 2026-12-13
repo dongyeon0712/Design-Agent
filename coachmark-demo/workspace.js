@@ -18,6 +18,7 @@
     let out = list.slice(0, MAX);
     if (!save(out)) { out = out.map((x, i) => i ? { ...x, svg: '' } : x); save(out); }
     activeSite = item.site; tab = 'files';
+    window.kdNotify && kdNotify('alerts', 'Saved to Workspace', `${item.name} (${item.site})`, '#/workspace', 'View Workspace');
     return out.length;
   };
 
