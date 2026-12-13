@@ -344,9 +344,9 @@
 <div class="flex flex-col h-full">
 <!-- One review for the whole Knowledge Base: this bar sits above all four tabs -->
 <div class="flex-shrink-0 bg-white border-b border-gray-200 px-4 sm:px-6 py-3">
-  <label for="org-product" class="text-xs text-gray-400 block mb-1">Your website or web app</label>
-  <div class="flex flex-col sm:flex-row gap-2">
-    <div class="flex-1 min-w-0" style="max-width: 420px;"><input id="org-product" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300" value="" placeholder="e.g. yourcompany.com"></div>
+  <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+    <p class="flex-1 min-w-0 text-sm text-gray-700">Website: <span id="kb-site" class="text-gray-900 break-all" style="font-weight: 600;">not set</span>
+      <a href="#/settings?tab=org" class="text-xs text-blue-600 hover:underline ml-1 whitespace-nowrap">Change in Settings</a></p>
     <button id="org-save" type="button" class="w-full sm:w-auto flex items-center justify-center gap-1.5 text-sm bg-gray-900 text-white rounded px-4 py-2.5 hover:bg-gray-800"><i data-icon="sparkles" s="14"></i> Review with AI</button>
   </div>
   <p class="text-xs text-gray-400 mt-1.5">One review uses everything in Business, Product, Design and Governance.<span class="hidden sm:inline"> The AI only opens your public pages to take pictures: it never signs in or submits anything.</span></p>
@@ -494,11 +494,13 @@
 
     <!-- Organization -->
     <div data-panel="set:org" class="p-6 max-w-[480px] hidden"><div class="space-y-4">
+      <div><label for="org-product" class="text-xs text-gray-400 block mb-1">Your website or web app</label><input id="org-product" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300" value="" placeholder="e.g. yourcompany.com">
+        <p class="text-xs text-gray-400 mt-1">Your site's public address. Review with AI in the Knowledge Base uses it. The AI only opens public pages to take pictures: it never signs in or submits anything.</p></div>
       <div><label class="text-xs text-gray-400 block mb-1">Organization Name</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300" value="" placeholder="Your company name"></div>
       <div><label class="text-xs text-gray-400 block mb-1">Industry</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300" value="" placeholder="e.g. Pet food, online store"></div>
       <div><label class="text-xs text-gray-400 block mb-1">Team Size</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300" value="" placeholder="e.g. 10–50 employees"></div>
       <div><label class="text-xs text-gray-400 block mb-1">Data Processing Region</label><input class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-300" value="US-East"></div>
-      <div class="pt-2 flex items-center gap-3"><button class="text-sm bg-gray-900 text-white rounded px-4 py-2 hover:bg-gray-800">Save</button><button class="text-sm border border-red-200 text-red-500 rounded px-4 py-2 hover:bg-red-50">Delete Organization</button></div>
+      <div class="pt-2 flex items-center gap-3 flex-wrap"><button type="button" id="org-settings-save" class="text-sm bg-gray-900 text-white rounded px-4 py-2 hover:bg-gray-800">Save</button><span id="org-settings-msg" class="text-xs text-gray-500" role="status"></span><button class="text-sm border border-red-200 text-red-500 rounded px-4 py-2 hover:bg-red-50">Delete Organization</button></div>
     </div></div>
 
     <!-- AI Behaviors -->

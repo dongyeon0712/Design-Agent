@@ -405,13 +405,23 @@
   /* ---------- Knowledge Base → Review with AI: run the review ---------- */
   let scanRun = 0;
   $('#org-save').addEventListener('click', () => runScan($('#org-product').value));
+  // The website lives in Settings → Organization; the Knowledge Base bar shows which one will be reviewed
+  const showSite = () => { $('#kb-site').textContent = domainOf($('#org-product').value) || 'not set'; };
+  const saveSite = () => {
+    const v = $('#org-product').value.trim(), domain = domainOf(v), msg = $('#org-settings-msg');
+    if (v && !domain) { msg.textContent = 'Enter a website address, like yourcompany.com.'; return; }
+    store.set(v); showSite(); renderLive(domain || null); msg.textContent = 'Saved.';
+  };
+  $('#org-product').addEventListener('change', saveSite);
+  $('#org-product').addEventListener('input', () => { $('#org-settings-msg').textContent = ''; });
+  $('#org-settings-save').addEventListener('click', saveSite);
   function runScan(raw) {
     const run = ++scanRun;
     const box = $('#org-scan');
     box.className = 'border border-gray-200 rounded p-4 bg-gray-50';
     setTimeout(() => box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
     const domain = domainOf(raw);
-    if (!domain) { box.innerHTML = '<p class="text-xs text-gray-600">Enter a website address, like dell.com.</p>'; return; }
+    if (!domain) { box.innerHTML = '<p class="text-xs text-gray-600">Add your website first, in <a href="#/settings?tab=org" class="text-blue-600 hover:underline">Settings → Organization</a>.</p>'; return; }
     store.set(raw.trim());
     const a = analysisFor(domain);
     renderLive(null);
@@ -664,6 +674,7 @@
   const savedDomain = saved ? domainOf(saved) : '';
   if (saved) {
     $('#org-product').value = saved;
+    showSite();
     if (analysisFor(savedDomain)) renderLive(analysisFor(savedDomain).site);
   }
   icons();
