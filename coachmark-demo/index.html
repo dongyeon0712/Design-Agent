@@ -111,6 +111,7 @@
       <a data-route="platform-setup" href="#/platform-setup" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="sliders-horizontal" s="15"></i><span class="flex-1">Platform Setup</span></a>
       <a data-route="notifications" href="#/notifications" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="bell" s="15"></i><span class="flex-1">Notifications</span><span data-nt-badge class="hidden text-xs bg-blue-600 text-white rounded-full px-1.5 min-w-5 text-center"></span></a>
       <a data-route="trash" href="#/trash" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="trash-2" s="15"></i><span class="flex-1">Trash</span></a>
+      <a data-route="administration" href="#/administration" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="shield" s="15"></i><span class="flex-1">Administration</span></a>
       <a data-route="settings" href="#/settings" class="flex items-center gap-3 px-3 py-2 rounded text-sm mb-0.5 transition-colors"><i data-icon="settings" s="15"></i><span class="flex-1">Settings</span></a>
     </nav>
     <div class="border-t border-gray-200 p-3">
@@ -423,6 +424,8 @@
 <!-- =====================================================================
      PLATFORM SETUP
 ====================================================================== -->
+<section data-page="administration" class="hidden"><div id="ad-root" class="p-4 sm:p-6 space-y-4"></div></section>
+
 <section data-page="platform-setup" class="hidden"><div id="ps-root" class="p-4 sm:p-6 space-y-4"></div></section>
 
 <!-- =====================================================================
@@ -650,7 +653,7 @@ const swap = (el, on, onCls, offCls) => {
 };
 
 // Page routing
-const titles = { dashboard: 'Dashboard', studio: 'Coach Mark Studio', workspace: 'Workspace', trash: 'Trash', analytics: 'Analytics', 'knowledge-base': 'Knowledge Base', 'platform-setup': 'Platform Setup', notifications: 'Notifications', settings: 'Settings' };
+const titles = { dashboard: 'Dashboard', studio: 'Coach Mark Studio', workspace: 'Workspace', trash: 'Trash', analytics: 'Analytics', 'knowledge-base': 'Knowledge Base', 'platform-setup': 'Platform Setup', notifications: 'Notifications', administration: 'Administration', settings: 'Settings' };
 function route() {
   const key = (location.hash.replace(/^#\/?/, '').split('?')[0] || 'dashboard');
   const onSignup = key === 'signup';
@@ -741,6 +744,7 @@ $$('[data-acc]').forEach(b => b.addEventListener('click', () => {
 <script src="platform.js"></script>
 <script src="kb.js"></script>
 <script src="analytics.js"></script>
+<script src="admin.js"></script>
 <script src="workspace.js"></script>
 <script src="agent-demo.js"></script>
 <script src="studio.js"></script>

@@ -328,11 +328,35 @@ def team_db():
     c.execute("CREATE TABLE IF NOT EXISTS members (email TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, joined REAL NOT NULL)")
     c.execute("CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, email TEXT NOT NULL, pw TEXT NOT NULL, expires REAL NOT NULL)")
     c.execute("CREATE TABLE IF NOT EXISTS shared (key TEXT PRIMARY KEY, value TEXT, rev INTEGER NOT NULL, by TEXT NOT NULL, at REAL NOT NULL)")
+    c.execute("CREATE TABLE IF NOT EXISTS audit (at REAL NOT NULL, who TEXT NOT NULL, kind TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL)")
+    if "last_seen" not in [r[1] for r in c.execute("PRAGMA table_info(members)")]:
+        c.execute("ALTER TABLE members ADD COLUMN last_seen REAL")
     try:
         os.chmod(path, 0o600)
     except OSError:
         pass
     return c
+
+
+ROLES = ("Admin", "Product Manager", "Product Designer", "UX Writer", "Developer", "Growth Manager")
+# what each shared piece is called in the audit log
+SHARED_NAMES = {"kae.product": "Website address", "kae.kb-v1": "Knowledge Base", "kae.generated-v1": "AI suggestions",
+                "kae.trash-v1": "Trash", "kae.restored-v1": "Restored suggestions", "kae.variants-v1": "Coach mark designs",
+                "kae.workspace-v1": "Workspace", "kd-metrics-v1": "Analytics files", "kae.platform-v1": "Platform Setup"}
+
+
+def audit(c, who, kind, action, target=""):
+    """Note who did what. Repeats of the same change within 5 minutes are noted once."""
+    now = time.time()
+    if c.execute("SELECT 1 FROM audit WHERE who=? AND action=? AND target=? AND at>?", (who, action, target, now - 300)).fetchone():
+        return
+    c.execute("INSERT INTO audit VALUES (?,?,?,?,?)", (now, who, kind, action, target))
+    c.execute("DELETE FROM audit WHERE rowid <= (SELECT MAX(rowid) FROM audit) - 500")
+
+
+def audit_rows(c):
+    return [{"at": int(a * 1000), "who": w, "kind": k, "action": x, "target": t}
+            for a, w, k, x, t in c.execute("SELECT at, who, kind, action, target FROM audit ORDER BY at DESC LIMIT 200")]
 
 
 def digest(text):
@@ -355,7 +379,8 @@ def session_email(token):
 
 
 def members(c):
-    return [{"email": e, "name": n, "role": r} for e, n, r in c.execute("SELECT email, name, role FROM members ORDER BY joined")]
+    return [{"email": e, "name": n, "role": r, "joined": int(j * 1000), "last": int(l * 1000) if l else None}
+            for e, n, r, j, l in c.execute("SELECT email, name, role, joined, last_seen FROM members ORDER BY joined")]
 
 
 def shot_key(site, name):
@@ -764,10 +789,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             try:
                 rows = c.execute("SELECT key, value, rev, by FROM shared").fetchall()
                 team = members(c)
+                log_rows = audit_rows(c)
             finally:
                 c.close()
         return self.send_json(200, {"items": {k: {"value": v, "rev": r, "by": b} for k, v, r, b in rows},
-                                    "members": team, "me": email})
+                                    "members": team, "me": email, "audit": log_rows})
 
     def team_post(self, path):
         try:
@@ -803,12 +829,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             return self.send_json(409, {"error": "already_joined"})
                         if c.execute("SELECT COUNT(*) FROM members").fetchone()[0] >= MAX_MEMBERS:
                             return self.send_json(403, {"error": "team_full"})
-                        c.execute("INSERT INTO members VALUES (?,?,?,?)", (email, name, role, time.time()))
+                        # the first person runs the team; nobody can make themselves Admin after that
+                        if not c.execute("SELECT 1 FROM members LIMIT 1").fetchone():
+                            role = "Admin"
+                        elif role == "Admin" or role not in ROLES:
+                            role = "Product Manager"
+                        c.execute("INSERT INTO members (email, name, role, joined) VALUES (?,?,?,?)", (email, name, role, time.time()))
+                        audit(c, name, "team", "Joined the team", role)
                     elif not row:
                         return self.send_json(404, {"error": "not_member"})
                     else:
                         name, role = row
                     token = secrets.token_urlsafe(32)
+                    c.execute("UPDATE members SET last_seen=? WHERE email=?", (time.time(), email))
                     c.execute("DELETE FROM sessions WHERE expires < ?", (time.time(),))
                     c.execute("INSERT INTO sessions VALUES (?,?,?,?)", (digest(token), email, digest(TEAM_PASSWORD), time.time() + SESSION_SECONDS))
                     c.commit()
@@ -830,6 +863,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 finally:
                     c.close()
             return self.send_json(200, {"ok": True})
+        if path == "/team/member":
+            return self.team_member(email, text("email", 256).lower(), text("role", 40), body.get("remove") is True)
         changes = body.get("changes")
         if not isinstance(changes, list) or len(changes) > len(SHARED_KEYS):
             return self.send_json(400, {"error": "bad_changes"})
@@ -854,10 +889,41 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     rev = c.execute("SELECT COALESCE(MAX(rev), 0) + 1 FROM shared").fetchone()[0]
                     c.execute("INSERT OR REPLACE INTO shared VALUES (?,?,?,?,?)", (ch["key"], ch.get("value"), rev, who, time.time()))
                     applied[ch["key"]] = rev
+                    if ch["key"] in SHARED_NAMES:
+                        audit(c, who, "change", "Changed", SHARED_NAMES[ch["key"]])
                 c.commit()
             finally:
                 c.close()
         return self.send_json(200, {"applied": applied, "conflicts": conflicts})
+
+    def team_member(self, me, email, role, remove):
+        """Change someone's role or remove them. Only an Admin may (anyone, while the team has no Admin)."""
+        with db_lock:
+            c = team_db()
+            try:
+                mine = c.execute("SELECT name, role FROM members WHERE email=?", (me,)).fetchone()
+                them = c.execute("SELECT name, role FROM members WHERE email=?", (email,)).fetchone()
+                admins = c.execute("SELECT COUNT(*) FROM members WHERE role='Admin'").fetchone()[0]
+                if not mine or (admins and mine[1] != "Admin"):
+                    return self.send_json(403, {"error": "admins_only"})
+                if not them:
+                    return self.send_json(404, {"error": "not_member"})
+                if them[1] == "Admin" and admins <= 1 and (remove or role != "Admin"):
+                    return self.send_json(409, {"error": "last_admin"})
+                if remove:
+                    c.execute("DELETE FROM members WHERE email=?", (email,))
+                    c.execute("DELETE FROM sessions WHERE email=?", (email,))
+                    audit(c, mine[0], "team", "Removed from the team", them[0])
+                else:
+                    if role not in ROLES:
+                        return self.send_json(400, {"error": "bad_role"})
+                    c.execute("UPDATE members SET role=? WHERE email=?", (role, email))
+                    audit(c, mine[0], "team", "Changed role to " + role, them[0])
+                c.commit()
+                team = members(c)
+            finally:
+                c.close()
+        return self.send_json(200, {"members": team})
 
     def do_upload(self):
         q = parse_qs(urlsplit(self.path).query)
@@ -1007,7 +1073,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path.rstrip("/")
-        if path in ("/team/signup", "/team/signin", "/team/signout", "/team/state"):
+        if path in ("/team/signup", "/team/signin", "/team/signout", "/team/state", "/team/member"):
             return self.team_post(path)
         if path == "/upload":
             return self.do_upload()

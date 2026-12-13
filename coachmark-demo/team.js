@@ -95,7 +95,7 @@
     if (r.status !== 200) return false;
     const items = r.body.items || {};
     let changed = false;
-    meta.members = r.body.members || [];
+    roster(r.body);
     for (const k of SHARED) {
       const item = items[k], mine = localStorage.getItem(k);
       if (!item) { if (mine !== null && !meta.dirty.includes(k)) meta.dirty.push(k); continue; } // the team doesn't have it yet: share ours
@@ -108,17 +108,33 @@
     saveMeta();
     return changed;
   }
+  // the member list and activity, as the agent computer last sent them
+  function roster(body) {
+    meta.members = body.members || [];
+    if (body.audit) meta.audit = body.audit;
+    const me = session && meta.members.find(m => m.email === session.member.email);
+    if (me) { session.member = { ...session.member, name: me.name, role: me.role }; put(SESSION, JSON.stringify(session)); }
+    account(); teamList();
+    window.dispatchEvent(new Event('kd-team'));
+  }
+  async function changeMember(change) {
+    const r = await call('/team/member', change);
+    if (r.status === 401) { expired(); return 'sign_in'; }
+    if (r.status !== 200) return r.status === 404 && r.body.error === 'not_found' ? 'needs_update' : r.body.error || 'failed';
+    await watch();
+    return '';
+  }
   async function watch() {
     if (!session || document.hidden) return;
     const r = await call('/team/state');
     if (r.status === 401) return expired();
     if (r.status !== 200) return;
-    meta.members = r.body.members || []; saveMeta(); teamList();
+    roster(r.body); saveMeta();
     const items = r.body.items || {};
     if (Object.keys(items).some(k => SHARED.has(k) && !meta.dirty.includes(k) && meta.revs[k] !== items[k].rev)) banner('Your team made changes.', 'Refresh', () => location.reload());
   }
   function expired() {
-    session = null; drop(SESSION); account(); teamList();
+    session = null; drop(SESSION); account(); teamList(); window.dispatchEvent(new Event('kd-team'));
     banner('Your sign-in ran out. Sign in again to keep sharing.', 'Sign in', () => { location.hash = '#/signup?mode=signin'; });
     return false;
   }
@@ -152,13 +168,14 @@
   function teamList() {
     const box = $('#team-box'); if (!box) return;
     box.innerHTML = `<p class="text-sm text-gray-700" style="font-weight: 600;">Team</p>` + (session
-      ? `<p class="text-xs text-gray-400 mb-2">Everyone here sees the same website, Knowledge Base, suggestions, Workspace and analytics files. To remove someone, change the team password.</p>
+      ? `<p class="text-xs text-gray-400 mb-2">Everyone here sees the same website, Knowledge Base, suggestions, Workspace and analytics files. Admins can change roles and remove people in <a href="#/administration" class="text-blue-600 hover:underline">Administration</a>.</p>
         <ul class="divide-y divide-gray-50 border border-gray-200 rounded">${(meta.members || []).map(m => `<li class="flex items-center gap-2 px-3 py-2"><span class="w-7 h-7 rounded-full bg-gray-200 flex items-center justify-center text-xs text-gray-600 shrink-0">${esc(initials(m.name))}</span><span class="min-w-0"><span class="block text-sm text-gray-800 truncate">${esc(m.name)}${m.email === session.member.email ? ' (you)' : ''}</span><span class="block text-xs text-gray-400 truncate">${esc(m.role)} · ${esc(m.email)}</span></span></li>`).join('')}</ul>`
       : `<p class="text-xs text-gray-500">You’re not signed in, so your work stays in this browser. <a href="#/signup" class="text-blue-600 hover:underline">Join your team</a></p>`);
   }
 
   /* ---------- Sign up and sign in ---------- */
   const form = $('#signup-form');
+  $$('#su-role option').forEach(o => { if (o.text === 'Admin') o.remove(); }); // the first person to join is the Admin
   let joining = true;
   function mode() {
     joining = !/mode=signin/.test(location.hash);
@@ -209,7 +226,8 @@
   const eye = $('#su-toggle-pw');
   if (eye) eye.addEventListener('click', () => { const pw = $('#su-password'), show = pw.type === 'password'; pw.type = show ? 'text' : 'password'; eye.textContent = show ? 'Hide' : 'Show'; });
 
-  window.kdTeam = { token: () => session && session.token, signedIn: () => !!session, push, pull };
+  window.kdTeam = { token: () => session && session.token, signedIn: () => !!session, push, pull, refresh: watch, changeMember,
+    me: () => session && session.member, members: () => meta.members || [], audit: () => meta.audit || null };
   account(); teamList();
   window.addEventListener('hashchange', () => { if (/^#\/settings/.test(location.hash)) watch(); });
   document.addEventListener('visibilitychange', watch);
