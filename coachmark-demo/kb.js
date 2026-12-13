@@ -32,13 +32,7 @@
       ['Account and login', 'Sign in → Reset password → Edit profile'],
       ['Returns and support', 'Order history → Start return → Contact support'],
     ].map(([name, steps]) => s({ name, steps })),
-    design: {
-      name: 'Acme Design System', use: false, edited: false,
-      colors: [['primary', '#2563EB', 'Buttons and links'], ['primary-dark', '#1D4ED8', 'Pressed state'], ['text', '#111827', 'Headings and body'], ['text-muted', '#4B5563', 'Supporting copy'], ['surface', '#FFFFFF', 'Cards and coach marks'], ['background', '#F9FAFB', 'Page'], ['border', '#E5E7EB', 'Dividers'], ['success', '#15803D', 'Confirmed'], ['warning', '#B45309', 'Needs attention'], ['error', '#B91C1C', 'Failed']].map(([name, value, use]) => ({ name, value, use })),
-      font: 'Inter, system-ui, sans-serif', radius: '8', spacing: '4, 8, 12, 16, 24, 32',
-      voice: 'Plain language. Guide, don’t command. Under 15 words per coach mark. Say what happens next.',
-      rules: 'One coach mark on screen at a time.\nNever cover the control it explains.\nAlways offer a way to close it.\nOn phones, keep it inside 16px margins.\nDon’t show the same coach mark again after it is closed.',
-    },
+    design: { link: '' },
     a11y: { level: '', contrast: '', target: '', keyboard: '', reader: '', motion: '', text: '', notes: '' },
     compliance: ['HIPAA', 'SOC 2 Type II', 'GDPR', 'ISO 27001'].map(name => ({ name, status: '', date: '', note: '' })),
     rules: [
@@ -119,31 +113,26 @@
   }
 
   /* ---------- Design ---------- */
-  const hex = v => /^#[0-9a-f]{3,8}$/i.test(v) ? v : '#FFFFFF';
+  let linkError = '', changing = false;
+  const designLink = () => (data.design && /^https?:\/\//i.test(data.design.link || '') ? data.design.link : '');
+  function designSystem() {
+    const link = designLink();
+    if (link && !changing) return card('pen-tool', 'Design system', `<div class="flex items-center gap-3 flex-wrap border border-gray-200 rounded px-3 py-3">
+        <span class="inline-flex items-center gap-1 text-xs text-blue-600 bg-blue-50 border border-blue-100 rounded-full px-2 py-0.5">${ic('circle-check', 12, 'text-blue-600')}Connected</span>
+        <a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="min-w-0 flex-1 text-sm text-gray-800 hover:underline break-all" style="min-width: 180px;">${esc(link.replace(/^https?:\/\//i, ''))}</a>
+        <span class="flex gap-2"><button type="button" data-linkchange class="text-xs border border-gray-200 rounded px-3 py-1.5 text-gray-700 hover:bg-gray-50">Change</button><button type="button" data-linkoff class="text-xs border border-gray-200 rounded px-3 py-1.5 text-gray-700 hover:bg-gray-50">Disconnect</button></span></div>
+      <p class="text-xs text-gray-400 mt-2">The AI reads this link at the next review. It can only read pages that open without signing in.</p>`);
+    return card('pen-tool', 'Design system', `<form data-linkform novalidate class="flex flex-col sm:flex-row gap-2">
+        <input name="link" type="url" inputmode="url" autocomplete="off" value="${esc(link)}" placeholder="https://..." aria-label="Link to your design system" class="${inputCls}">
+        <button class="text-sm bg-blue-600 text-white rounded px-4 py-2 hover:bg-blue-700 shrink-0">Connect</button>
+        ${changing ? '<button type="button" data-linkcancel class="text-sm border border-gray-200 rounded px-4 py-2 text-gray-700 shrink-0">Cancel</button>' : ''}</form>
+      <p class="text-xs text-red-500 mt-1" role="alert">${linkError}</p>
+      <p class="text-xs text-gray-400 mt-1">For example your design system website, a Figma file or a Notion page. Use one that opens without signing in.</p>`, '', 'Add a link to your design system.');
+  }
   function design() {
-    const d = data.design;
-    const col = n => hex((d.colors.find(c => c.name === n) || {}).value || '');
-    const r = Math.min(24, Math.max(0, parseInt(d.radius, 10) || 0));
-    const font = String(d.font).replace(/[^\w\s,'"-]/g, '');
-    const preview = `<div class="rounded border border-gray-200 p-4 flex flex-col sm:flex-row flex-wrap gap-4 items-start" style="background: ${col('background')}; font-family: ${esc(font)};">
-      <div style="background:${col('surface')}; color:${col('text')}; border:1px solid ${col('border')}; border-radius:${r}px; padding:12px 14px; width:220px; box-shadow:0 8px 20px rgba(0,0,0,.08);">
-        <p class="text-sm" style="font-weight:600;">Tooltip</p><p class="text-xs mt-1" style="color:${col('text-muted')};">Enter 10 digits, no country code.</p>
-        <span class="inline-block text-xs mt-2 px-3 py-1.5" style="background:${col('primary')}; color:#fff; border-radius:${r}px;">Got it</span></div>
-      <div style="background:${col('text')}; color:#fff; border-radius:${r}px; padding:8px 10px; font-size:12px;">Inline hint: add $6 for free shipping.</div>
-      <div class="flex items-center gap-2 flex-wrap"><span class="text-xs px-3 py-2" style="background:${col('primary')}; color:#fff; border-radius:${r}px;">Primary button</span><span class="text-xs px-3 py-2" style="border:1px solid ${col('border')}; background:${col('surface')}; color:${col('text')}; border-radius:${r}px;">Secondary</span>
-        <span aria-label="Hotspot" style="width:14px;height:14px;border-radius:99px;background:${col('primary')};box-shadow:0 0 0 6px ${col('primary')}33;display:inline-block;margin-left:8px;"></span></div></div>`;
-    const colors = `<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">${d.colors.map((c, i) => `<div class="border border-gray-200 rounded p-3 flex items-center gap-3">
-      <input type="color" data-f="design.colors.${i}.value" value="${esc(hex(c.value).slice(0, 7))}" aria-label="Color ${esc(c.name)}" class="w-9 h-9 rounded border border-gray-200 cursor-pointer shrink-0 p-0.5 bg-white">
-      <div class="min-w-0"><p class="text-xs text-gray-700 font-mono">${esc(c.name)}</p><p class="text-xs text-gray-400">${esc(c.value)}</p><p class="text-xs text-gray-400">${esc(c.use)}</p></div></div>`).join('')}</div>`;
-    const type = `<div class="space-y-2" style="font-family: ${esc(font)};">${[['Heading', 24, 700], ['Title', 18, 600], ['Body', 14, 400], ['Caption', 12, 400]].map(([n, px, w]) => `<div class="flex items-baseline gap-4 border-b border-gray-50 pb-2"><span class="text-xs text-gray-400 w-24 shrink-0">${n} · ${px}px</span><span class="text-gray-900" style="font-size:${px}px;font-weight:${w};">Guidance that knows your product</span></div>`).join('')}</div>`;
     const a = data.a11y;
     const filled = Object.values(a).filter(Boolean).length;
-    return card('pen-tool', 'Sample design system', `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">${field('System name', 'design.name', d.name)}${field('Font', 'design.font', d.font)}${field('Corner radius (px)', 'design.radius', d.radius)}${field('Spacing steps (px)', 'design.spacing', d.spacing)}</div>
-        <label class="flex items-start gap-2 text-xs text-gray-700 bg-blue-50 border border-blue-100 rounded px-3 py-2 mb-4 cursor-pointer"><input type="checkbox" data-check="design.use"${d.use ? ' checked' : ''} class="mt-0.5"><span>Send this design system to the AI with the next review. Leave it off while it is still the sample.</span></label>
-        <p class="text-xs text-gray-400 mb-2" style="font-weight:600;">Components</p>${preview}`, '', 'An example to edit. Change a color or value and the components update.')
-      + card('palette', 'Colors', colors)
-      + card('type', 'Typography', type)
-      + card('message-square', 'Voice and coach mark rules', `<div class="space-y-3">${field('Tone of voice', 'design.voice', d.voice, { area: 2 })}${field('Rules', 'design.rules', d.rules, { area: 6 })}</div>`)
+    return designSystem()
       + card('accessibility', 'Accessibility criteria', `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           ${field('Standard to meet', 'a11y.level', a.level, { options: [...none('Choose one'), ...same(['WCAG 2.2 A', 'WCAG 2.2 AA', 'WCAG 2.2 AAA'])] })}
           ${field('Smallest text contrast', 'a11y.contrast', a.contrast, { hint: 'e.g. 4.5 : 1' })}
@@ -196,7 +185,6 @@
     obj[last] = value;
     // editing something makes it the company's own
     if ('sample' in obj) obj.sample = false;
-    if (keys[0] === 'design') data.design.edited = true;
     if (keys[0] === 'ai') data.ai.saved = true;
     save();
   }
@@ -206,8 +194,18 @@
     if (t.dataset.f) {
       setPath(t.dataset.f, t.value);
       // redraw only when the change shows elsewhere on the page; typing must not lose focus
-      if (t.tagName === 'SELECT' || t.type === 'color' || k === 'design') { const f = t.dataset.f; draw([k]); $(`#kbx-${k} [data-f="${f}"]`)?.focus({ preventScroll: true }); }
+      if (t.tagName === 'SELECT' || k === 'design') { const f = t.dataset.f; draw([k]); $(`#kbx-${k} [data-f="${f}"]`)?.focus({ preventScroll: true }); }
     } else if (t.dataset.check) { const path = t.dataset.check; const keys = path.split('.'), last = keys.pop(); keys.reduce((o, x) => o[x], data)[last] = t.checked; save(); }
+  });
+  root.addEventListener('submit', e => {
+    if (!e.target.matches('[data-linkform]')) return;
+    e.preventDefault();
+    let raw = String(new FormData(e.target).get('link') || '').trim(), url = null;
+    if (raw && !/^https?:\/\//i.test(raw)) raw = 'https://' + raw;
+    try { url = new URL(raw); } catch (x) {}
+    if (!url || !url.hostname.includes('.')) { linkError = raw ? 'That doesn’t look like a link. It should start with https://' : 'Paste the link first.'; draw(['design']); $('#kbx-design input[name="link"]')?.focus(); return; }
+    linkError = ''; changing = false; data.design = { link: url.href }; save(); draw(['design']);
+    window.kdNotify && kdNotify('alerts', 'Design system connected', url.href, '#/knowledge-base', 'View');
   });
   root.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -225,6 +223,9 @@
       arr.splice(arr.findIndex(x => x.id === id), 1); save(); draw([k]);
     } else if (d.edit) { editing = d.edit; draw([k]); }
     else if (d.done !== undefined) { editing = ''; draw([k]); }
+    else if (d.linkchange !== undefined) { changing = true; draw([k]); $('#kbx-design input[name="link"]')?.focus(); }
+    else if (d.linkcancel !== undefined) { changing = false; linkError = ''; draw([k]); }
+    else if (d.linkoff !== undefined) { if (confirm('Disconnect your design system?')) { data.design = { link: '' }; save(); draw([k]); } }
     else if (d.kpitab) { kpiTab = d.kpitab; draw([k]); }
     else if (d.killall !== undefined) {
       if (!data.killAll && !confirm('Turn off every coach mark from kae.do?')) return;
@@ -242,8 +243,6 @@
     sec('KPIs', ['primary', 'secondary', 'guardrail'].flatMap(k => own(data.kpis[k]).map(x => `- ${k}: ${x.name}`)));
     sec('Personas', own(data.personas).map(p => `- ${p.name} (${p.users || 'number unknown'} users, ${p.platform}): ${p.about}`));
     sec('User journeys', own(data.journeys).map(j => `- ${j.name}: ${j.steps}`));
-    const d = data.design;
-    if (d.use) sec('Design system', [`Name: ${d.name}`, `Font: ${d.font}`, `Corner radius: ${d.radius}px`, `Spacing: ${d.spacing}`, ...d.colors.map(c => `- color ${c.name} ${c.value} (${c.use})`), `Tone of voice: ${d.voice}`, `Coach mark rules:\n${d.rules}`]);
     const labels = { level: 'Standard', contrast: 'Text contrast', target: 'Tap target', keyboard: 'Keyboard', reader: 'Screen readers', motion: 'Motion', text: 'Text size', notes: 'Other' };
     sec('Accessibility criteria', Object.entries(data.a11y).filter(([, v]) => v).map(([k, v]) => `- ${labels[k]}: ${v}`));
     sec('Compliance', data.compliance.filter(c => c.status || c.note).map(c => `- ${c.name}: ${c.status || 'not set'} ${c.date} ${c.note}`));
@@ -251,6 +250,7 @@
     return out.length ? '# Company knowledge base (entered in kae.do)\n\n' + out.join('\n') : '';
   }
   window.kdKb = {
+    designLink,
     file() { const t = markdown(); return t ? new File([t], 'kae-knowledge-base.md', { type: 'text/markdown' }) : null; },
     ai() { const a = data.ai; return a.saved ? { model: a.model, creativity: a.creativity, depth: a.depth, format: a.format } : undefined; },
   };

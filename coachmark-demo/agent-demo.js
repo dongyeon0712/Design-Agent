@@ -571,7 +571,8 @@
         $('#live-err').textContent = why || (u.status === 0 ? `Couldn't send ${name}. Check the agent computer is on, then try again.` : `Couldn't send ${name}. Try again.`);
         return;
       }
-      const r = await agent('/review', { method: 'POST', body: JSON.stringify({ site: domain, password: pass, intake: intake || undefined, links: inputs.linkCount ? inputs.links : undefined, settings: window.kdKb && window.kdKb.ai() }) });
+      const designLink = window.kdKb && window.kdKb.designLink(); // connected under Knowledge Base → Design
+      const r = await agent('/review', { method: 'POST', body: JSON.stringify({ site: domain, password: pass, intake: intake || undefined, links: designLink || inputs.linkCount ? { ...inputs.links, documents: [...(designLink ? [designLink] : []), ...inputs.links.documents] } : undefined, settings: window.kdKb && window.kdKb.ai() }) });
       if (run !== scanRun) return;
       if (r.status === 200 && r.body.result) {
         const a = adopt(r.body.result);
