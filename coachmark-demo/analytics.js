@@ -137,7 +137,8 @@
   /* ---------- Analytics page ---------- */
   const card = (title, body, extra = '') => `<div class="bg-white border border-gray-200 rounded min-w-0">
     <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-gray-200 flex-wrap"><span class="text-sm text-gray-900" style="font-weight: 600;">${title}</span>${extra}</div>${body}</div>`;
-  const srcTag = name => `<span class="text-xs text-gray-400 whitespace-nowrap"><i data-lucide="sheet" width="11" height="11" class="inline -mt-0.5"></i> ${esc(name)}</span>`;
+  const srcTag = arg => { const m = typeof arg === 'string' ? fileMeta(cur().find(f => f.name === arg) || { name: arg, headers: [], rows: [] }) : fileMeta(arg);
+    return `<span class="text-xs text-gray-400 inline-flex items-center gap-1 flex-wrap"><i data-lucide="sheet" width="11" height="11"></i><span>${esc(m.src)}</span><span aria-hidden="true">·</span><span>${esc(m.period)}</span><span aria-hidden="true">·</span><span>${esc(m.updated)}</span></span>`; };
 
   function table(f, sortKey) {
     let rows = f.rows;
@@ -235,6 +236,18 @@
   const engRate = rows => { const e = sum(rows, 'engaged_sessions'), s = sum(rows, 'sessions'); return s && rows.some(r => r.engaged_sessions) ? e / s * 100 : mean(rows, 'engagement_rate'); };
   const compareOk = () => +st.range > 0 && dailyRange().prev.length > 0;
 
+  /* ---------- The data layer: every number carries its source, its period and its update time ---------- */
+  const niceDate = d => { const t = new Date(d + 'T00:00:00'); return isNaN(t) ? d : t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+  const span = dates => { const d = dates.filter(Boolean).sort(); return d.length ? (d[0] === d.at(-1) ? niceDate(d[0]) : `${niceDate(d[0])} – ${niceDate(d.at(-1))}`) : ''; };
+  function fileMeta(f) {
+    const dated = f.headers && f.headers.includes('date') && f.rows && f.rows.length;
+    return { src: f.name, period: dated ? span(f.rows.map(r => r.date)) : 'whole export', at: f.at || null, sample: !!f.sample,
+      updated: f.at ? (f.sample ? 'sample, ' : '') + 'updated ' + ago(f.at) : 'uploaded earlier' };
+  }
+  // Provenance for one number. rows = the dated rows it was computed from (for numbers that follow the date range).
+  const prov = (f, rows) => { const m = fileMeta(f); if (rows && rows.length && f.headers.includes('date')) m.period = span(rows.map(r => r.date)); return { src: m.src, period: m.period, updated: m.updated, at: m.at, sample: m.sample }; };
+  const provLine = m => `${m.src} · ${m.period} · ${m.updated}`;
+
   /* ---------- Numbers shown on the cards and in "Add metric" ---------- */
   function derive() {
     const T = byKind('traffic'), D = byKind('devices'), G = byKind('geo'), F = byKind('funnel'), E = byKind('form_errors'), P = byKind('pages'), PR = byKind('products'), R = byKind('retention'), C = byKind('complaints');
@@ -242,51 +255,51 @@
     const pct = (n, t) => t ? fmt(n / t * 100, 1) + '%' : null;
     if (T && T.rows.length) {
       const g = groupSum(T.rows, T.headers.includes('channel_group') ? 'channel_group' : 'source_medium'), tot = g.reduce((a, x) => a + x.s, 0);
-      if (tot) d.topSource = { value: g[0].name, note: pct(g[0].s, tot) + ' of sessions', src: T.name };
+      if (tot) d.topSource = { value: g[0].name, note: pct(g[0].s, tot) + ' of sessions', ...prov(T) };
       const best = [...T.rows].filter(x => num(x.conversion_rate) != null).sort((a, b) => num(b.conversion_rate) - num(a.conversion_rate))[0];
-      if (best) d.bestSource = { value: best.channel_group || best.source_medium, note: best.conversion_rate + ' conversion rate', src: T.name };
+      if (best) d.bestSource = { value: best.channel_group || best.source_medium, note: best.conversion_rate + ' conversion rate', ...prov(T) };
     }
     if (D && D.rows.length) {
       const g = groupSum(D.rows, 'device_category'), tot = g.reduce((a, x) => a + x.s, 0), m = g.find(x => /mobile|phone/i.test(x.name));
-      if (tot && m) d.phone = { value: pct(m.s, tot), note: 'of sessions are on phones', src: D.name };
-      if (D.headers.includes('browser')) { const b = groupSum(D.rows, 'browser'); if (tot && b[0]) d.topBrowser = { value: b[0].name, note: pct(b[0].s, tot) + ' of sessions', src: D.name }; }
+      if (tot && m) d.phone = { value: pct(m.s, tot), note: 'of sessions are on phones', ...prov(D) };
+      if (D.headers.includes('browser')) { const b = groupSum(D.rows, 'browser'); if (tot && b[0]) d.topBrowser = { value: b[0].name, note: pct(b[0].s, tot) + ' of sessions', ...prov(D) }; }
     }
     if (G && G.rows.length) {
       const g = groupSum(G.rows, 'country'), tot = g.reduce((a, x) => a + x.s, 0);
-      if (tot) d.topCountry = { value: g[0].name, note: pct(g[0].s, tot) + ' of sessions', src: G.name };
+      if (tot) d.topCountry = { value: g[0].name, note: pct(g[0].s, tot) + ' of sessions', ...prov(G) };
     }
     if (r.rows.length >= 7 && r.rows.some(x => num(x.active_users) != null)) {
       const v = mean(r.rows, 'active_users'), pv = r.prev.length ? mean(r.prev, 'active_users') : null;
-      d.visitors = { value: fmt(v), note: 'a day, on average', cur: v, prev: pv, src: byKind('daily').name };
-      const e = engRate(r.rows); if (e != null) d.engRate = { value: fmt(e, 1) + '%', note: 'of visits were engaged', cur: e, prev: r.prev.length ? engRate(r.prev) : null, pts: true, src: byKind('daily').name };
-      const t = mean(r.rows, 'avg_engagement_time'); if (t != null) d.engTime = { value: fmt(t) + 's', note: 'average of daily values', src: byKind('daily').name };
+      d.visitors = { value: fmt(v), note: 'a day, on average', cur: v, prev: pv, ...prov(byKind('daily'), r.rows) };
+      const e = engRate(r.rows); if (e != null) d.engRate = { value: fmt(e, 1) + '%', note: 'of visits were engaged', cur: e, prev: r.prev.length ? engRate(r.prev) : null, pts: true, ...prov(byKind('daily'), r.rows) };
+      const t = mean(r.rows, 'avg_engagement_time'); if (t != null) d.engTime = { value: fmt(t) + 's', note: 'average of daily values', ...prov(byKind('daily'), r.rows) };
     }
     if (F && F.rows.length > 1) {
       const steps = F.rows.map(x => ({ ev: x.event, s: num(x.sessions) })).filter(x => x.s != null);
       const rate = ev => { const x = steps.find(y => y.ev === ev); return x && steps[0].s ? fmt(x.s / steps[0].s * 100, 1) + '%' : null; };
-      if (st.activation && rate(st.activation)) d.act = { value: rate(st.activation), note: 'reached “' + pretty(st.activation) + '”', src: F.name };
-      if (st.conversion && rate(st.conversion)) d.conv = { value: rate(st.conversion), note: 'reached “' + pretty(st.conversion) + '”', src: F.name };
+      if (st.activation && rate(st.activation)) d.act = { value: rate(st.activation), note: 'reached “' + pretty(st.activation) + '”', ...prov(F) };
+      if (st.conversion && rate(st.conversion)) d.conv = { value: rate(st.conversion), note: 'reached “' + pretty(st.conversion) + '”', ...prov(F) };
       const drops = steps.slice(1).map((x, i) => ({ from: steps[i], to: x, d: steps[i].s ? 1 - x.s / steps[i].s : 0 })).filter(x => x.from.ev !== 'session_start').sort((a, b) => b.d - a.d)[0];
-      if (drops) d.drop = { value: fmt(drops.d * 100, 1) + '%', note: pretty(drops.from.ev) + ' → ' + pretty(drops.to.ev), src: F.name };
+      if (drops) d.drop = { value: fmt(drops.d * 100, 1) + '%', note: pretty(drops.from.ev) + ' → ' + pretty(drops.to.ev), ...prov(F) };
     }
     if (PR && PR.rows.length) {
       const v = sum(PR.rows, 'item_views'), a = sum(PR.rows, 'add_to_carts');
-      if (v) d.atc = { value: fmt(a / v * 100, 1) + '%', note: 'of product views added to cart', src: PR.name };
+      if (v) d.atc = { value: fmt(a / v * 100, 1) + '%', note: 'of product views added to cart', ...prov(PR) };
       const top = [...PR.rows].sort((x, y) => (num(y.item_views) || 0) - (num(x.item_views) || 0))[0];
-      if (top) d.topProduct = { value: top.item_name, note: fmt(num(top.item_views)) + ' views', src: PR.name };
+      if (top) d.topProduct = { value: top.item_name, note: fmt(num(top.item_views)) + ' views', ...prov(PR) };
     }
     if (E && E.rows.length) {
-      d.formErr = { value: fmt(sum(E.rows, 'event_count')), note: 'form errors in this period', src: E.name };
-      const w = errorsList()[0]; if (w) d.worstErr = { value: pretty(w.field), note: w.sev + ' · ' + fmt(w.affected) + ' people', src: E.name };
+      d.formErr = { value: fmt(sum(E.rows, 'event_count')), note: 'form errors in this period', ...prov(E) };
+      const w = errorsList()[0]; if (w) d.worstErr = { value: pretty(w.field), note: w.sev + ' · ' + fmt(w.affected) + ' people', ...prov(E) };
     }
     if (P && P.rows.length && P.headers.includes('exit_rate')) {
       const top = [...P.rows].sort((a, b) => (num(b.exit_rate) || 0) - (num(a.exit_rate) || 0))[0];
-      if (top) d.exitPage = { value: top.page_title || top.page_path, note: top.exit_rate + ' leave from here', src: P.name };
+      if (top) d.exitPage = { value: top.page_title || top.page_path, note: top.exit_rate + ' leave from here', ...prov(P) };
     }
     if (R && R.rows.length && R.headers.includes('week_4')) {
-      const u = sum(R.rows, 'users'); if (u) d.ret4 = { value: fmt(R.rows.reduce((a, x) => a + (num(x.users) || 0) * (num(x.week_4) || 0), 0) / u, 1) + '%', note: 'still active after 4 weeks', src: R.name };
+      const u = sum(R.rows, 'users'); if (u) d.ret4 = { value: fmt(R.rows.reduce((a, x) => a + (num(x.users) || 0) * (num(x.week_4) || 0), 0) / u, 1) + '%', note: 'still active after 4 weeks', ...prov(R) };
     }
-    if (C && C.rows.length) { const top = [...C.rows].sort((a, b) => (num(b.mentions) || 0) - (num(a.mentions) || 0))[0]; if (top) d.topComplaint = { value: top.complaint, note: fmt(num(top.mentions)) + ' mentions', src: C.name }; }
+    if (C && C.rows.length) { const top = [...C.rows].sort((a, b) => (num(b.mentions) || 0) - (num(a.mentions) || 0))[0]; if (top) d.topComplaint = { value: top.complaint, note: fmt(num(top.mentions)) + ' mentions', ...prov(C) }; }
     return d;
   }
 
@@ -328,7 +341,7 @@
   };
   const connect = tool => tool === '__choose' ? '<span class="text-xs text-gray-400">Choose a step inside</span>' : tool === OFF ? `<span class="text-xs text-gray-400">${OFF}</span>` : `<span class="text-xs text-blue-600 underline decoration-dotted" title="Connectors arrive in a later step">Connect ${esc(tool)}</span>`;
   const stat = (label, m, tool, o = {}) => `<div class="min-w-0"><p class="text-xs text-gray-500 truncate">${esc(label)}</p>
-    <p class="text-lg text-gray-900 tabular-nums truncate" style="font-weight: 600;" ${m ? `title="${esc(m.value)}"` : ''}>${m ? esc(m.value) : '—'}</p>
+    <p class="text-lg text-gray-900 tabular-nums truncate" style="font-weight: 600;" ${m ? `title="${esc(m.value + ' · ' + provLine(m))}"` : ''}>${m ? esc(m.value) : '—'}</p>
     <p class="text-xs text-gray-400 truncate">${m ? esc(m.note) : tool ? connect(tool) : 'Not in your files'}</p>${m && m.cur != null ? chg(m.cur, m.prev, { pts: m.pts, good: o.good }) : m && st.compare ? '<p class="text-xs text-gray-400">No earlier period</p>' : ''}</div>`;
   const note = (icon, text) => `<div class="px-4 py-8 text-center"><i data-lucide="${icon}" width="18" height="18" class="text-gray-300 mx-auto mb-2"></i><p class="text-sm text-gray-500 max-w-[420px] mx-auto">${text}</p></div>`;
   const thin = what => note('hourglass', `Not enough data yet. ${what}`);
@@ -475,7 +488,7 @@
         <dl>${row('Times seen', fmt(e.count))}${row('People affected', fmt(e.affected))}${row('Share of checkouts', esc(e.share || '—'))}${row('Left after the error', e.lost == null ? '—' : fmt(e.lost) + '%')}${row('First seen', '—')}${row('Trend', '—')}${row('Device and browser split', '—')}${row('Traffic source', '—')}${row('Matching recordings', '—')}</dl>
         <p class="text-xs text-gray-400">A dash means this file doesn’t say. A connected tool would fill it in.</p>
         <div class="border-t border-gray-100 pt-3"><p class="text-xs text-gray-500 mb-1">Related opportunity</p>${opp ? `<a href="#/" class="text-sm text-blue-600 hover:underline" data-close="drawer">${esc(opp.issue || opp.name)} (on the Dashboard)</a>` : '<p class="text-sm text-gray-400">None yet. Run a review to get one.</p>'}</div>
-        <p class="text-xs text-gray-400">Source: ${esc(e.src)}</p></aside></div>`;
+        <p class="text-xs text-gray-400">Source: ${srcTag(e.src)}</p></aside></div>`;
   }
   function addModal() {
     return `<div class="fixed inset-0 z-50 flex items-start justify-center p-4 sm:pt-16"><div class="absolute inset-0 bg-gray-900/30" data-close="add"></div>
@@ -488,7 +501,7 @@
     const d = derive(), pinned = st.pins[st.tab] || [], s = (q || '').trim().toLowerCase();
     const items = CATALOG.filter(m => !s || (m.label + ' ' + m.group).toLowerCase().includes(s));
     $('#am-list').innerHTML = items.length ? GROUPS.map(g => { const list = items.filter(m => m.group === g); return list.length ? `<h3 class="text-xs text-gray-400 uppercase tracking-wide mt-3 mb-1" style="font-weight: 500;">${g}</h3><ul>${list.map(m => { const v = m.key && d[m.key], on = pinned.includes(m.id);
-      return `<li class="flex items-center justify-between gap-3 py-2 border-b border-gray-50"><div class="min-w-0"><p class="text-sm text-gray-800">${esc(m.label)}</p><p class="text-xs text-gray-400 truncate">${v ? esc(v.value) + ' · ' + esc(v.note) : m.tool === OFF ? OFF : m.key ? 'Not in your files yet' : 'Needs ' + esc(m.tool)}</p></div>
+      return `<li class="flex items-center justify-between gap-3 py-2 border-b border-gray-50"><div class="min-w-0"><p class="text-sm text-gray-800">${esc(m.label)}</p><p class="text-xs text-gray-400 truncate">${v ? esc(v.value) + ' · ' + esc(v.note) + ' · ' + esc(provLine(v)) : m.tool === OFF ? OFF : m.key ? 'Not in your files yet' : 'Needs ' + esc(m.tool)}</p></div>
       ${v ? `<button type="button" data-pin="${m.id}" aria-pressed="${on}" class="text-xs border rounded px-2.5 py-1 whitespace-nowrap ${on ? 'bg-blue-50 border-blue-200 text-blue-700' : 'border-gray-200 text-gray-700 hover:bg-gray-50'}">${on ? 'Pinned' : 'Pin'}</button>` : m.tool === OFF ? `<span class="text-xs text-gray-400">${OFF}</span>` : m.key ? '<span class="text-xs text-gray-400">No data</span>' : connect(m.tool)}</li>`; }).join('')}</ul>` : ''; }).join('') : '<p class="text-sm text-gray-400 py-6 text-center">No metric matches “' + esc(q) + '”.</p>';
   }
 
@@ -527,9 +540,9 @@
       + `<div role="tablist" aria-label="Analytics sections" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">${TABS.map(t => `<button type="button" role="tab" id="tab-${t.id}" data-tab="${t.id}" aria-selected="${t.id === tab.id}" aria-controls="an-panel" tabindex="${t.id === tab.id ? 0 : -1}" class="text-left bg-white border rounded px-4 py-3 space-y-2.5 min-w-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 ${t.id === tab.id ? 'border-blue-500 ring-1 ring-blue-500' : 'border-gray-200 hover:border-gray-300'}">
         <span class="flex items-center gap-2 text-sm text-gray-900" style="font-weight: 600;"><i data-lucide="${t.icon}" width="14" height="14" class="text-gray-500"></i>${t.title}</span>
         ${loading ? '<span class="block space-y-2"><span class="block h-4 bg-gray-100 rounded animate-pulse"></span><span class="block h-4 bg-gray-100 rounded w-2/3 animate-pulse"></span></span>' : `<span class="block space-y-2">${t.stats(d).map(([l, m, tool, o]) => stat(l, m, tool, o || {})).join('')}</span>`}
-        ${loading ? '' : `<span class="block text-xs text-gray-400 truncate">${[...new Set(t.stats(d).map(s => s[1] && s[1].src).filter(Boolean))].map(esc).join(', ') || 'No source yet'}</span>`}</button>`).join('')}</div>`
+        ${loading ? '' : `<span class="block text-xs text-gray-400 break-words">${[...new Set(t.stats(d).map(s => s[1] && s[1].src ? s[1].src + ' · ' + s[1].period : '').filter(Boolean))].map(esc).join('; ') || 'No source yet'}</span>`}</button>`).join('')}</div>`
       + `<section id="an-panel" role="tabpanel" aria-labelledby="tab-${tab.id}" class="space-y-3"><div class="flex items-center justify-between gap-2 flex-wrap"><h2 class="text-base text-gray-900" style="font-weight: 600;">${tab.title}</h2><button type="button" data-addmetric class="inline-flex items-center gap-1.5 text-xs border border-gray-200 rounded px-3 py-1.5 bg-white text-gray-700 hover:bg-gray-50"><i data-lucide="plus" width="12" height="12"></i> Add metric</button></div>
-        ${pins.length ? `<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">${pins.map(m => `<div class="bg-white border border-gray-200 rounded px-4 py-3 min-w-0">${stat(m.label, d[m.key], null, {})}<button type="button" data-pin="${m.id}" class="text-xs text-gray-400 hover:text-gray-700 mt-1">Unpin</button></div>`).join('')}</div>` : ''}
+        ${pins.length ? `<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">${pins.map(m => `<div class="bg-white border border-gray-200 rounded px-4 py-3 min-w-0">${stat(m.label, d[m.key], null, {})}<p class="text-xs text-gray-400 mt-1 break-words">${esc(provLine(d[m.key]))}</p><button type="button" data-pin="${m.id}" class="text-xs text-gray-400 hover:text-gray-700 mt-1">Unpin</button></div>`).join('')}</div>` : ''}
         ${loading ? '<div class="bg-white border border-gray-200 rounded p-4 space-y-3"><div class="h-4 bg-gray-100 rounded w-1/3 animate-pulse"></div><div class="h-32 bg-gray-100 rounded animate-pulse"></div></div>' : tab.panel()}</section>`
       + (openErr ? drawer() : '') + (addOpen ? addModal() : '');
     lucide.createIcons();
@@ -591,6 +604,12 @@
     $('#dash-empty')?.classList.toggle('hidden', !!rows);
   }
   const lr = $('#live-rows'); if (lr) new MutationObserver(renderDashboard).observe(lr, { childList: true });
+
+  // Every number the page shows, with where it came from. check() lists any number that is missing its source, period or update time.
+  window.kdAnalytics = {
+    metrics: () => derive(),
+    check: () => { const d = derive(); return { numbers: Object.keys(d).length, missing: Object.entries(d).filter(([, m]) => !(typeof m.src === 'string' && m.period && m.updated)).map(([k]) => k) }; },
+  };
 
   renderList(); renderAnalytics(); renderDashboard();
   // Redraw the chart when Analytics opens (it needs its real width) and when the window resizes
