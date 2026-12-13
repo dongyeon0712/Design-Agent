@@ -418,7 +418,7 @@
   function runScan(raw) {
     const run = ++scanRun;
     const box = $('#org-scan');
-    box.className = 'border border-gray-200 rounded p-4 bg-gray-50';
+    box.className = 'border border-gray-200 rounded p-4 bg-gray-50 overflow-y-auto mt-2'; // stays inside its own area instead of covering the page
     setTimeout(() => box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
     const domain = domainOf(raw);
     if (!domain) { box.innerHTML = '<p class="text-xs text-gray-600">Add your website first, in <a href="#/settings?tab=org" class="text-blue-600 hover:underline">Settings → Organization</a>.</p>'; return; }
@@ -464,14 +464,18 @@
     tick();
   }
 
+  // The finished review is one line and a button; the recommendations themselves are on the Dashboard
   function showFound(a) {
     renderLive(a.site);
-    $('#scan-result').innerHTML = `<div class="mt-3 border-t border-gray-200 pt-3">
-      <p class="text-sm text-gray-800" style="font-weight: 600;">Found ${a.interventions.length} written recommendations for ${esc(a.site)}</p>
-      <ul class="mt-2 space-y-1.5">${a.interventions.map(cm => `<li class="flex items-start gap-2 text-xs"><span class="flex-shrink-0 w-14">${sevPill(cm.severity)}</span><span><span class="text-gray-700">${esc(cm.name)}</span><span class="block text-gray-400">${esc(cm.page)}</span></span></li>`).join('')}</ul>
-      ${a.inputsRead && a.inputsRead.length ? `<p class="text-xs text-gray-500 mt-3" style="font-weight: 500;">Your files and links</p><ul class="mt-1 space-y-1">${a.inputsRead.map(x => `<li class="text-xs flex gap-2"><span class="${x.status === 'Read' ? 'text-gray-500' : 'text-red-500'} flex-shrink-0 w-24">${esc(x.status)}</span><span class="text-gray-700 min-w-0 break-words">${esc(x.name)}${x.note ? `<span class="block text-gray-400">${esc(x.note)}</span>` : ''}</span></li>`).join('')}</ul>` : ''}
-      <div class="flex items-center gap-3 mt-3"><a href="#/" class="text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700">Choose recommendations in the Opportunity Queue →</a>${a.knowledge && a.knowledge.length ? '<span class="text-xs text-gray-400">What the AI learned is below.</span>' : ''}</div>
-      <p class="text-xs text-gray-400 mt-3">${a.live ? 'Reviewed live' : 'Demo: these findings were produced'} by the coach mark agent on ${esc(a.analyzedOn)} (${esc(a.device)}). ${esc(a.method)}</p></div>`;
+    $('#scan-lines')?.replaceChildren();
+    $('#scan-stop')?.remove();
+    const head = $('#org-scan').firstElementChild; if (head && head.id !== 'scan-result') head.classList.add('hidden');
+    const note = $('#scan-note'); if (note) note.textContent = '';
+    const unread = (a.inputsRead || []).filter(x => x.status !== 'Read'); // never hide that something couldn't be read
+    $('#scan-result').innerHTML = `<div class="flex flex-col sm:flex-row sm:items-center gap-2">
+        <p class="flex-1 min-w-0 text-sm text-gray-800" style="font-weight: 600;">Found ${a.interventions.length} written recommendations for ${esc(a.site)}</p>
+        <a href="#/" class="text-center text-sm bg-blue-600 text-white rounded px-4 py-2 hover:bg-blue-700 whitespace-nowrap">See recommendations</a></div>
+      ${unread.length ? `<details class="mt-2 text-xs"><summary class="text-red-500 cursor-pointer">${unread.length} of your files or links couldn’t be read</summary><ul class="mt-1 space-y-1">${unread.map(x => `<li class="text-gray-700 break-words">${esc(x.name)}<span class="block text-gray-400">${esc(x.note || x.status)}</span></li>`).join('')}</ul></details>` : ''}`;
     icons();
   }
 
@@ -481,7 +485,7 @@
     <ol id="scan-lines" class="space-y-1.5"></ol><p id="scan-note" class="text-xs text-gray-400 mt-2"></p><div id="scan-result"></div>`;
   const openScanBox = title => {
     const box = $('#org-scan');
-    box.className = 'border border-gray-200 rounded p-4 bg-gray-50';
+    box.className = 'border border-gray-200 rounded p-4 bg-gray-50 overflow-y-auto mt-2'; // stays inside its own area instead of covering the page
     box.innerHTML = scanHead(title);
     icons();
   };
