@@ -341,7 +341,18 @@
 </section>
 
 <section data-page="knowledge-base" class="hidden h-full">
-<div class="flex flex-col md:flex-row h-full">
+<div class="flex flex-col h-full">
+<!-- One review for the whole Knowledge Base: this bar sits above all four tabs -->
+<div class="flex-shrink-0 bg-white border-b border-gray-200 px-4 sm:px-6 py-3">
+  <label for="org-product" class="text-xs text-gray-400 block mb-1">Your website or web app</label>
+  <div class="flex flex-col sm:flex-row gap-2">
+    <div class="flex-1 min-w-0" style="max-width: 420px;"><input id="org-product" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300" value="" placeholder="e.g. yourcompany.com"></div>
+    <button id="org-save" type="button" class="w-full sm:w-auto flex items-center justify-center gap-1.5 text-sm bg-gray-900 text-white rounded px-4 py-2.5 hover:bg-gray-800"><i data-icon="sparkles" s="14"></i> Review with AI</button>
+  </div>
+  <p class="text-xs text-gray-400 mt-1.5">One review uses everything in Business, Product, Design and Governance.<span class="hidden sm:inline"> The AI only opens your public pages to take pictures: it never signs in or submits anything.</span></p>
+  <div id="org-scan" class="hidden overflow-y-auto mt-2" style="max-height: 45vh;"></div>
+</div>
+<div class="flex flex-col md:flex-row flex-1 min-h-0">
   <div class="md:w-[200px] flex-shrink-0 bg-white border-b md:border-b-0 md:border-r border-gray-200 p-2 md:p-3">
     <p class="hidden md:block text-xs text-gray-400 uppercase tracking-wide px-2 mb-2">Knowledge Base</p>
     <div class="flex md:flex-col gap-1 md:gap-0 overflow-x-auto">
@@ -355,12 +366,6 @@
     <div class="bg-white border-b border-gray-200 px-4 sm:px-6 py-3"><h1 id="kb-title" class="text-gray-900" style="font-size: 18px;">Business</h1></div>
     <div id="kb-add" class="p-4 sm:p-6 space-y-5">
       <div data-panel="kb:business" class="space-y-5">
-      <div class="bg-white border border-gray-200 rounded p-4 sm:p-5 space-y-3">
-        <div><label for="org-product" class="text-xs text-gray-400 block mb-1">Your website or web app</label><input id="org-product" class="w-full border border-gray-200 rounded px-3 py-2 text-sm text-gray-700 outline-none placeholder-gray-300 focus:border-blue-300" value="" placeholder="e.g. yourcompany.com"><p class="text-xs text-gray-400 mt-1">Your site's public address. The AI finds problems from your recordings, analytics and documents. It then opens your public pages, read-only, only to take pictures for mobile, tablet and desktop. It never signs in, adds to cart or submits anything.</p></div>
-        <p class="text-xs text-gray-400">One review uses everything in the Knowledge Base: session recordings under Product, documents and metrics below, and what you fill in under Design and Governance.</p>
-        <div><button id="org-save" type="button" class="w-full sm:w-auto flex items-center justify-center gap-1.5 text-sm bg-gray-900 text-white rounded px-4 py-2.5 hover:bg-gray-800"><i data-icon="sparkles" s="14"></i> Review with AI</button></div>
-        <div id="org-scan" class="hidden"></div>
-      </div>
         <div id="kbx-business" class="space-y-5"></div>
         <div class="bg-white border border-gray-200 rounded p-4 sm:p-5 space-y-4">
 <div data-upload="documents">
@@ -440,6 +445,7 @@
     </div>
     <div id="kb-ai" class="hidden px-4 sm:px-6 pb-6 space-y-4"></div>
   </div>
+</div>
 </div>
 </section>
 
