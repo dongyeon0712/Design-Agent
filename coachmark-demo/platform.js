@@ -8,7 +8,7 @@
   const KEY = 'kae.platform-v1';
   const INTEGRATIONS = [
     { id: 'ga4', name: 'Google Analytics 4', about: 'Visitors, funnels and devices', on: true },
-    { id: 'hotjar', name: 'Hotjar', about: 'Session recordings and heatmaps', on: true },
+    { id: 'hotjar', name: 'Hotjar', about: 'Session recordings. Hotjar can’t be connected: record the visits you want reviewed and upload the videos.', upload: true },
     { id: 'amplitude', name: 'Amplitude', about: 'Product events' },
     { id: 'segment', name: 'Segment', about: 'Customer data' },
     { id: 'mixpanel', name: 'Mixpanel', about: 'Product events' },
@@ -17,7 +17,7 @@
   const state = (() => { try { return { connected: {}, org: {}, webhooks: [], custom: [], ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { return { connected: {}, org: {}, webhooks: [], custom: [] }; } })();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
   const all = () => [...INTEGRATIONS, ...state.custom];
-  const isOn = id => state.connected[id] ?? !!(all().find(i => i.id === id) || {}).on;
+  const isOn = id => { const i = all().find(x => x.id === id) || {}; return !i.upload && (state.connected[id] ?? !!i.on); }; // upload-only tools are never connected
   window.kdPlatform = { connected: isOn, name: id => (all().find(i => i.id === id) || {}).name || id, list: () => all().map(i => ({ ...i, on: isOn(i.id) })) };
 
   const TABS = [['integrations', 'Integrations'], ['keys', 'API Keys'], ['sdk', 'SDK Setup'], ['webhooks', 'Webhooks'], ['envs', 'Environments'], ['perms', 'Permissions'], ['org', 'Organization']];
@@ -28,7 +28,12 @@
   const demo = text => `<p class="text-xs text-gray-500 flex items-start gap-1.5">${ic('info', 13, 'mt-0.5 text-gray-400')}<span>${text}</span></p>`;
 
   const PANELS = {
-    integrations: () => `<div class="space-y-3">${all().map(i => { const on = isOn(i.id); return `
+    integrations: () => `<div class="space-y-3">${all().map(i => { const on = isOn(i.id); if (i.upload) return `
+      <div class="border border-gray-200 rounded px-4 py-3 flex items-center gap-3 flex-wrap">
+        <span class="w-2 h-2 rounded-full bg-gray-200" aria-hidden="true"></span>
+        <div class="min-w-0 flex-1" style="min-width: 160px;"><p class="text-sm text-gray-900" style="font-weight: 600;">${esc(i.name)}</p><p class="text-xs text-gray-400">${esc(i.about)}</p></div>
+        <a href="#/knowledge-base?tab=product" class="text-xs rounded px-3 py-1.5 border border-gray-200 text-gray-700 hover:bg-gray-50">Upload recordings</a>
+      </div>`; return `
       <div class="border border-gray-200 rounded px-4 py-3 flex items-center gap-3 flex-wrap">
         <span class="w-2 h-2 rounded-full ${on ? 'bg-blue-600' : 'bg-gray-200'}" aria-hidden="true"></span>
         <div class="min-w-0 flex-1" style="min-width: 160px;"><p class="text-sm text-gray-900" style="font-weight: 600;">${esc(i.name)}</p><p class="text-xs text-gray-400">${esc(i.about)}</p></div>

@@ -662,6 +662,8 @@ function route() {
   const shown = page === 'studio' && !query.get('site') ? 'studio-empty' : page;
   $$('section[data-page]').forEach(s => s.classList.toggle('hidden', s.dataset.page !== shown));
   if (page === 'settings' && query.get('tab')) $(`[data-tab="set:${query.get('tab')}"]`)?.click();
+  // after the tab handlers below are in place, also on first load
+  if (page === 'knowledge-base' && query.get('tab')) setTimeout(() => $(`[data-tab="kb:${query.get('tab')}"]`)?.click());
   $$('#nav a[data-route]').forEach(a => swap(a, a.dataset.route === page, 'bg-blue-50 text-blue-600', 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'));
   $('#crumb').textContent = titles[page];
   $('main').scrollTop = 0;

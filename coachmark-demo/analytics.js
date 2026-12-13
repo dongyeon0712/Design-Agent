@@ -212,8 +212,7 @@
   function renderAnalytics(focus) {
     const root = $('#an-root'); if (!root) return;
     const newest = Math.max(0, ...cur().map(f => f.at || 0));
-    const hotjar = !window.kdPlatform || kdPlatform.connected('hotjar');
-    const sources = [gaOn() ? (usingSample() ? 'Google Analytics (sample data)' : `Google Analytics (${files.length} exported file${files.length === 1 ? '' : 's'})`) : '', hotjar ? 'Hotjar (recordings only, no numbers here yet)' : ''].filter(Boolean);
+    const sources = [gaOn() ? (usingSample() ? 'Google Analytics (sample data)' : `Google Analytics (${files.length} exported file${files.length === 1 ? '' : 's'})`) : ''].filter(Boolean);
     const head = `<div class="flex items-start justify-between gap-3 flex-wrap">
       <div><h1 class="text-gray-900" style="font-size: 22px; font-weight: 600;">Analytics</h1><p class="text-sm text-gray-400 mt-0.5">${esc(sources.join(' · ') || 'No source connected')}${!usingSample() && gaOn() && newest ? ' · added ' + new Date(newest).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}</p></div>
       <select data-range aria-label="Date range" class="border border-gray-200 rounded px-3 py-1.5 text-sm bg-white text-gray-700">${[7, 28, 90].map(n => `<option value="${n}"${+st.range === n ? ' selected' : ''}>Last ${n} days</option>`).join('')}</select></div>`;
