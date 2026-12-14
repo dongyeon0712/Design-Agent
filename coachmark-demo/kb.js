@@ -132,24 +132,29 @@
   }
 
   /* ---------- Design ---------- */
-  let linkError = '', changing = false;
-  const designLink = () => (data.design && /^https?:\/\//i.test(data.design.link || '') ? data.design.link : '');
-  function designSystem() {
-    const link = designLink();
-    if (link && !changing) return card('pen-tool', 'Design system', `<div class="flex items-center gap-3 flex-wrap border border-gray-200 rounded px-3 py-3">
+  // The two links a designer can connect: their design system and their Figma file
+  const LINKS = {
+    design: { icon: 'pen-tool', title: 'Design system', intro: 'Add a link to your design system.', label: 'Link to your design system', hint: 'For example your design system website or a Notion page. Use one that opens without signing in.', off: 'your design system' },
+    figma: { icon: 'link', title: 'Figma file', intro: 'Add a link to your Figma file.', label: 'Link to your Figma file', hint: 'In Figma, press Share, let anyone with the link view, then copy the link.', off: 'your Figma file' },
+  };
+  const linkError = {}, changing = {};
+  const linkOf = key => (data[key] && /^https?:\/\//i.test(data[key].link || '') ? data[key].link : '');
+  function linkCard(key) {
+    const c = LINKS[key], link = linkOf(key);
+    if (link && !changing[key]) return card(c.icon, c.title, `<div class="flex items-center gap-3 flex-wrap border border-gray-200 rounded px-3 py-3">
         <span class="inline-flex items-center gap-1 text-xs text-blue-600 bg-blue-50 border border-blue-100 rounded-full px-2 py-0.5">${ic('circle-check', 12, 'text-blue-600')}Connected</span>
         <a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="min-w-0 flex-1 text-sm text-gray-800 hover:underline break-all" style="min-width: 180px;">${esc(link.replace(/^https?:\/\//i, ''))}</a>
-        <span class="flex gap-2"><button type="button" data-linkchange class="text-xs border border-gray-200 rounded px-3 py-1.5 text-gray-700 hover:bg-gray-50">Change</button><button type="button" data-linkoff class="text-xs border border-gray-200 rounded px-3 py-1.5 text-gray-700 hover:bg-gray-50">Disconnect</button></span></div>
+        <span class="flex gap-2"><button type="button" data-linkchange="${key}" class="text-xs border border-gray-200 rounded px-3 py-1.5 text-gray-700 hover:bg-gray-50">Change</button><button type="button" data-linkoff="${key}" class="text-xs border border-gray-200 rounded px-3 py-1.5 text-gray-700 hover:bg-gray-50">Disconnect</button></span></div>
       <p class="text-xs text-gray-400 mt-2">The AI reads this link at the next review. It can only read pages that open without signing in.</p>`);
-    return card('pen-tool', 'Design system', `<form data-linkform novalidate class="flex flex-col sm:flex-row sm:items-end gap-2">
-        ${titled('Link to your design system', `<input name="link" type="url" inputmode="url" autocomplete="off" value="${esc(link)}" placeholder="https://..." class="${inputCls} py-2">`, 'flex-1')}
+    return card(c.icon, c.title, `<form data-linkform="${key}" novalidate class="flex flex-col sm:flex-row sm:items-end gap-2">
+        ${titled(c.label, `<input name="link" type="url" inputmode="url" autocomplete="off" value="${esc(link)}" placeholder="https://..." class="${inputCls} py-2">`, 'flex-1')}
         <button class="text-sm bg-blue-600 text-white rounded px-4 py-2 hover:bg-blue-700 shrink-0">Connect</button>
-        ${changing ? '<button type="button" data-linkcancel class="text-sm border border-gray-200 rounded px-4 py-2 text-gray-700 shrink-0">Cancel</button>' : ''}</form>
-      <p class="text-xs text-red-500 mt-1" role="alert">${linkError}</p>
-      <p class="text-xs text-gray-400 mt-1">For example your design system website, a Figma file or a Notion page. Use one that opens without signing in.</p>`, '', 'Add a link to your design system.');
+        ${changing[key] ? `<button type="button" data-linkcancel="${key}" class="text-sm border border-gray-200 rounded px-4 py-2 text-gray-700 shrink-0">Cancel</button>` : ''}</form>
+      <p class="text-xs text-red-500 mt-1" role="alert">${linkError[key] || ''}</p>
+      <p class="text-xs text-gray-400 mt-1">${c.hint}</p>`, '', c.intro);
   }
   function design() {
-    return designSystem();
+    return linkCard('design') + linkCard('figma');
   }
 
   /* ---------- Governance and AI settings ---------- */
@@ -202,12 +207,15 @@
   root.addEventListener('submit', e => {
     if (!e.target.matches('[data-linkform]')) return;
     e.preventDefault();
+    const key = e.target.dataset.linkform;
     let raw = String(new FormData(e.target).get('link') || '').trim(), url = null;
     if (raw && !/^https?:\/\//i.test(raw)) raw = 'https://' + raw;
     try { url = new URL(raw); } catch (x) {}
-    if (!url || !url.hostname.includes('.')) { linkError = raw ? 'That doesn’t look like a link. It should start with https://' : 'Paste the link first.'; draw(['design']); $('#kbx-design input[name="link"]')?.focus(); return; }
-    linkError = ''; changing = false; data.design = { link: url.href }; save(); draw(['design']);
-    window.kdNotify && kdNotify('alerts', 'Design system connected', url.href, '#/knowledge-base', 'View');
+    let problem = !url || !url.hostname.includes('.') ? (raw ? 'That doesn’t look like a link. It should start with https://' : 'Paste the link first.') : '';
+    if (!problem && key === 'figma' && !/(^|\.)figma\.com$/i.test(url.hostname)) problem = 'That isn’t a Figma link. It should start with https://www.figma.com';
+    if (problem) { linkError[key] = problem; draw(['design']); $(`#kbx-design [data-linkform="${key}"] input`)?.focus(); return; }
+    linkError[key] = ''; changing[key] = false; data[key] = { link: url.href }; save(); draw(['design']);
+    window.kdNotify && kdNotify('alerts', `${LINKS[key].title} connected`, url.href, '#/knowledge-base', 'View');
   });
   root.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -224,9 +232,9 @@
       arr.splice(arr.findIndex(x => x.id === id), 1); save(); draw([k]);
     } else if (d.edit) { editing = d.edit; draw([k]); }
     else if (d.done !== undefined) { editing = ''; draw([k]); }
-    else if (d.linkchange !== undefined) { changing = true; draw([k]); $('#kbx-design input[name="link"]')?.focus(); }
-    else if (d.linkcancel !== undefined) { changing = false; linkError = ''; draw([k]); }
-    else if (d.linkoff !== undefined) { if (confirm('Disconnect your design system?')) { data.design = { link: '' }; save(); draw([k]); } }
+    else if (d.linkchange !== undefined) { changing[d.linkchange] = true; draw([k]); $(`#kbx-design [data-linkform="${d.linkchange}"] input`)?.focus(); }
+    else if (d.linkcancel !== undefined) { changing[d.linkcancel] = false; linkError[d.linkcancel] = ''; draw([k]); }
+    else if (d.linkoff !== undefined) { if (confirm(`Disconnect ${LINKS[d.linkoff].off}?`)) { data[d.linkoff] = { link: '' }; save(); draw([k]); } }
     else if (d.upload !== undefined) $('#biz-doc-file')?.click();
   });
 
@@ -246,7 +254,7 @@
     return out.length ? '# Company knowledge base (entered in kae.do)\n\n' + out.join('\n') : '';
   }
   window.kdKb = {
-    designLink,
+    designLinks: () => Object.keys(LINKS).map(linkOf).filter(Boolean),
     missing,
     file() { const t = markdown(); return t ? new File([t], 'kae-knowledge-base.md', { type: 'text/markdown' }) : null; },
     ai() { const a = data.ai; return a.saved ? { model: a.model, creativity: a.creativity, depth: a.depth, format: a.format } : undefined; },

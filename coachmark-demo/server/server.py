@@ -39,7 +39,7 @@ Settings come from ~/.coachmark-agent.env (KEY=value lines, chmod 600):
   PORT            default 8787
   ANTHROPIC_API_KEY  optional: if set, reviews bill this key instead of the Claude login
 """
-import hashlib, hmac, http.server, ipaddress, json, os, re, secrets, shutil, signal, socket, sqlite3, subprocess, threading, time, uuid, zipfile
+import hashlib, hmac, http.server, ipaddress, json, os, re, secrets, shutil, signal, socket, sqlite3, subprocess, threading, time, uuid
 from collections import deque
 from datetime import date
 from urllib.parse import parse_qs, urlsplit
@@ -81,7 +81,7 @@ INTAKES = os.path.join(os.path.dirname(STATE_FILE), "intakes")
 # What each kind of upload may be, and how big (bytes)
 UPLOAD_KINDS = {
     "recording": ({".mp4", ".mov", ".webm", ".m4v", ".json", ".csv"}, 500 * 1024 * 1024),
-    "document": ({".pdf", ".doc", ".docx", ".md", ".txt", ".csv", ".xlsx", ".png", ".jpg", ".jpeg", ".svg", ".rtf", ".fig"}, 25 * 1024 * 1024),
+    "document": ({".pdf", ".doc", ".docx", ".md", ".txt", ".csv", ".xlsx", ".png", ".jpg", ".jpeg", ".svg", ".rtf"}, 25 * 1024 * 1024),
     "metrics": ({".csv"}, 10 * 1024 * 1024),
 }
 MAX_FILES_PER_INTAKE = 40
@@ -253,21 +253,6 @@ def make_frames(video, out_dir):
     return frames, every, duration
 
 
-def figma_cover(path):
-    """A .fig file is a zip holding a small cover picture. Return that picture's path, or None."""
-    try:
-        with zipfile.ZipFile(path) as z:
-            if z.getinfo("thumbnail.png").file_size > 10 * 1024 * 1024:
-                return None
-            data = z.read("thumbnail.png")
-    except (zipfile.BadZipFile, KeyError, OSError, RuntimeError, NotImplementedError):
-        return None
-    out = os.path.splitext(path)[0] + "-cover.png"
-    with open(out, "wb") as f:
-        f.write(data)
-    return out
-
-
 def prepare_inputs(job, inputs_dir, say):
     """Copy what the company uploaded next to the agent, in a form it can read.
     Writes inputs/<site>/INDEX.md describing every file. Returns True if there is anything."""
@@ -308,13 +293,6 @@ def prepare_inputs(job, inputs_dir, say):
                     lines.append(f"- {kind.capitalize()} `{name}`: read the text version `{os.path.relpath(txt, RUNNER)}`.")
                 except Exception:
                     lines.append(f"- {kind.capitalize()} `{name}`: NOT READABLE (could not convert it to text).")
-            elif ext == ".fig":
-                cover = figma_cover(dst)
-                os.remove(dst)  # a Figma file can't be opened here; only its cover picture can
-                if cover:
-                    lines.append(f"- Figma file `{name}`: only its cover picture can be read: `{os.path.relpath(cover, RUNNER)}`. Say so in inputsRead.")
-                else:
-                    lines.append(f"- Figma file `{name}`: NOT READABLE. Ask for screens exported as PDF or PNG. Say so in inputsRead.")
             elif ext == ".xlsx":
                 lines.append(f"- {kind.capitalize()} `{name}`: NOT READABLE (Excel files can't be opened here; ask for a CSV export).")
             else:

@@ -113,7 +113,7 @@
     const g = {
       recordings: [...(k.recordings || [])], metrics,
       // each tab's "Other documents" go along too, named after the tab so the AI knows what they're about
-      documents: [...(k.documents || []), ...[['business', k.otherBusiness], ['product', k.otherProduct], ['design', k.otherDesign], ['figma', k.figma], ['data', k.otherData], ['governance', k.otherGovernance]]
+      documents: [...(k.documents || []), ...[['business', k.otherBusiness], ['product', k.otherProduct], ['design', k.otherDesign], ['data', k.otherData], ['governance', k.otherGovernance]]
         .flatMap(([tab, files]) => (files || []).map(f => new File([f], `${tab}-${f.name}`, { type: f.type })))],
       links: { recordings: [...(k.recLinks || [])], documents: [...(k.docLinks || [])] },
     };
@@ -573,8 +573,8 @@
         $('#live-err').textContent = why || (u.status === 0 ? `Couldn't send ${name}. Check the agent computer is on, then try again.` : `Couldn't send ${name}. Try again.`);
         return;
       }
-      const designLink = window.kdKb && window.kdKb.designLink(); // connected under Knowledge Base → Design
-      const r = await agent('/review', { method: 'POST', body: JSON.stringify({ site: domain, password: pass, intake: intake || undefined, links: designLink || inputs.linkCount ? { ...inputs.links, documents: [...(designLink ? [designLink] : []), ...inputs.links.documents] } : undefined, settings: window.kdKb && window.kdKb.ai() }) });
+      const designLinks = window.kdKb ? window.kdKb.designLinks() : []; // connected under Knowledge Base → Design
+      const r = await agent('/review', { method: 'POST', body: JSON.stringify({ site: domain, password: pass, intake: intake || undefined, links: designLinks.length || inputs.linkCount ? { ...inputs.links, documents: [...designLinks, ...inputs.links.documents] } : undefined, settings: window.kdKb && window.kdKb.ai() }) });
       if (run !== scanRun) return;
       if (r.status === 200 && r.body.result) {
         const a = adopt(r.body.result);
