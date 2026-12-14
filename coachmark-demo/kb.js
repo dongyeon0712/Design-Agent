@@ -10,15 +10,10 @@
   const s = o => ({ id: uid(), sample: true, ...o });
 
   const DEF = () => ({
-    goals: [
-      s({ name: 'Raise checkout completion', priority: 'P0', owner: 'Growth team', metric: 'Checkout conversion rate', target: '+5%', period: 'Q1 2027' }),
-      s({ name: 'Improve 30-day retention', priority: 'P1', owner: 'Product', metric: 'D30 retention', target: '>40%', period: 'Q1–Q2 2027' }),
-    ],
-    kpis: {
-      primary: [s({ name: 'Checkout conversion rate' }), s({ name: '30-day retention' })],
-      secondary: [s({ name: 'Add-to-cart rate' })],
-      guardrail: [s({ name: 'Error rate' }), s({ name: 'Page load time' })],
-    },
+    // North Star → KPIs → metrics → guardrails. Only the North Star is required.
+    goals: [s({ name: 'Raise checkout completion', target: '+5%', period: 'Q1 2027', kpis: [
+      s({ name: 'Checkout conversion rate', metrics: [s({ name: 'Add-to-cart rate', guardrails: [s({ name: 'Error rate' }), s({ name: 'Page load time' })] })] }),
+    ] })],
     personas: [
       s({ name: 'First-Time Buyers', users: '8,700', about: 'Making a first purchase within 7 days of signing up.', platform: 'Phone and computer' }),
       s({ name: 'Returning Users', users: '22,100', about: 'Back within 30 days and already know the basics.', platform: 'All' }),
@@ -41,6 +36,18 @@
     const d = DEF();
     try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) Object.assign(d, saved); } catch (e) {}
     return d;
+  })();
+  // Earlier saves kept goals and KPIs side by side: move the company's own entries into the new shape
+  (() => {
+    const old = data.kpis;
+    if (!old && data.goals.every(g => g.kpis)) return;
+    const mine = a => (a || []).filter(x => !x.sample && String(x.name || '').trim());
+    const goals = mine(data.goals).map(g => ({ id: g.id, name: g.name, target: g.target || '', period: g.period || '', kpis: g.kpis || (g.metric ? [{ id: uid(), name: g.metric, metrics: [] }] : []) }));
+    const extra = old ? ['primary', 'secondary', 'guardrail'].flatMap(k => mine(old[k]).map(x => ({ id: x.id, name: k === 'guardrail' ? 'Guardrail: ' + x.name : x.name, metrics: [] }))) : [];
+    if (goals.length) goals[0].kpis.push(...extra);
+    else if (extra.length) goals.push({ id: uid(), name: '', target: '', period: '', kpis: extra });
+    data.goals = goals.length ? goals : DEF().goals;
+    delete data.kpis;
   })();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
 
@@ -66,29 +73,41 @@
 
   let editing = ''; // id of the row being edited
 
-  /* ---------- Business ---------- */
-  let kpiTab = 'primary';
+  /* ---------- Business: North Star → KPIs → metrics → guardrails ---------- */
   const star = '<span class="text-red-500" aria-hidden="true">*</span><span class="sr-only"> (required)</span>';
-  // What a review still needs: the company's own goal and KPI (the demo's samples don't count)
   const own = a => a.filter(x => !x.sample && String(x.name || '').trim());
-  const missing = () => [...(own(data.goals).length ? [] : ['a business goal']), ...(['primary', 'secondary', 'guardrail'].some(k => own(data.kpis[k]).length) ? [] : ['a KPI'])];
+  // A review needs a North Star: typed here, or in a business document added below
+  const hasDocument = () => { const k = window.kdInputs || {}; return (k.documents || []).length + (k.docLinks || []).length > 0; };
+  const missing = () => (own(data.goals).length || hasDocument() ? [] : ['a North Star']);
+
+  const LEVELS = [
+    { key: 'kpis', label: 'KPI', hint: 'A number that shows progress to the North Star' },
+    { key: 'metrics', label: 'Metric', hint: 'Something that moves this KPI' },
+    { key: 'guardrails', label: 'Guardrail', hint: 'Something that must not get worse' },
+  ];
+  const addChild = (path, label) => `<button type="button" data-add="${path}" class="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline py-1">${ic('plus', 12, 'text-blue-600')}Add ${label}</button>`;
+  // one level of the tree under a North Star, and everything below it
+  function branch(items, path, depth, sampleParent) {
+    const level = LEVELS[depth], next = LEVELS[depth + 1];
+    const rows = items.map((x, i) => `<div>
+        <div class="flex items-center gap-x-2 flex-wrap sm:flex-nowrap"><span class="text-xs text-gray-400 w-full sm:w-16 shrink-0">${level.label}</span>
+          <input data-f="${path}.${i}.name" value="${esc(x.name)}" placeholder="${level.hint}" aria-label="${level.label} name" class="${inputCls}" style="flex: 1 1 0%;">
+          ${sampleChip(x)}${iconBtn(`data-del="${path}.${x.id}"`, 'trash-2', `Delete ${level.label} ${x.name}`)}</div>
+        ${next ? `<div class="pl-2.5 sm:pl-3 sm:ml-6 border-l-2 border-gray-100 mt-1.5">${branch(x[next.key] || [], `${path}.${i}.${next.key}`, depth + 1, sampleParent)}</div>` : ''}</div>`).join('');
+    return `<div class="space-y-1.5">${rows}${sampleParent ? '' : addChild(path, level.label)}</div>`;
+  }
   function business() {
-    const goals = data.goals.map((g, i) => editing === g.id
-      ? `<div class="border border-blue-200 rounded p-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
-          ${field('Goal', `goals.${i}.name`, g.name)}${field('Priority', `goals.${i}.priority`, g.priority, { options: same(['P0', 'P1', 'P2']) })}${field('Owner', `goals.${i}.owner`, g.owner)}
-          ${field('Success metric', `goals.${i}.metric`, g.metric)}${field('Target', `goals.${i}.target`, g.target)}${field('When', `goals.${i}.period`, g.period)}
-          <div class="sm:col-span-3 flex justify-end"><button type="button" data-done class="text-xs bg-gray-900 text-white rounded px-3 py-1.5">Done</button></div></div>`
-      : `<div class="border border-gray-200 rounded p-3 flex items-start gap-3">
-          <span class="text-xs rounded px-2 py-0.5 ${g.priority === 'P0' ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-700'}">${esc(g.priority)}</span>
-          <div class="min-w-0 flex-1"><p class="text-sm text-gray-800 flex flex-wrap items-center gap-2" style="font-weight: 500;">${esc(g.name || 'New goal')} ${sampleChip(g)}</p>
-          <p class="text-xs text-gray-500 mt-0.5">${esc([g.metric, g.target && 'target ' + g.target, g.period, g.owner].filter(Boolean).join(' · '))}</p></div>
-          <div class="flex">${iconBtn(`data-edit="${g.id}"`, 'pen', 'Edit goal ' + g.name)}${iconBtn(`data-del="goals.${g.id}"`, 'trash-2', 'Delete goal ' + g.name)}</div></div>`).join('');
-    const kpis = data.kpis[kpiTab];
-    return `<p class="text-xs text-gray-500"><span class="text-red-500">*</span> fields are required. Sample entries don’t count: add your own, or edit one.</p>`
-      + card('target', 'Business goals ' + star, `<div class="space-y-2">${goals || '<p class="text-xs text-gray-400">No goals yet.</p>'}</div>`, addBtn('goals', 'Add goal'))
-      + card('sliders-vertical', 'KPIs ' + star, `<div class="flex gap-1 mb-3 flex-wrap">${['primary', 'secondary', 'guardrail'].map(k => `<button type="button" data-kpitab="${k}" aria-pressed="${k === kpiTab}" class="text-xs rounded px-3 py-1.5 capitalize border ${k === kpiTab ? 'bg-blue-50 border-blue-200 text-blue-600' : 'border-gray-200 text-gray-500 hover:bg-gray-50'}">${k}</button>`).join('')}</div>
-          <div class="space-y-2">${kpis.map((k, i) => `<div class="flex items-center gap-2">${`<input data-f="kpis.${kpiTab}.${i}.name" value="${esc(k.name)}" placeholder="Name this KPI" aria-label="KPI name" class="${inputCls}">`}${sampleChip(k)}${iconBtn(`data-del="kpis.${kpiTab}.${k.id}"`, 'trash-2', 'Delete KPI ' + k.name)}</div>`).join('') || '<p class="text-xs text-gray-400">No KPIs here yet.</p>'}</div>`,
-        addBtn('kpis.' + kpiTab, 'Add KPI'), 'Primary KPIs are what you want to move. Guardrail KPIs must not get worse.');
+    const goals = data.goals.map((g, i) => `<div class="border border-gray-200 rounded p-3 space-y-2">
+        <div class="flex items-center gap-2">${ic('star', 14, 'text-blue-600')}<input data-f="goals.${i}.name" value="${esc(g.name)}" placeholder="Your one main goal, e.g. more orders completed" aria-label="North Star" class="${inputCls}" style="font-weight: 600;">
+          ${sampleChip(g)}${iconBtn(`data-del="goals.${g.id}"`, 'trash-2', 'Delete North Star ' + g.name)}</div>
+        <div class="grid grid-cols-2 gap-2">${field('', `goals.${i}.target`, g.target, { aria: 'Target', hint: 'Target (optional)' })}${field('', `goals.${i}.period`, g.period, { aria: 'By when', hint: 'By when (optional)' })}</div>
+        ${g.sample ? '<p class="text-xs text-gray-400">An example. Change its name to make it yours, or add your own.</p>' : ''}
+        <div class="ml-1 pl-3 border-l-2 border-blue-100">${branch(g.kpis || [], `goals.${i}.kpis`, 0, g.sample)}</div></div>`).join('');
+    return `<p class="text-xs text-gray-500"><span class="text-red-500">*</span> fields are required. Only the North Star is required: type it here, or upload a document that states it. Sample entries don’t count.</p>`
+      + card('target', 'North Star ' + star, `<div class="space-y-3">${goals || '<p class="text-xs text-gray-400">No North Star yet.</p>'}</div>
+          <div class="mt-3 border border-dashed border-gray-200 rounded px-3 py-3 flex items-center justify-between gap-2 flex-wrap"><span class="text-xs text-gray-500">Prefer not to fill in the form? Upload a document with your goals instead.</span>
+            <button type="button" data-upload class="inline-flex items-center gap-1.5 text-xs border border-gray-200 rounded px-3 py-1.5 text-gray-700 hover:bg-gray-50">${ic('upload', 12)}Upload a document</button></div>`,
+        addBtn('goals', 'Add North Star'), 'Your main goal. Under it you can add KPIs, metrics and guardrails to make the suggestions more accurate. These are optional.');
   }
 
   /* ---------- Product ---------- */
@@ -157,9 +176,13 @@
   const at = path => path.split('.').reduce((o, k) => o[k], data);
   function setPath(path, value) {
     const keys = path.split('.'), last = keys.pop(), obj = keys.reduce((o, k) => o[k], data);
+    const wasSample = obj.sample, northStar = keys[0] === 'goals' && keys.length === 2;
     obj[last] = value;
-    // editing something makes it the company's own
+    // editing something makes it the company's own. A sample North Star only becomes theirs when they name it,
+    // and then the example target and everything under it goes, so none of it is mistaken for theirs.
+    if (northStar && wasSample && last !== 'name') { save(); return; }
     if ('sample' in obj) obj.sample = false;
+    if (northStar && wasSample) Object.assign(obj, { target: '', period: '', kpis: [] });
     if (keys[0] === 'ai') data.ai.saved = true;
     save();
   }
@@ -169,6 +192,9 @@
     if (t.dataset.f) {
       setPath(t.dataset.f, t.value);
       // redraw only when the change shows elsewhere on the page; typing must not lose focus
+      if (k === 'business' && /^goals\.\d+\.name$/.test(t.dataset.f) && at('goals')[+t.dataset.f.split('.')[1]].sample === false && root.querySelector(`[data-f="${t.dataset.f}"]`)) {
+        setTimeout(() => { const f = document.activeElement?.dataset?.f; draw([k]); if (f) $(`#kbx-${k} [data-f="${f}"]`)?.focus({ preventScroll: true }); });
+      }
       if (t.tagName === 'SELECT' || k === 'design') { const f = t.dataset.f; draw([k]); $(`#kbx-${k} [data-f="${f}"]`)?.focus({ preventScroll: true }); }
     } else if (t.dataset.check) { const path = t.dataset.check; const keys = path.split('.'), last = keys.pop(); keys.reduce((o, x) => o[x], data)[last] = t.checked; save(); }
   });
@@ -187,29 +213,32 @@
     const k = panelOf(b); if (!k) return;
     const d = b.dataset;
     if (d.add) {
-      const blank = { goals: { name: '', priority: 'P1', owner: '', metric: '', target: '', period: '' }, personas: { name: '', users: '', about: '', platform: '' }, journeys: { name: '', steps: '' } };
-      const item = { id: uid(), sample: false, ...(blank[d.add] || { name: '' }) };
+      const blank = { goals: { name: '', target: '', period: '', kpis: [] }, kpis: { name: '', metrics: [] }, metrics: { name: '', guardrails: [] }, personas: { name: '', users: '', about: '', platform: '' }, journeys: { name: '', steps: '' } };
+      const item = { id: uid(), sample: false, ...(blank[d.add.split('.').pop()] || { name: '' }) };
       at(d.add).push(item); editing = item.id; save(); draw([k]);
-      const last = $(`#kbx-${k} [data-f^="${d.add}."]`);
-      [...document.querySelectorAll(`#kbx-${k} [data-f^="${d.add}."]`)].filter(x => x.dataset.f.startsWith(`${d.add}.${at(d.add).length - 1}.`))[0]?.focus();
+      $(`#kbx-${k} [data-f="${d.add}.${at(d.add).length - 1}.name"]`)?.focus();
     } else if (d.del) {
       const parts = d.del.split('.'), id = parts.pop(), arr = at(parts.join('.'));
-      if (!confirm('Delete this? It can’t be undone.')) return;
+      if (!confirm('Delete this, and anything listed under it? It can’t be undone.')) return;
       arr.splice(arr.findIndex(x => x.id === id), 1); save(); draw([k]);
     } else if (d.edit) { editing = d.edit; draw([k]); }
     else if (d.done !== undefined) { editing = ''; draw([k]); }
     else if (d.linkchange !== undefined) { changing = true; draw([k]); $('#kbx-design input[name="link"]')?.focus(); }
     else if (d.linkcancel !== undefined) { changing = false; linkError = ''; draw([k]); }
     else if (d.linkoff !== undefined) { if (confirm('Disconnect your design system?')) { data.design = { link: '' }; save(); draw([k]); } }
-    else if (d.kpitab) { kpiTab = d.kpitab; draw([k]); }
+    else if (d.upload !== undefined) $('#biz-doc-file')?.click();
   });
 
   /* ---------- For the AI: only what the company filled in or edited ---------- */
   function markdown() {
     const out = [];
     const sec = (title, lines) => { if (lines.length) out.push(`## ${title}\n${lines.join('\n')}\n`); };
-    sec('Business goals', own(data.goals).map(g => `- ${g.priority} ${g.name}: ${g.metric} ${g.target} (${g.period}, owner: ${g.owner})`));
-    sec('KPIs', ['primary', 'secondary', 'guardrail'].flatMap(k => own(data.kpis[k]).map(x => `- ${k}: ${x.name}`)));
+    const tree = (items, depth) => own(items || []).flatMap(x => {
+      const next = LEVELS[depth + 1];
+      return [`${'  '.repeat(depth + 1)}- ${LEVELS[depth].label}: ${x.name}`, ...(next ? tree(x[next.key], depth + 1) : [])];
+    });
+    sec('North Star goals (with their KPIs, metrics and guardrails; guardrails must not get worse)',
+      own(data.goals).flatMap(g => [`- North Star: ${g.name}${g.target ? `, target ${g.target}` : ''}${g.period ? `, by ${g.period}` : ''}`, ...tree(g.kpis, 0)]));
     sec('Personas', own(data.personas).map(p => `- ${p.name} (${p.users || 'number unknown'} users, ${p.platform}): ${p.about}`));
     sec('User journeys', own(data.journeys).map(j => `- ${j.name}: ${j.steps}`));
     sec('Compliance', data.compliance.filter(c => c.status || c.note).map(c => `- ${c.name}: ${c.status || 'not set'} ${c.date} ${c.note}`));

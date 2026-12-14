@@ -410,7 +410,7 @@
     const missing = window.kdKb ? window.kdKb.missing() : [];
     if (missing.length) {
       $('[data-tab="kb:business"]')?.click();
-      box.innerHTML = `<p class="text-sm text-gray-800" style="font-weight: 600;">Add ${missing.join(' and ')} first</p><p class="text-xs text-gray-500 mt-1">The AI needs your business goals and KPIs before it can suggest solutions. Add them under Business below. Sample entries don’t count.</p>`;
+      box.innerHTML = `<p class="text-sm text-gray-800" style="font-weight: 600;">Add ${missing.join(' and ')} first</p><p class="text-xs text-gray-500 mt-1">The AI needs your North Star, your main goal, before it can suggest solutions. Under Business below, type it or upload a document that states it. Sample entries don’t count.</p>`;
       return;
     }
     store.set(raw.trim());
