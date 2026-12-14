@@ -315,7 +315,7 @@
       <a href="#/settings?tab=org" class="text-xs text-blue-600 hover:underline ml-1 whitespace-nowrap">Change in Settings</a></p>
     <button id="org-save" type="button" class="w-full sm:w-auto flex items-center justify-center gap-1.5 text-sm bg-gray-900 text-white rounded px-4 py-2.5 hover:bg-gray-800"><i data-icon="sparkles" s="14"></i> Review with AI</button>
   </div>
-  <p class="text-xs text-gray-400 mt-1.5">One review uses everything in Business, Product, Design and Governance.<span class="hidden sm:inline"> The AI only opens your public pages to take pictures: it never signs in or submits anything.</span></p>
+  <p class="text-xs text-gray-400 mt-1.5">One review uses everything in Business, Product, Design, Data and Governance.<span class="hidden sm:inline"> The AI only opens your public pages to take pictures: it never signs in or submits anything.</span></p>
   <div id="org-scan" class="hidden overflow-y-auto mt-2" style="max-height: 45vh;"></div>
 </div>
 <div class="flex flex-col md:flex-row flex-1 min-h-0">
@@ -325,6 +325,7 @@
       <button type="button" data-tab="kb:business" class="flex items-center gap-2.5 px-3 py-2 rounded text-sm md:mb-0.5 text-left transition-colors whitespace-nowrap bg-blue-50 text-blue-600"><i data-icon="briefcase" s="14"></i>Business</button>
       <button type="button" data-tab="kb:product" class="flex items-center gap-2.5 px-3 py-2 rounded text-sm md:mb-0.5 text-left transition-colors whitespace-nowrap text-gray-600 hover:bg-gray-50 hover:text-gray-900"><i data-icon="target" s="14"></i>Product</button>
       <button type="button" data-tab="kb:design" class="flex items-center gap-2.5 px-3 py-2 rounded text-sm md:mb-0.5 text-left transition-colors whitespace-nowrap text-gray-600 hover:bg-gray-50 hover:text-gray-900"><i data-icon="pen-tool" s="14"></i>Design</button>
+      <button type="button" data-tab="kb:data" class="flex items-center gap-2.5 px-3 py-2 rounded text-sm md:mb-0.5 text-left transition-colors whitespace-nowrap text-gray-600 hover:bg-gray-50 hover:text-gray-900"><i data-icon="chart-no-axes-column" s="14"></i>Data</button>
       <button type="button" data-tab="kb:governance" class="flex items-center gap-2.5 px-3 py-2 rounded text-sm md:mb-0.5 text-left transition-colors whitespace-nowrap text-gray-600 hover:bg-gray-50 hover:text-gray-900"><i data-icon="shield" s="14"></i>Governance</button>
     </div>
   </div>
@@ -365,18 +366,6 @@
           <p class="text-xs text-gray-400 mt-1">For example a Google Doc, Notion page, Figma file or your design system website.</p>
           <p class="text-xs text-gray-400 mt-2">Every suggestion shows which document it is based on.</p>
         </div>
-<div id="metrics-upload">
-          <p class="text-xs text-gray-400 mb-1" style="font-weight: 500;">Company metrics</p>
-          <label data-drop class="flex flex-col items-center justify-center text-center gap-1 border border-dashed border-gray-300 rounded px-4 py-5 cursor-pointer transition-colors hover:border-blue-300 hover:bg-blue-50 focus-within:border-blue-400 focus-within:bg-blue-50">
-            <i data-icon="chart-no-axes-column text-gray-400" s="20"></i>
-            <span class="text-sm text-gray-700">Drop metrics files here or <span class="text-blue-600">browse</span></span>
-            <span class="text-xs text-gray-400">CSV exports from Google Analytics, Mixpanel or Amplitude</span>
-            <input type="file" multiple accept=".csv,text/csv" class="sr-only" aria-label="Upload metrics files">
-          </label>
-          <p id="metrics-error" class="hidden text-xs text-red-500 mt-1" role="alert"></p>
-          <ul id="metrics-list" class="mt-2 space-y-1"></ul>
-          <p class="text-xs text-gray-400 mt-1">The files are read in your browser right away and shown under <a href="#/analytics" class="text-blue-600 hover:underline">Analytics</a>. Only numbers from your files are shown.</p>
-        </div>
 </div>
         <div data-upload="otherBusiness" class="bg-white border border-gray-200 rounded p-4 sm:p-5">
           <p class="text-gray-800" style="font-weight: 600; font-size: 15px;">Other documents</p>
@@ -392,6 +381,57 @@
       </div>
       <div data-panel="kb:product" class="space-y-5 hidden">
         <div id="kbx-product" class="space-y-5"></div>
+        <div data-upload="otherProduct" class="bg-white border border-gray-200 rounded p-4 sm:p-5">
+          <p class="text-gray-800" style="font-weight: 600; font-size: 15px;">Other documents</p>
+          <p class="text-xs text-gray-500 mb-3">Anything else about your product you want the AI to read. Files are sent with your next review and aren't kept after you refresh.</p>
+          <label data-drop class="flex flex-col items-center justify-center text-center gap-1 border border-dashed border-gray-300 rounded px-4 py-5 cursor-pointer transition-colors hover:border-blue-300">
+            <i data-icon="file-text text-gray-400" s="20"></i>
+            <span class="text-sm text-gray-700">Drop documents here or <span class="text-blue-600">browse</span></span>
+            <span class="text-xs text-gray-400">PDF, Word, Markdown, text, spreadsheets or images</span>
+            <input type="file" multiple accept=".pdf,.doc,.docx,.md,.txt,.csv,.xlsx,.png,.jpg,.jpeg,.svg" class="sr-only" aria-label="Upload other product documents">
+          </label>
+          <ul data-files class="mt-2 space-y-1"></ul>
+        </div>
+      </div>
+      <div data-panel="kb:design" class="hidden"><div id="kbx-design" class="space-y-5"></div>        <div data-upload="figma" class="bg-white border border-gray-200 rounded p-4 sm:p-5">
+          <p class="text-gray-800" style="font-weight: 600; font-size: 15px;">Figma file</p>
+          <p class="text-xs text-gray-500 mb-3">Upload your Figma file, or screens exported from it. From a .fig file the AI can only see the cover picture, so export key screens as PDF or PNG too.</p>
+          <label data-drop class="flex flex-col items-center justify-center text-center gap-1 border border-dashed border-gray-300 rounded px-4 py-5 cursor-pointer transition-colors hover:border-blue-300">
+            <i data-icon="file-text text-gray-400" s="20"></i>
+            <span class="text-sm text-gray-700">Drop your Figma file here or <span class="text-blue-600">browse</span></span>
+            <span class="text-xs text-gray-400">.fig, PDF, PNG, JPG or SVG, up to 25 MB each</span>
+            <input type="file" multiple accept=".fig,.pdf,.png,.jpg,.jpeg,.svg" class="sr-only" aria-label="Upload your Figma file">
+          </label>
+          <ul data-files class="mt-2 space-y-1"></ul>
+        </div>
+        <div data-upload="otherDesign" class="bg-white border border-gray-200 rounded p-4 sm:p-5">
+          <p class="text-gray-800" style="font-weight: 600; font-size: 15px;">Other documents</p>
+          <p class="text-xs text-gray-500 mb-3">Anything else about your design you want the AI to read. Files are sent with your next review and aren't kept after you refresh.</p>
+          <label data-drop class="flex flex-col items-center justify-center text-center gap-1 border border-dashed border-gray-300 rounded px-4 py-5 cursor-pointer transition-colors hover:border-blue-300">
+            <i data-icon="file-text text-gray-400" s="20"></i>
+            <span class="text-sm text-gray-700">Drop documents here or <span class="text-blue-600">browse</span></span>
+            <span class="text-xs text-gray-400">PDF, Word, Markdown, text, spreadsheets or images</span>
+            <input type="file" multiple accept=".pdf,.doc,.docx,.md,.txt,.csv,.xlsx,.png,.jpg,.jpeg,.svg" class="sr-only" aria-label="Upload other design documents">
+          </label>
+          <ul data-files class="mt-2 space-y-1"></ul>
+        </div>
+</div>
+      <div data-panel="kb:data" class="space-y-5 hidden">
+        <p class="text-xs text-gray-500">For data analysts: upload what you download from your analytics tools, such as Google Analytics, Amplitude or Hotjar.</p>
+        <div class="bg-white border border-gray-200 rounded p-4 sm:p-5">
+<div id="metrics-upload">
+          <p class="text-xs text-gray-400 mb-1" style="font-weight: 500;">Company metrics</p>
+          <label data-drop class="flex flex-col items-center justify-center text-center gap-1 border border-dashed border-gray-300 rounded px-4 py-5 cursor-pointer transition-colors hover:border-blue-300 hover:bg-blue-50 focus-within:border-blue-400 focus-within:bg-blue-50">
+            <i data-icon="chart-no-axes-column text-gray-400" s="20"></i>
+            <span class="text-sm text-gray-700">Drop metrics files here or <span class="text-blue-600">browse</span></span>
+            <span class="text-xs text-gray-400">CSV exports from Google Analytics, Amplitude, Mixpanel or Hotjar</span>
+            <input type="file" multiple accept=".csv,text/csv" class="sr-only" aria-label="Upload metrics files">
+          </label>
+          <p id="metrics-error" class="hidden text-xs text-red-500 mt-1" role="alert"></p>
+          <ul id="metrics-list" class="mt-2 space-y-1"></ul>
+          <p class="text-xs text-gray-400 mt-1">The files are read in your browser right away and shown under <a href="#/analytics" class="text-blue-600 hover:underline">Analytics</a>. Only numbers from your files are shown.</p>
+        </div>
+        </div>
         <div class="bg-white border border-gray-200 rounded p-4 sm:p-5 space-y-4">
 <div data-upload="recordings">
           <p class="text-xs text-gray-400 mb-1" style="font-weight: 500;">Session recordings</p>
@@ -416,30 +456,18 @@
           <p class="text-xs text-gray-400 mt-1">For example a recording link from Hotjar, FullStory, Clarity or Loom. Recordings of real people using your product show where they pause, go back or give up.</p>
         </div>
 </div>
-        <div data-upload="otherProduct" class="bg-white border border-gray-200 rounded p-4 sm:p-5">
+        <div data-upload="otherData" class="bg-white border border-gray-200 rounded p-4 sm:p-5">
           <p class="text-gray-800" style="font-weight: 600; font-size: 15px;">Other documents</p>
-          <p class="text-xs text-gray-500 mb-3">Anything else about your product you want the AI to read. Files are sent with your next review and aren't kept after you refresh.</p>
+          <p class="text-xs text-gray-500 mb-3">Anything else that helps the AI read your data, such as what your metrics mean, user groups or rules to follow. Files are sent with your next review and aren't kept after you refresh.</p>
           <label data-drop class="flex flex-col items-center justify-center text-center gap-1 border border-dashed border-gray-300 rounded px-4 py-5 cursor-pointer transition-colors hover:border-blue-300">
             <i data-icon="file-text text-gray-400" s="20"></i>
             <span class="text-sm text-gray-700">Drop documents here or <span class="text-blue-600">browse</span></span>
             <span class="text-xs text-gray-400">PDF, Word, Markdown, text, spreadsheets or images</span>
-            <input type="file" multiple accept=".pdf,.doc,.docx,.md,.txt,.csv,.xlsx,.png,.jpg,.jpeg,.svg" class="sr-only" aria-label="Upload other product documents">
+            <input type="file" multiple accept=".pdf,.doc,.docx,.md,.txt,.csv,.xlsx,.png,.jpg,.jpeg,.svg" class="sr-only" aria-label="Upload other data documents">
           </label>
           <ul data-files class="mt-2 space-y-1"></ul>
         </div>
       </div>
-      <div data-panel="kb:design" class="hidden"><div id="kbx-design" class="space-y-5"></div>        <div data-upload="otherDesign" class="bg-white border border-gray-200 rounded p-4 sm:p-5">
-          <p class="text-gray-800" style="font-weight: 600; font-size: 15px;">Other documents</p>
-          <p class="text-xs text-gray-500 mb-3">Anything else about your design you want the AI to read. Files are sent with your next review and aren't kept after you refresh.</p>
-          <label data-drop class="flex flex-col items-center justify-center text-center gap-1 border border-dashed border-gray-300 rounded px-4 py-5 cursor-pointer transition-colors hover:border-blue-300">
-            <i data-icon="file-text text-gray-400" s="20"></i>
-            <span class="text-sm text-gray-700">Drop documents here or <span class="text-blue-600">browse</span></span>
-            <span class="text-xs text-gray-400">PDF, Word, Markdown, text, spreadsheets or images</span>
-            <input type="file" multiple accept=".pdf,.doc,.docx,.md,.txt,.csv,.xlsx,.png,.jpg,.jpeg,.svg" class="sr-only" aria-label="Upload other design documents">
-          </label>
-          <ul data-files class="mt-2 space-y-1"></ul>
-        </div>
-</div>
       <div data-panel="kb:governance" class="hidden"><div id="kbx-governance" class="space-y-5"></div>        <div data-upload="otherGovernance" class="bg-white border border-gray-200 rounded p-4 sm:p-5">
           <p class="text-gray-800" style="font-weight: 600; font-size: 15px;">Other documents</p>
           <p class="text-xs text-gray-500 mb-3">Anything else about your governance you want the AI to read. Files are sent with your next review and aren't kept after you refresh.</p>

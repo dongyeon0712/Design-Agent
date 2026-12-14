@@ -113,7 +113,8 @@
     const g = {
       recordings: [...(k.recordings || [])], metrics,
       // each tab's "Other documents" go along too, named after the tab so the AI knows what they're about
-      documents: [...(k.documents || []), ...['Business', 'Product', 'Design', 'Governance'].flatMap(t => (k['other' + t] || []).map(f => new File([f], `${t.toLowerCase()}-${f.name}`, { type: f.type })))],
+      documents: [...(k.documents || []), ...[['business', k.otherBusiness], ['product', k.otherProduct], ['design', k.otherDesign], ['figma', k.figma], ['data', k.otherData], ['governance', k.otherGovernance]]
+        .flatMap(([tab, files]) => (files || []).map(f => new File([f], `${tab}-${f.name}`, { type: f.type })))],
       links: { recordings: [...(k.recLinks || [])], documents: [...(k.docLinks || [])] },
     };
     g.fileCount = g.recordings.length + g.documents.length + g.metrics.length;
@@ -505,7 +506,7 @@
     bad_site: ['That doesn’t look like a website address', 'Enter something like nike.com.'],
     site_not_found: ['That website couldn’t be found', 'Check the spelling, like nike.com.'],
     bad_request: ['Something went wrong sending the request', 'Try again.'],
-    no_inputs: ['Nothing to review yet', 'Add a session recording or analytics data first.'],
+    no_inputs: ['Nothing to review yet', 'Add a session recording or analytics data under Data first.'],
     no_evidence: ['Add a session recording or analytics data', 'Business documents alone don’t show where people run into problems.'],
   };
 
@@ -527,7 +528,7 @@
     } else setLines([`Getting ready to send your ${inputs.summary}`], true);
     if (!inputs.evidence) {
       setLines([inputs.any ? `You added ${inputs.summary}` : `No saved review of ${domain} yet`], false);
-      return showMsg('Add a session recording or analytics data first', 'The AI finds where people run into problems from session recordings and analytics data. Business documents help it tailor the suggestions.');
+      return showMsg('Add a session recording or analytics data first', 'Upload them under the Data tab. The AI finds where people run into problems from session recordings and analytics data. Business documents help it tailor the suggestions.');
     }
     const h = await agent('/health');
     if (run !== scanRun) return;

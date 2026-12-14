@@ -1,4 +1,4 @@
-/* kae.do — Knowledge Base: Business, Product, Design and Governance.
+/* kae.do — Knowledge Base: Business, Product, Design and Governance (Data is plain upload boxes in index.html).
    Everything is editable and saved in this browser. Rows that came with the demo are marked "Sample".
    Only things the company has filled in or edited are sent to the AI, never untouched samples. */
 (() => {

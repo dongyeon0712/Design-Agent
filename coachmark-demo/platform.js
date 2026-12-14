@@ -32,7 +32,7 @@
       <div class="border border-gray-200 rounded px-4 py-3 flex items-center gap-3 flex-wrap">
         <span class="w-2 h-2 rounded-full bg-gray-200" aria-hidden="true"></span>
         <div class="min-w-0 flex-1" style="min-width: 160px;"><p class="text-sm text-gray-900" style="font-weight: 600;">${esc(i.name)}</p><p class="text-xs text-gray-400">${esc(i.about)}</p></div>
-        <a href="#/knowledge-base?tab=product" class="text-xs rounded px-3 py-1.5 border border-gray-200 text-gray-700 hover:bg-gray-50">Upload recordings</a>
+        <a href="#/knowledge-base?tab=data" class="text-xs rounded px-3 py-1.5 border border-gray-200 text-gray-700 hover:bg-gray-50">Upload recordings</a>
       </div>`; return `
       <div class="border border-gray-200 rounded px-4 py-3 flex items-center gap-3 flex-wrap">
         <span class="w-2 h-2 rounded-full ${on ? 'bg-blue-600' : 'bg-gray-200'}" aria-hidden="true"></span>
