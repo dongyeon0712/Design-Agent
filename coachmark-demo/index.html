@@ -661,6 +661,7 @@ $$('[data-upload]').forEach(box => {
         <button type="button" data-remove="${i}" class="p-1 -mr-1 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-100" aria-label="Remove ${escHtml(f.name)}"><i data-lucide="x" width="12" height="12"></i></button>
       </li>`).join('');
     lucide.createIcons();
+    box.dispatchEvent(new CustomEvent('kd-files', { bubbles: true }));
   };
   const add = list => {
     [...list].forEach(f => { if (!files.some(x => x.name === f.name && x.size === f.size)) files.push(f); });

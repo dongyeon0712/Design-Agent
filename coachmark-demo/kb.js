@@ -97,6 +97,22 @@
         ${next ? `<div class="pl-2.5 sm:pl-3 sm:ml-6 border-l-2 border-gray-100 mt-1.5">${branch(x[next.key] || [], `${path}.${i}.${next.key}`, depth + 1, sampleParent)}</div>` : ''}</div>`).join('');
     return `<div class="space-y-1.5">${rows}${sampleParent ? '' : addChild(path, level.label)}</div>`;
   }
+  // Says the document was taken, right where it was uploaded
+  function goalDoc() {
+    const files = (window.kdInputs || {}).documents || [];
+    const button = label => `<button type="button" data-upload class="inline-flex items-center gap-1.5 text-xs border border-gray-200 bg-white rounded px-3 py-1.5 text-gray-700 hover:bg-gray-50">${ic('upload', 12)}${label}</button>`;
+    if (!files.length) return `<div class="border border-dashed border-gray-200 rounded px-3 py-3 flex items-center justify-between gap-2 flex-wrap"><span class="text-xs text-gray-500">Prefer not to fill in the form? Upload a document with your goals instead.</span>${button('Upload a document')}</div>`;
+    return `<div role="status" class="border border-blue-200 bg-blue-50 rounded px-3 py-3 space-y-2">
+        <p class="flex items-center gap-1.5 text-sm text-gray-900" style="font-weight: 600;">${ic('circle-check', 14, 'text-blue-600')}Document received</p>
+        ${files.map((f, i) => `<div class="flex items-center gap-2"><span class="text-xs text-gray-700 min-w-0 flex-1 break-all">${esc(f.name)}</span><button type="button" data-docremove="${i}" class="text-xs text-blue-600 hover:underline shrink-0 py-1">Remove</button></div>`).join('')}
+        <p class="text-xs text-gray-500">You don’t need to type a North Star. The AI reads this at your next review. It isn’t kept after you refresh.</p>
+        ${button('Upload another')}</div>`;
+  }
+  document.addEventListener('kd-files', e => {
+    if (e.target.dataset.upload !== 'documents') return;
+    const el = $('#kbx-business [data-goaldoc]');
+    if (el) { el.innerHTML = goalDoc(); window.lucide && lucide.createIcons(); }
+  });
   function business() {
     const goals = data.goals.map((g, i) => `<div class="border border-gray-200 rounded p-3 space-y-2">
         <div class="flex items-center gap-2">${ic('star', 14, 'text-blue-600')}${titled('North Star', `<input data-f="goals.${i}.name" value="${esc(g.name)}" placeholder="e.g. more orders completed" class="${inputCls} py-2" style="font-weight: 600;">`, 'flex-1')}
@@ -106,8 +122,7 @@
         <div class="ml-1 pl-3 border-l-2 border-blue-100">${branch(g.kpis || [], `goals.${i}.kpis`, 0, g.sample)}</div></div>`).join('');
     return `<p class="text-xs text-gray-500"><span class="text-red-500">*</span> fields are required. Only the North Star is required: type it here, or upload a document that states it. Sample entries don’t count.</p>`
       + card('target', 'North Star ' + star, `<div class="space-y-3">${goals || '<p class="text-xs text-gray-400">No North Star yet.</p>'}</div>
-          <div class="mt-3 border border-dashed border-gray-200 rounded px-3 py-3 flex items-center justify-between gap-2 flex-wrap"><span class="text-xs text-gray-500">Prefer not to fill in the form? Upload a document with your goals instead.</span>
-            <button type="button" data-upload class="inline-flex items-center gap-1.5 text-xs border border-gray-200 rounded px-3 py-1.5 text-gray-700 hover:bg-gray-50">${ic('upload', 12)}Upload a document</button></div>`,
+          <div data-goaldoc class="mt-3">${goalDoc()}</div>`,
         addBtn('goals', 'Add North Star'), 'Your main goal. Under it you can add KPIs, metrics and guardrails to make the suggestions more accurate. These are optional.');
   }
 
@@ -236,6 +251,7 @@
     else if (d.linkcancel !== undefined) { changing[d.linkcancel] = false; linkError[d.linkcancel] = ''; draw([k]); }
     else if (d.linkoff !== undefined) { if (confirm(`Disconnect ${LINKS[d.linkoff].off}?`)) { data[d.linkoff] = { link: '' }; save(); draw([k]); } }
     else if (d.upload !== undefined) $('#biz-doc-file')?.click();
+    else if (d.docremove !== undefined) $(`[data-upload="documents"] [data-files] [data-remove="${d.docremove}"]`)?.click();
   });
 
   /* ---------- For the AI: only what the company filled in or edited ---------- */
