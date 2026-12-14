@@ -68,6 +68,7 @@
     return `<label class="block min-w-0">${label ? `<span class="text-xs text-gray-400 block mb-1">${label}</span>` : ''}${control}</label>`;
   };
   const list = (name, items) => items.length ? items : [];
+  const titled = (title, control, grow = '') => `<label class="relative block min-w-0 mt-2 ${grow}"><span class="absolute -top-2 left-2 px-1 bg-white text-xs leading-4 text-gray-500" style="z-index: 1;">${title}</span>${control}</label>`;
   const same = v => v.map(x => [x, x]);
   const none = first => [['', first]];
 
@@ -77,7 +78,7 @@
   const star = '<span class="text-red-500" aria-hidden="true">*</span><span class="sr-only"> (required)</span>';
   const own = a => a.filter(x => !x.sample && String(x.name || '').trim());
   // A review needs a North Star: typed here, or in a business document added below
-  const hasDocument = () => { const k = window.kdInputs || {}; return (k.documents || []).length + (k.docLinks || []).length > 0; };
+  const hasDocument = () => { const k = window.kdInputs || {}; return (k.documents || []).length + (k.otherBusiness || []).length + (k.docLinks || []).length > 0; };
   const missing = () => (own(data.goals).length || hasDocument() ? [] : ['a North Star']);
 
   const LEVELS = [
@@ -90,17 +91,17 @@
   function branch(items, path, depth, sampleParent) {
     const level = LEVELS[depth], next = LEVELS[depth + 1];
     const rows = items.map((x, i) => `<div>
-        <div class="flex items-center gap-x-2 flex-wrap sm:flex-nowrap"><span class="text-xs text-gray-400 w-full sm:w-16 shrink-0">${level.label}</span>
-          <input data-f="${path}.${i}.name" value="${esc(x.name)}" placeholder="${level.hint}" aria-label="${level.label} name" class="${inputCls}" style="flex: 1 1 0%;">
+        <div class="flex items-center gap-2">
+          ${titled(level.label, `<input data-f="${path}.${i}.name" value="${esc(x.name)}" placeholder="${level.hint}" class="${inputCls} py-2">`, 'flex-1')}
           ${sampleChip(x)}${iconBtn(`data-del="${path}.${x.id}"`, 'trash-2', `Delete ${level.label} ${x.name}`)}</div>
         ${next ? `<div class="pl-2.5 sm:pl-3 sm:ml-6 border-l-2 border-gray-100 mt-1.5">${branch(x[next.key] || [], `${path}.${i}.${next.key}`, depth + 1, sampleParent)}</div>` : ''}</div>`).join('');
     return `<div class="space-y-1.5">${rows}${sampleParent ? '' : addChild(path, level.label)}</div>`;
   }
   function business() {
     const goals = data.goals.map((g, i) => `<div class="border border-gray-200 rounded p-3 space-y-2">
-        <div class="flex items-center gap-2">${ic('star', 14, 'text-blue-600')}<input data-f="goals.${i}.name" value="${esc(g.name)}" placeholder="Your one main goal, e.g. more orders completed" aria-label="North Star" class="${inputCls}" style="font-weight: 600;">
+        <div class="flex items-center gap-2">${ic('star', 14, 'text-blue-600')}${titled('North Star', `<input data-f="goals.${i}.name" value="${esc(g.name)}" placeholder="e.g. more orders completed" class="${inputCls} py-2" style="font-weight: 600;">`, 'flex-1')}
           ${sampleChip(g)}${iconBtn(`data-del="goals.${g.id}"`, 'trash-2', 'Delete North Star ' + g.name)}</div>
-        <div class="grid grid-cols-2 gap-2">${field('', `goals.${i}.target`, g.target, { aria: 'Target', hint: 'Target (optional)' })}${field('', `goals.${i}.period`, g.period, { aria: 'By when', hint: 'By when (optional)' })}</div>
+        <div class="grid grid-cols-2 gap-2">${titled('Target (optional)', `<input data-f="goals.${i}.target" value="${esc(g.target)}" placeholder="e.g. +5%" class="${inputCls} py-2">`)}${titled('By when (optional)', `<input data-f="goals.${i}.period" value="${esc(g.period)}" placeholder="e.g. Q1 2027" class="${inputCls} py-2">`)}</div>
         ${g.sample ? '<p class="text-xs text-gray-400">An example. Change its name to make it yours, or add your own.</p>' : ''}
         <div class="ml-1 pl-3 border-l-2 border-blue-100">${branch(g.kpis || [], `goals.${i}.kpis`, 0, g.sample)}</div></div>`).join('');
     return `<p class="text-xs text-gray-500"><span class="text-red-500">*</span> fields are required. Only the North Star is required: type it here, or upload a document that states it. Sample entries don’t count.</p>`
@@ -140,8 +141,8 @@
         <a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="min-w-0 flex-1 text-sm text-gray-800 hover:underline break-all" style="min-width: 180px;">${esc(link.replace(/^https?:\/\//i, ''))}</a>
         <span class="flex gap-2"><button type="button" data-linkchange class="text-xs border border-gray-200 rounded px-3 py-1.5 text-gray-700 hover:bg-gray-50">Change</button><button type="button" data-linkoff class="text-xs border border-gray-200 rounded px-3 py-1.5 text-gray-700 hover:bg-gray-50">Disconnect</button></span></div>
       <p class="text-xs text-gray-400 mt-2">The AI reads this link at the next review. It can only read pages that open without signing in.</p>`);
-    return card('pen-tool', 'Design system', `<form data-linkform novalidate class="flex flex-col sm:flex-row gap-2">
-        <input name="link" type="url" inputmode="url" autocomplete="off" value="${esc(link)}" placeholder="https://..." aria-label="Link to your design system" class="${inputCls}">
+    return card('pen-tool', 'Design system', `<form data-linkform novalidate class="flex flex-col sm:flex-row sm:items-end gap-2">
+        ${titled('Link to your design system', `<input name="link" type="url" inputmode="url" autocomplete="off" value="${esc(link)}" placeholder="https://..." class="${inputCls} py-2">`, 'flex-1')}
         <button class="text-sm bg-blue-600 text-white rounded px-4 py-2 hover:bg-blue-700 shrink-0">Connect</button>
         ${changing ? '<button type="button" data-linkcancel class="text-sm border border-gray-200 rounded px-4 py-2 text-gray-700 shrink-0">Cancel</button>' : ''}</form>
       <p class="text-xs text-red-500 mt-1" role="alert">${linkError}</p>

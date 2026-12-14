@@ -111,7 +111,9 @@
     const k = window.kdInputs || {};
     const metrics = typeof window.kdMetricsFiles === 'function' ? window.kdMetricsFiles() : [];
     const g = {
-      recordings: [...(k.recordings || [])], documents: [...(k.documents || [])], metrics,
+      recordings: [...(k.recordings || [])], metrics,
+      // each tab's "Other documents" go along too, named after the tab so the AI knows what they're about
+      documents: [...(k.documents || []), ...['Business', 'Product', 'Design', 'Governance'].flatMap(t => (k['other' + t] || []).map(f => new File([f], `${t.toLowerCase()}-${f.name}`, { type: f.type })))],
       links: { recordings: [...(k.recLinks || [])], documents: [...(k.docLinks || [])] },
     };
     g.fileCount = g.recordings.length + g.documents.length + g.metrics.length;
