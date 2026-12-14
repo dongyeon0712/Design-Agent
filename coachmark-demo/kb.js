@@ -33,13 +33,7 @@
       ['Returns and support', 'Order history → Start return → Contact support'],
     ].map(([name, steps]) => s({ name, steps })),
     design: { link: '' },
-    a11y: { level: '', contrast: '', target: '', keyboard: '', reader: '', motion: '', text: '', notes: '' },
     compliance: ['HIPAA', 'SOC 2 Type II', 'GDPR', 'ISO 27001'].map(name => ({ name, status: '', date: '', note: '' })),
-    rules: [
-      s({ metric: 'Error rate', when: 'rises above the usual level by', limit: '1', unit: '%', window: '15 minutes', on: true }),
-      s({ metric: 'Page load time', when: 'rises above the usual level by', limit: '500', unit: 'ms', window: '1 hour', on: true }),
-    ],
-    killAll: false,
     ai: { model: 'default', creativity: 'balanced', depth: 'standard', format: 'structured', saved: false },
   });
 
@@ -74,6 +68,10 @@
 
   /* ---------- Business ---------- */
   let kpiTab = 'primary';
+  const star = '<span class="text-red-500" aria-hidden="true">*</span><span class="sr-only"> (required)</span>';
+  // What a review still needs: the company's own goal and KPI (the demo's samples don't count)
+  const own = a => a.filter(x => !x.sample && String(x.name || '').trim());
+  const missing = () => [...(own(data.goals).length ? [] : ['a business goal']), ...(['primary', 'secondary', 'guardrail'].some(k => own(data.kpis[k]).length) ? [] : ['a KPI'])];
   function business() {
     const goals = data.goals.map((g, i) => editing === g.id
       ? `<div class="border border-blue-200 rounded p-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -86,8 +84,9 @@
           <p class="text-xs text-gray-500 mt-0.5">${esc([g.metric, g.target && 'target ' + g.target, g.period, g.owner].filter(Boolean).join(' · '))}</p></div>
           <div class="flex">${iconBtn(`data-edit="${g.id}"`, 'pen', 'Edit goal ' + g.name)}${iconBtn(`data-del="goals.${g.id}"`, 'trash-2', 'Delete goal ' + g.name)}</div></div>`).join('');
     const kpis = data.kpis[kpiTab];
-    return card('target', 'Business goals', `<div class="space-y-2">${goals || '<p class="text-xs text-gray-400">No goals yet.</p>'}</div>`, addBtn('goals', 'Add goal'))
-      + card('sliders-vertical', 'KPIs', `<div class="flex gap-1 mb-3 flex-wrap">${['primary', 'secondary', 'guardrail'].map(k => `<button type="button" data-kpitab="${k}" aria-pressed="${k === kpiTab}" class="text-xs rounded px-3 py-1.5 capitalize border ${k === kpiTab ? 'bg-blue-50 border-blue-200 text-blue-600' : 'border-gray-200 text-gray-500 hover:bg-gray-50'}">${k}</button>`).join('')}</div>
+    return `<p class="text-xs text-gray-500"><span class="text-red-500">*</span> fields are required. Sample entries don’t count: add your own, or edit one.</p>`
+      + card('target', 'Business goals ' + star, `<div class="space-y-2">${goals || '<p class="text-xs text-gray-400">No goals yet.</p>'}</div>`, addBtn('goals', 'Add goal'))
+      + card('sliders-vertical', 'KPIs ' + star, `<div class="flex gap-1 mb-3 flex-wrap">${['primary', 'secondary', 'guardrail'].map(k => `<button type="button" data-kpitab="${k}" aria-pressed="${k === kpiTab}" class="text-xs rounded px-3 py-1.5 capitalize border ${k === kpiTab ? 'bg-blue-50 border-blue-200 text-blue-600' : 'border-gray-200 text-gray-500 hover:bg-gray-50'}">${k}</button>`).join('')}</div>
           <div class="space-y-2">${kpis.map((k, i) => `<div class="flex items-center gap-2">${`<input data-f="kpis.${kpiTab}.${i}.name" value="${esc(k.name)}" placeholder="Name this KPI" aria-label="KPI name" class="${inputCls}">`}${sampleChip(k)}${iconBtn(`data-del="kpis.${kpiTab}.${k.id}"`, 'trash-2', 'Delete KPI ' + k.name)}</div>`).join('') || '<p class="text-xs text-gray-400">No KPIs here yet.</p>'}</div>`,
         addBtn('kpis.' + kpiTab, 'Add KPI'), 'Primary KPIs are what you want to move. Guardrail KPIs must not get worse.');
   }
@@ -130,41 +129,17 @@
       <p class="text-xs text-gray-400 mt-1">For example your design system website, a Figma file or a Notion page. Use one that opens without signing in.</p>`, '', 'Add a link to your design system.');
   }
   function design() {
-    const a = data.a11y;
-    const filled = Object.values(a).filter(Boolean).length;
-    return designSystem()
-      + card('accessibility', 'Accessibility criteria', `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          ${field('Standard to meet', 'a11y.level', a.level, { options: [...none('Choose one'), ...same(['WCAG 2.2 A', 'WCAG 2.2 AA', 'WCAG 2.2 AAA'])] })}
-          ${field('Smallest text contrast', 'a11y.contrast', a.contrast, { hint: 'e.g. 4.5 : 1' })}
-          ${field('Smallest tap target', 'a11y.target', a.target, { hint: 'e.g. 44 × 44 px' })}
-          ${field('Keyboard', 'a11y.keyboard', a.keyboard, { hint: 'What must work without a mouse?' })}
-          ${field('Screen readers', 'a11y.reader', a.reader, { hint: 'How should a coach mark be announced?' })}
-          ${field('Motion', 'a11y.motion', a.motion, { hint: 'What happens with reduced motion on?' })}
-          ${field('Text size', 'a11y.text', a.text, { hint: 'e.g. readable at 200% zoom' })}
-          ${field('Anything else', 'a11y.notes', a.notes)}</div>`, `<span class="text-xs text-gray-400" id="a11y-count">${filled} of 8 filled in</span>`, 'For your company to fill in. The AI follows whatever is written here.');
+    return designSystem();
   }
 
   /* ---------- Governance and AI settings ---------- */
-  const METRICS = ['Error rate', 'Page load time', 'Crash rate', 'Checkout conversion rate', 'Add-to-cart rate', 'Dismiss rate', 'Support tickets'];
   function governance() {
     const comp = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${data.compliance.map((c, i) => `<div class="border border-gray-200 rounded p-3 space-y-2">
       <div class="flex items-center gap-2">${ic(c.status === 'Certified' ? 'shield-check' : 'shield', 14, c.status === 'Certified' ? 'text-blue-600' : 'text-gray-400')}<span class="text-sm text-gray-800" style="font-weight:600;">${esc(c.name)}</span></div>
       ${field('Status', `compliance.${i}.status`, c.status, { aria: c.name + ' status', options: [...none('Not set'), ...same(['Certified', 'In progress', 'Required, not started', 'Does not apply'])] })}
       <div class="grid grid-cols-2 gap-2">${field('Date', `compliance.${i}.date`, c.date, { type: 'date', aria: c.name + ' date' })}${field('Note', `compliance.${i}.note`, c.note, { aria: c.name + ' note' })}</div></div>`).join('')}</div>`;
-    const rules = data.rules.map((r, i) => `<div class="border border-gray-200 rounded p-3">
-      <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 items-end">
-        ${field('If', `rules.${i}.metric`, r.metric, { options: same(METRICS) })}
-        <div class="col-span-1 sm:col-span-2">${field('Does this', `rules.${i}.when`, r.when, { options: same(['rises above the usual level by', 'falls below the usual level by', 'goes over', 'goes under']) })}</div>
-        ${field('Limit', `rules.${i}.limit`, r.limit)}${field('Unit', `rules.${i}.unit`, r.unit, { options: same(['%', 'ms', 'seconds', 'per hour']) })}
-        ${field('Within', `rules.${i}.window`, r.window, { options: same(['5 minutes', '15 minutes', '1 hour', '1 day']) })}</div>
-      <div class="flex items-center justify-between gap-2 mt-2 flex-wrap"><label class="flex items-center gap-2 text-xs text-gray-700 cursor-pointer"><input type="checkbox" data-check="rules.${i}.on"${r.on ? ' checked' : ''}> Switch the coach mark off when this happens</label>
-        <span class="flex items-center gap-2">${sampleChip(r)}${iconBtn(`data-del="rules.${r.id}"`, 'trash-2', 'Delete rule for ' + r.metric)}</span></div></div>`).join('');
-    const kill = `<div class="rounded border p-4 flex items-center justify-between gap-3 flex-wrap ${data.killAll ? 'border-red-300 bg-red-50' : 'border-gray-200'}">
-      <div class="min-w-0"><p class="text-sm text-gray-900" style="font-weight:600;">${data.killAll ? 'Kill switch is ON: all coach marks are off' : 'Kill switch for everything'}</p><p class="text-xs text-gray-500 mt-0.5">${data.killAll ? 'Nothing from kae.do will show until you switch it back on.' : 'Turns off every coach mark from kae.do at once.'}</p></div>
-      <button type="button" data-killall class="inline-flex items-center gap-1.5 text-sm rounded px-4 py-2 ${data.killAll ? 'border border-gray-300 bg-white text-gray-800' : 'bg-red-600 text-white hover:bg-red-700'}">${ic('power', 14, data.killAll ? 'text-gray-600' : 'text-white')}${data.killAll ? 'Turn coach marks back on' : 'Turn everything off'}</button></div>`;
     const ai = data.ai;
     return card('shield', 'Compliance and certifications', comp, '', 'Record where your company stands. kae.do does not check or certify these.')
-      + card('triangle-alert', 'Failure rules and kill switch', `${kill}<div class="space-y-2 mt-3">${rules || '<p class="text-xs text-gray-400">No rules yet.</p>'}</div>`, addBtn('rules', 'Add rule'), 'If a coach mark hurts your product’s health, it gets switched off. Rules are saved now and will act once coach marks are live on your site; none are yet.')
       + card('brain', 'AI configuration', `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           ${field('Model', 'ai.model', ai.model, { options: [['default', 'Default'], ['opus', 'Claude Opus — most capable'], ['sonnet', 'Claude Sonnet — balanced'], ['haiku', 'Claude Haiku — fastest']] })}
           ${field('Creativity (temperature)', 'ai.creativity', ai.creativity, { options: [['conservative', 'Conservative — stick to the documents'], ['balanced', 'Balanced'], ['exploratory', 'Exploratory — try bolder ideas']] })}
@@ -212,7 +187,7 @@
     const k = panelOf(b); if (!k) return;
     const d = b.dataset;
     if (d.add) {
-      const blank = { goals: { name: '', priority: 'P1', owner: '', metric: '', target: '', period: '' }, personas: { name: '', users: '', about: '', platform: '' }, journeys: { name: '', steps: '' }, rules: { metric: METRICS[0], when: 'rises above the usual level by', limit: '', unit: '%', window: '1 hour', on: true } };
+      const blank = { goals: { name: '', priority: 'P1', owner: '', metric: '', target: '', period: '' }, personas: { name: '', users: '', about: '', platform: '' }, journeys: { name: '', steps: '' } };
       const item = { id: uid(), sample: false, ...(blank[d.add] || { name: '' }) };
       at(d.add).push(item); editing = item.id; save(); draw([k]);
       const last = $(`#kbx-${k} [data-f^="${d.add}."]`);
@@ -227,30 +202,22 @@
     else if (d.linkcancel !== undefined) { changing = false; linkError = ''; draw([k]); }
     else if (d.linkoff !== undefined) { if (confirm('Disconnect your design system?')) { data.design = { link: '' }; save(); draw([k]); } }
     else if (d.kpitab) { kpiTab = d.kpitab; draw([k]); }
-    else if (d.killall !== undefined) {
-      if (!data.killAll && !confirm('Turn off every coach mark from kae.do?')) return;
-      data.killAll = !data.killAll; save(); draw([k]);
-      window.kdNotify && kdNotify('alerts', data.killAll ? 'Kill switch turned on' : 'Kill switch turned off', data.killAll ? 'All coach marks from kae.do are switched off.' : 'Coach marks can show again.', '#/knowledge-base', 'View rules');
-    }
   });
 
   /* ---------- For the AI: only what the company filled in or edited ---------- */
   function markdown() {
     const out = [];
     const sec = (title, lines) => { if (lines.length) out.push(`## ${title}\n${lines.join('\n')}\n`); };
-    const own = a => a.filter(x => !x.sample && x.name);
     sec('Business goals', own(data.goals).map(g => `- ${g.priority} ${g.name}: ${g.metric} ${g.target} (${g.period}, owner: ${g.owner})`));
     sec('KPIs', ['primary', 'secondary', 'guardrail'].flatMap(k => own(data.kpis[k]).map(x => `- ${k}: ${x.name}`)));
     sec('Personas', own(data.personas).map(p => `- ${p.name} (${p.users || 'number unknown'} users, ${p.platform}): ${p.about}`));
     sec('User journeys', own(data.journeys).map(j => `- ${j.name}: ${j.steps}`));
-    const labels = { level: 'Standard', contrast: 'Text contrast', target: 'Tap target', keyboard: 'Keyboard', reader: 'Screen readers', motion: 'Motion', text: 'Text size', notes: 'Other' };
-    sec('Accessibility criteria', Object.entries(data.a11y).filter(([, v]) => v).map(([k, v]) => `- ${labels[k]}: ${v}`));
     sec('Compliance', data.compliance.filter(c => c.status || c.note).map(c => `- ${c.name}: ${c.status || 'not set'} ${c.date} ${c.note}`));
-    sec('Failure rules (coach marks must be safe to switch off)', data.rules.filter(r => !r.sample && r.on).map(r => `- ${r.metric} ${r.when} ${r.limit}${r.unit} within ${r.window}`));
     return out.length ? '# Company knowledge base (entered in kae.do)\n\n' + out.join('\n') : '';
   }
   window.kdKb = {
     designLink,
+    missing,
     file() { const t = markdown(); return t ? new File([t], 'kae-knowledge-base.md', { type: 'text/markdown' }) : null; },
     ai() { const a = data.ai; return a.saved ? { model: a.model, creativity: a.creativity, depth: a.depth, format: a.format } : undefined; },
   };

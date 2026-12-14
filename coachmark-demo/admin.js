@@ -8,7 +8,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ROLES = [
     ['Admin', 'Changes roles and removes people.'],
-    ['Product Manager', 'Strategy, approvals, kill switch and analytics.'],
+    ['Product Manager', 'Strategy, approvals and analytics.'],
     ['Product Designer', 'Coach Mark Studio, Workspace and review.'],
     ['UX Writer', 'Wording, tone of voice and comments.'],
     ['Developer', 'SDK, releases and Platform Setup.'],

@@ -136,20 +136,6 @@
     } catch (e) { return { status: 0, body: {} }; } finally { clearTimeout(timer); }
   }
 
-  /* ---------- Knowledge Base and Dashboard: what the agent learned ---------- */
-  const kindIcon = { recording: 'video', metrics: 'chart-no-axes-column', site: 'smartphone' };
-  function renderLearned(a) {
-    const kb = $('#kb-ai'), kbEmpty = $('#kb-empty');
-    const know = (a && a.knowledge) || [], pains = (a && a.painPoints) || [];
-    if (kb) {
-      kb.classList.toggle('hidden', !know.length); kbEmpty && kbEmpty.classList.toggle('hidden', !!know.length);
-      const cats = [...new Set(know.map(k => k.category || 'Other'))];
-      kb.innerHTML = know.length ? `<div class="pt-2"><h2 class="text-gray-900" style="font-size: 16px; font-weight: 600;">What the AI learned</h2><p class="text-sm text-gray-400 mt-0.5">From ${esc(a.site)}'s documents. Each item shows where it came from.</p></div>
-        ${cats.map(c => `<div class="bg-white border border-gray-200 rounded"><div class="px-4 py-3 border-b border-gray-200 text-sm text-gray-900" style="font-weight: 600;">${esc(c)}</div>
-          <ul class="divide-y divide-gray-50">${know.filter(k => (k.category || 'Other') === c).map(k => `<li class="px-4 py-3"><p class="text-sm text-gray-800" style="font-weight: 500;">${esc(k.item)}</p>${k.detail ? `<p class="text-xs text-gray-500 mt-0.5 leading-relaxed">${esc(k.detail)}</p>` : ''}<p class="text-xs text-gray-400 mt-1 flex items-center gap-1"><i data-icon="file-text" s="11"></i>${esc(k.source)}</p></li>`).join('')}</ul></div>`).join('')}` : '';
-    }
-  }
-
   /* ---------- Which recommendations the user chose to generate ---------- */
   const GEN_KEY = 'kae.generated-v1';
   const genAll = () => { try { return JSON.parse(localStorage.getItem(GEN_KEY)) || {}; } catch (e) { return {}; } };
@@ -318,7 +304,6 @@
   function renderLive(domain) {
     $$('#live-rows [data-ai]').forEach(r => r.remove());
     const a = domain && analysisFor(domain);
-    renderLearned(a);
     const pill = $('#live-ai-pill'), bar = $('#q-filters');
     if (!a) { pill.classList.add('hidden'); bar && (bar.innerHTML = ''); renderTrash(); return; }
     const trash = trashOf(a.site), recent = restoredKeys(a.site);
@@ -422,6 +407,12 @@
     setTimeout(() => box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
     const domain = domainOf(raw);
     if (!domain) { box.innerHTML = '<p class="text-xs text-gray-600">Add your website first, in <a href="#/settings?tab=org" class="text-blue-600 hover:underline">Settings → Organization</a>.</p>'; return; }
+    const missing = window.kdKb ? window.kdKb.missing() : [];
+    if (missing.length) {
+      $('[data-tab="kb:business"]')?.click();
+      box.innerHTML = `<p class="text-sm text-gray-800" style="font-weight: 600;">Add ${missing.join(' and ')} first</p><p class="text-xs text-gray-500 mt-1">The AI needs your business goals and KPIs before it can suggest solutions. Add them under Business below. Sample entries don’t count.</p>`;
+      return;
+    }
     store.set(raw.trim());
     const a = analysisFor(domain);
     renderLive(null);
