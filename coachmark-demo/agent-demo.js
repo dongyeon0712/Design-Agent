@@ -660,7 +660,7 @@
   window.kdOpportunities = () => {
     const a = analysisFor(domainOf(store.get() || '')); if (!a) return [];
     const trash = trashOf(a.site);
-    return groupsOf(a).filter(g => !trash[g.key]).map(g => ({ site: a.site, key: g.key, title: g.title, kpi: g.kpi || '', expected: g.cm.expectedOutcome || '' }));
+    return groupsOf(a).filter(g => !trash[g.key]).map(g => ({ site: a.site, key: g.key, title: g.title, kpi: g.kpi || '', expected: g.cm.expectedOutcome || '', solutions: g.cms.map(c => ({ id: c.id, name: c.name || c.id, page: c.page || '', how: c.suggestion || '', why: c.why || '' })) }));
   };
   window.kdCtx = { $, $$, esc, icons, analysisFor, openLink, sevPill, studioList, httpUrl, confirmBox };
   const openCM = (site, id) => { if (window.kdStudio) window.kdStudio.open(site, id); else window.kdPendingOpen = [site, id]; };

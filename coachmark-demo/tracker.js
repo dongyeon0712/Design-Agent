@@ -24,6 +24,10 @@
   const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } };
   const save = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} };
   const open = new Set();
+  const jget = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+  // which suggestions were sent to Studio, and which were saved to the Workspace
+  const sentToStudio = site => (jget('kae.generated-v1')[site] || []);
+  const inWorkspace = site => { try { return (JSON.parse(localStorage.getItem('kae.workspace-v1')) || []).filter(x => x.site === site).map(x => x.cmId); } catch (e) { return []; } };
 
   /* ---------- Your numbers ---------- */
   const isoDate = v => { const t = String(v || '').trim(); return /^\d{8}$/.test(t) ? `${t.slice(0, 4)}-${t.slice(4, 6)}-${t.slice(6)}` : /^\d{4}-\d{2}-\d{2}/.test(t) ? t.slice(0, 10) : ''; };
@@ -73,6 +77,22 @@
       <path d="${line}" fill="none" stroke="#6b7280" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${mark}</svg>`;
   }
 
+  /* ---------- The coach mark suggestions under one problem ---------- */
+  function suggestions(o, it) {
+    const sols = o.solutions || []; if (!sols.length) return '';
+    const sent = sentToStudio(o.site), saved = inWorkspace(o.site), name = 'ship-' + o.key;
+    const tag = t => `<span class="text-xs text-gray-500 bg-gray-50 border border-gray-100 rounded-full px-2 py-0.5">${t}</span>`;
+    return `<fieldset><legend class="text-xs text-gray-800 mb-1" style="font-weight: 600;">Suggestions for this problem</legend>
+      <p class="text-xs text-gray-400 mb-2">${sols.length > 1 ? 'Mark the one your team shipped.' : 'Mark it when your team ships it.'} Its “how it influences behavior” line is the hypothesis you are testing.</p>
+      <div class="space-y-2">${sols.map(s => `<label class="flex items-start gap-2.5 border ${it.shipped === s.id ? 'border-blue-200 bg-blue-50' : 'border-gray-200'} rounded p-2.5 cursor-pointer">
+        <input type="radio" name="${esc(name)}" data-f="shipped" value="${esc(s.id)}"${it.shipped === s.id ? ' checked' : ''} class="mt-1 shrink-0">
+        <span class="min-w-0 text-xs text-gray-700 leading-snug"><span class="block text-sm text-gray-900" style="font-weight: 500;">${esc(s.name)}</span>
+          ${s.page ? `<span class="block text-gray-500 mt-0.5">Shows on: ${esc(s.page)}</span>` : ''}
+          ${s.how ? `<span class="block mt-1"><span class="text-gray-400">How it influences behavior: </span>${esc(s.how)}</span>` : ''}
+          <span class="flex gap-1.5 flex-wrap mt-1.5">${sent.includes(s.id) ? tag('Sent to Studio') : ''}${saved.includes(s.id) ? tag('Saved to Workspace') : ''}${it.shipped === s.id ? '<span class="text-xs text-blue-600 bg-white border border-blue-100 rounded-full px-2 py-0.5">Shipped</span>' : ''}</span></span></label>`).join('')}
+        ${it.shipped ? `<button type="button" data-clear-ship class="text-xs text-blue-600 hover:underline py-1">Clear the shipped choice</button>` : ''}</div></fieldset>`;
+  }
+
   /* ---------- One suggestion ---------- */
   function row(o, it) {
     const k = o.site + '|' + o.key, h = it.hyp || {}, ch = choices(), r = compare(it);
@@ -92,10 +112,11 @@
       <summary class="flex items-start gap-3 p-3 sm:p-4 cursor-pointer list-none">
         <div class="min-w-0 flex-1"><p class="text-sm text-gray-900" style="font-weight: 600;">${esc(o.title)}</p>
           <p class="text-xs text-gray-400 mt-0.5">${o.kpi ? esc(o.kpi.split(/[(;:]/)[0].trim()) : 'No business goal tied yet'}${o.expected ? ' · AI estimate: ' + esc(o.expected) : ''}</p>
-          ${last ? `<p class="text-xs text-gray-400 mt-0.5">Status set ${esc(when(last.at))}${last.by ? ' · ' + esc(last.by) : ''}</p>` : ''}</div>
+          ${(() => { const s = (o.solutions || []).find(x => x.id === it.shipped); return s ? `<p class="text-xs text-gray-600 mt-0.5">Shipped: ${esc(s.name)}</p>` : ''; })()}${last ? `<p class="text-xs text-gray-400 mt-0.5">Status set ${esc(when(last.at))}${last.by ? ' · ' + esc(last.by) : ''}</p>` : ''}</div>
         <span class="shrink-0 text-xs rounded-full px-2.5 py-1 border ${it.status === 'live' ? 'text-blue-600 bg-blue-50 border-blue-100' : 'text-gray-600 bg-gray-50 border-gray-200'}">${esc(label(it.status))}</span>
       </summary>
       <div class="px-3 sm:px-4 pb-4 space-y-4 border-t border-gray-100 pt-3">
+        ${suggestions(o, it)}
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label class="block text-xs text-gray-500">Status<select data-f="status" class="mt-1 w-full text-sm border border-gray-200 rounded px-2 py-2 bg-white text-gray-800">${STATUS.map(([v, l]) => `<option value="${v}"${v === it.status ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
           ${it.status === 'live' ? `<label class="block text-xs text-gray-500">Went live on<input type="date" data-f="liveOn" value="${esc(it.liveOn || '')}" max="${today()}" class="mt-1 w-full text-sm border border-gray-200 rounded px-2 py-2 bg-white text-gray-800"></label>` : ''}
@@ -141,13 +162,19 @@
       if (f.value === 'live' && !it.liveOn) it.liveOn = today();
       it.log = [...(it.log || []), { s: f.value, at: Date.now(), by: me ? me.name : '' }].slice(-30);
       window.kdNotify && kdNotify('alerts', 'Status updated', `${title}: ${label(f.value)}`, '#/', 'View');
-    } else if (name === 'liveOn') it.liveOn = f.value;
+    } else if (name === 'shipped') it.shipped = f.value;
+    else if (name === 'liveOn') it.liveOn = f.value;
     else { it.hyp = { ...(it.hyp || {}), [name]: name === 'target' ? (f.value === '' ? '' : num(f.value)) : f.value }; }
     all[key] = it; save(all); open.add(key); render();
   }
   const rootEl = $('#tracker-card');
   if (rootEl) {
     rootEl.addEventListener('change', change);
+    rootEl.addEventListener('click', e => {
+      if (!e.target.closest('[data-clear-ship]')) return;
+      const box = e.target.closest('[data-t]'), all = load(), it = all[box.dataset.t]; if (!it) return;
+      delete it.shipped; save(all); open.add(box.dataset.t); render();
+    });
     rootEl.addEventListener('toggle', e => { const b = e.target.closest && e.target.closest('[data-t]'); if (b) b.open ? open.add(b.dataset.t) : open.delete(b.dataset.t); }, true);
   }
   ['kd-opportunities', 'kd-metrics'].forEach(n => window.addEventListener(n, render));
