@@ -23,7 +23,7 @@
   #app main, #app .overflow-y-auto:not(.fixed):not(.absolute):not(.sticky) { position: relative; }
   [data-sample] { display: none !important; }
   [data-switch][data-on="true"] .sw-off, [data-switch][data-on="false"] .sw-on { display: none; }
-@media (min-width: 1280px) { #dash-cols { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } #dash-cols:has(> .hidden) { grid-template-columns: minmax(0, 1fr); } #kpi-card { position: sticky; top: 16px; } }
+@media (min-width: 1280px) { #dash-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; } #dash-cols:has(> .hidden) { grid-template-columns: minmax(0, 1fr); } }
 </style>
 <script src="data/analyses.js"></script>
 <style>
@@ -185,7 +185,7 @@
         </div>
       </div>
 
-      <div id="dash-cols" class="grid grid-cols-1 gap-5 items-start">
+      <div id="dash-cols" class="grid grid-cols-1 gap-5">
       <!-- Opportunity Queue (AI findings) -->
       <div id="live-card" class="hidden bg-white border border-gray-200 rounded">
         <div class="flex items-center justify-between gap-2 flex-wrap px-4 py-3 border-b border-gray-200">
