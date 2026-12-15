@@ -197,6 +197,7 @@
               ${cm.why ? `<span class="block text-xs text-gray-500 mt-0.5">${esc(cm.why)}</span>` : ''}
               <span class="block text-xs text-gray-500 mt-1.5"><i data-icon="map-pin inline -mt-0.5" s="11"></i> Where to put it: <span class="text-gray-800" style="font-weight: 500;">${esc(cm.page)}</span></span>
             </span></label>`).join('')}</div>
+        ${readonly || !canScope(a) || cms.length >= 6 ? '' : `<div class="px-4 pt-3"><button type="button" data-scope-add="${esc(keyOfCms(cms))}" data-site="${esc(a.site)}" class="text-xs text-blue-600 hover:underline inline-flex items-center gap-1"><i data-icon="plus" s="12"></i>Suggest another solution</button></div>`}
         ${readonly ? '' : `<div class="flex justify-end px-4 py-3 border-t border-gray-100"><button type="button" data-generate data-site="${esc(a.site)}" class="text-xs bg-blue-600 text-white rounded px-3 py-2 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-default"${cms.length === 1 ? '' : ' disabled'}>Generate + open in Studio</button></div>`}
         ${trailHtml(a, cms)}
         </div>
@@ -293,7 +294,7 @@
     if (sc && sc.state === 'edit') return `<form data-scope-form="${esc(g.key)}" data-site="${esc(a.site)}" class="space-y-1.5 mb-1"><label class="block text-xs text-gray-500">Who or what is this problem about?<input name="t" maxlength="60" value="${esc(sc.value ?? g.title)}" class="mt-1 w-full text-sm border border-gray-200 rounded px-2 py-2 bg-white text-gray-800"></label>
       <p class="text-xs text-gray-400">The AI writes new recommendations for this scope using the evidence it already has. The current ones are kept under Earlier recommendations.</p>
       <div class="flex gap-2"><button type="submit" class="text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700">Update recommendations</button><button type="button" data-scope-cancel="${esc(g.key)}" class="text-xs text-gray-600 border border-gray-200 rounded px-3 py-1.5 bg-white hover:bg-gray-50">Cancel</button></div></form>`;
-    const note = sc && sc.state === 'wait' ? `<p class="text-xs text-blue-600 mt-1" role="status">Writing new recommendations for this scope. This takes a few minutes, and you can keep using kae.do.${sc.msg ? ' ' + esc(sc.msg) : ''}</p>`
+    const note = sc && sc.state === 'wait' ? `<p class="text-xs text-blue-600 mt-1" role="status">${sc.adding ? 'Writing another solution.' : 'Writing new recommendations for this scope.'} This takes a few minutes, and you can keep using kae.do.${sc.msg ? ' ' + esc(sc.msg) : ''}</p>`
       : sc && sc.state === 'error' ? `<p class="text-xs text-gray-700 mt-1" role="status">${esc(sc.msg)} Your current recommendations are unchanged.</p>` : '';
     return `<p class="text-sm text-gray-900 flex items-start gap-1.5" style="font-weight: 600;"><span data-title-text>${esc(g.title)}</span>${canScope(a) && !(sc && sc.state === 'wait') ? `<button type="button" data-scope-edit="${esc(g.key)}" data-site="${esc(a.site)}" aria-label="Change who this problem is about: ${esc(g.title)}" title="Change who this is about" class="mt-0.5 p-0.5 rounded text-gray-400 hover:text-blue-600 hover:bg-blue-50"><i data-icon="pencil" s="12"></i></button>` : ''}</p>${note}`;
   };
@@ -306,11 +307,11 @@
     const b = r.body;
     if (b.status === 'queued' || b.status === 'running') { if (scoping[id]) scoping[id].msg = ''; return setTimeout(() => pollScope(site, key, jobId), 5000); }
     const j = scopeJobs.get(); delete j[id]; scopeJobs.set(j);
-    if (b.status === 'done' && b.result && adopt(b.result)) { delete scoping[id]; window.kdNotify && kdNotify('alerts', 'Recommendations updated', 'New recommendations are ready, and the earlier ones are kept.', '#/', 'View'); }
+    if (b.status === 'done' && b.result && adopt(b.result)) { delete scoping[id]; window.kdNotify && kdNotify('alerts', scoping[id] && scoping[id].adding ? 'Another solution added' : 'Recommendations updated', scoping[id] && scoping[id].adding ? 'A new solution was added to this problem.' : 'New recommendations are ready, and the earlier ones are kept.', '#/', 'View'); }
     else scoping[id] = { state: 'error', msg: str(b.reason, 200) || 'The update didn’t finish.' };
     redraw(site);
   }
-  const resumeScoping = () => { const j = scopeJobs.get(); Object.entries(j).forEach(([id, v]) => { const [site, key] = id.split('|'); if (v && v.jobId && !scoping[id]) { scoping[id] = { state: 'wait' }; redraw(site); pollScope(site, key, v.jobId); } }); };
+  const resumeScoping = () => { const j = scopeJobs.get(); Object.entries(j).forEach(([id, v]) => { const [site, key] = id.split('|'); if (v && v.jobId && !scoping[id]) { scoping[id] = { state: 'wait', adding: !!v.adding }; redraw(site); pollScope(site, key, v.jobId); } }); };
   document.addEventListener('submit', async e => {
     const f = e.target.closest && e.target.closest('[data-scope-form]'); if (!f) return;
     e.preventDefault();
@@ -321,11 +322,22 @@
     scoping[id] = { state: 'wait' }; redraw(site);
     const r = await agent('/rescope', { method: 'POST', body: JSON.stringify({ site, issueId: key, title }) });
     if (r.status === 202 && r.body.jobId) { const j = scopeJobs.get(); j[id] = { jobId: String(r.body.jobId) }; scopeJobs.set(j); return pollScope(site, key, String(r.body.jobId)); }
-    const why = { sign_in: 'Sign in to change this.', busy: 'Another review or update is running. Try again when it finishes.', daily_limit: 'The daily limit of AI runs is reached. Try again tomorrow.', queue_full: 'The agent computer is busy. Try again later.', not_found: 'That problem isn’t in the saved review anymore.', bad_request: 'Use 3 to 60 characters.' }[r.body.error];
+    const why = { sign_in: 'Sign in to change this.', busy: 'Another review or update is running. Try again when it finishes.', daily_limit: 'The daily limit of AI runs is reached. Try again tomorrow.', queue_full: 'The agent computer is busy. Try again later.', no_such_problem: 'That problem isn’t in the saved review anymore.', enough_solutions: 'This problem already has 6 solutions.', bad_request: 'Use 3 to 60 characters.' }[r.body.error];
     scoping[id] = { state: 'error', msg: why || (r.status === 0 ? 'Couldn’t reach the agent computer.' : r.status === 404 ? 'The agent computer needs an update before it can do this.' : 'That didn’t work.') };
     redraw(site);
   });
+  async function startAdd(site, key) {
+    const id = site + '|' + key;
+    scoping[id] = { state: 'wait', adding: true }; redraw(site);
+    const r = await agent('/rescope', { method: 'POST', body: JSON.stringify({ site, issueId: key, mode: 'add' }) });
+    if (r.status === 202 && r.body.jobId) { const j = scopeJobs.get(); j[id] = { jobId: String(r.body.jobId), adding: true }; scopeJobs.set(j); return pollScope(site, key, String(r.body.jobId)); }
+    const why = { sign_in: 'Sign in to do this.', busy: 'Another review or update is running. Try again when it finishes.', daily_limit: 'The daily limit of AI runs is reached. Try again tomorrow.', queue_full: 'The agent computer is busy. Try again later.', no_such_problem: 'That problem isn’t in the saved review anymore.', enough_solutions: 'This problem already has 6 solutions.' }[r.body.error];
+    scoping[id] = { state: 'error', msg: why || (r.status === 0 ? 'Couldn’t reach the agent computer.' : r.status === 404 ? 'The agent computer needs an update before it can do this.' : 'That didn’t work.') };
+    redraw(site);
+  }
   document.addEventListener('click', e => {
+    const more = e.target.closest('[data-scope-add]');
+    if (more) { startAdd(more.dataset.site, more.dataset.scopeAdd); return; }
     const ed = e.target.closest('[data-scope-edit]');
     if (ed) { scoping[ed.dataset.site + '|' + ed.dataset.scopeEdit] = { state: 'edit' }; redraw(ed.dataset.site); setTimeout(() => document.querySelector(`[data-scope-form="${ed.dataset.scopeEdit}"] input`)?.focus()); return; }
     const cn = e.target.closest('[data-scope-cancel]');
