@@ -236,6 +236,7 @@
   const unmarkRestored = (site, key) => { const all = jget(RESTORED_KEY); if (all[site]) { delete all[site][key]; jset(RESTORED_KEY, all); } };
   const SEV_ORDER = ['Critical', 'High', 'Medium', 'Low'];
   const FILTER = { sev: '', loc: '', kpi: '', st: '' };
+  let VIEW = 'queue'; // the Dashboard shows the Queue, or History (everything your team has set to Live)
   const FILTER_LABEL = { sev: 'priorities', loc: 'locations', kpi: 'KPIs', st: 'statuses' };
 
   const groupsOf = a => {
@@ -327,7 +328,9 @@
     const pill = $('#live-ai-pill'), bar = $('#q-filters');
     if (!a) { pill.classList.add('hidden'); bar && (bar.innerHTML = ''); renderTrash(); window.dispatchEvent(new Event('kd-opportunities')); return; }
     const trash = trashOf(a.site), recent = restoredKeys(a.site);
-    const live = groupsOf(a).filter(g => !trash[g.key]);
+    const every = groupsOf(a).filter(g => !trash[g.key]);
+    const hist = every.filter(g => g.st === 'Live'), queue = every.filter(g => g.st !== 'Live');
+    const live = VIEW === 'history' ? hist : queue;
     ['sev', 'loc', 'kpi', 'st'].forEach(k => { if (FILTER[k] && !live.some(g => g[k] === FILTER[k])) FILTER[k] = ''; });
     const shown = live.filter(g => ['sev', 'loc', 'kpi', 'st'].every(k => !FILTER[k] || g[k] === FILTER[k]));
     const nCm = live.reduce((n, g) => n + g.cms.length, 0);
@@ -337,12 +340,13 @@
     const sevs = uniq('sev').sort((x, y) => SEV_ORDER.indexOf(x) - SEV_ORDER.indexOf(y));
     const nTrash = Object.keys(trash).filter(k => groupsOf(a).some(g => g.key === k)).length;
     const filtering = FILTER.sev || FILTER.loc || FILTER.kpi || FILTER.st;
-    bar.innerHTML = `<i data-icon="funnel text-gray-400" s="13"></i>${sel('q-f-sev', 'sev', 'All priorities', sevs)}${sel('q-f-loc', 'loc', 'All locations', uniq('loc'))}${sel('q-f-kpi', 'kpi', 'All KPI impacts', uniq('kpi'))}${window.kdTracker ? sel('q-f-st', 'st', 'All statuses', uniq('st')) : ''}
+    const tabBtn = (k, l, n) => `<button type="button" role="tab" data-qview="${k}" aria-selected="${VIEW === k}" class="pb-2 text-sm whitespace-nowrap ${VIEW === k ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-800'}">${l} <span class="text-xs ${VIEW === k ? 'text-blue-600' : 'text-gray-400'}">${n}</span></button>`;
+    bar.innerHTML = `${window.kdTracker ? `<div role="tablist" class="flex gap-5 w-full border-b border-gray-100 -mx-0.5 px-0.5 mb-1">${tabBtn('queue', 'Queue', queue.length)}${tabBtn('history', 'History', hist.length)}</div>` : ''}<i data-icon="funnel text-gray-400" s="13"></i>${sel('q-f-sev', 'sev', 'All priorities', sevs)}${sel('q-f-loc', 'loc', 'All locations', uniq('loc'))}${sel('q-f-kpi', 'kpi', 'All KPI impacts', uniq('kpi'))}${window.kdTracker ? sel('q-f-st', 'st', 'All statuses', uniq('st')) : ''}
       ${filtering ? '<button type="button" data-qf-clear class="text-xs text-blue-600 hover:underline">Clear filters</button>' : ''}
       <span class="text-xs text-gray-400 ml-auto" aria-live="polite">Showing ${shown.length} of ${live.length}</span>
       <a href="#/trash" class="text-xs text-gray-500 hover:text-gray-800 inline-flex items-center gap-1"><i data-icon="trash-2" s="12"></i>Trash${nTrash ? ` (${nTrash})` : ''}</a>`;
     const rows = shown.length ? shown.map(g => cardHtml(a, g, recent.includes(g.key))).join('')
-      : `<p data-ai class="px-4 py-8 text-center text-sm text-gray-400">${live.length ? 'No opportunities match these filters.' : 'Every opportunity is in the Trash.'}</p>`;
+      : `<p data-ai class="px-4 py-8 text-center text-sm text-gray-400">${live.length ? 'No opportunities match these filters.' : VIEW === 'history' ? 'Nothing has gone live yet. When your team sets a card to Live, it moves here with its results.' : hist.length ? 'Everything in your queue has gone live. See History.' : 'Every opportunity is in the Trash.'}</p>`;
     $('#live-rows').insertAdjacentHTML('afterbegin', rows);
     icons();
     renderTrash();
@@ -379,6 +383,8 @@
     } else if (e.target.matches('input[data-restore]')) syncRestoreBtn();
   });
   document.addEventListener('click', async e => {
+    const vw = e.target.closest('[data-qview]');
+    if (vw) { VIEW = vw.dataset.qview; FILTER.sev = FILTER.loc = FILTER.kpi = FILTER.st = ''; const a = analysisFor(domainOf(store.get() || '')); if (a) renderLive(a.site); return; }
     if (e.target.closest('[data-qf-clear]')) {
       FILTER.sev = FILTER.loc = FILTER.kpi = FILTER.st = '';
       const a = analysisFor(domainOf(store.get() || '')); if (a) renderLive(a.site);
@@ -674,6 +680,8 @@
 
   /* ---------- Coach Mark Studio lives in studio.js ---------- */
   // For the Impact tracker on the Dashboard: the opportunities shown now (not in the Trash)
+  // a card moves to or from History when its status becomes, or stops being, Live
+  window.addEventListener('kd-live-change', () => { const a = analysisFor(domainOf(store.get() || '')); if (a) renderLive(a.site); });
   window.kdOpportunities = () => {
     const a = analysisFor(domainOf(store.get() || '')); if (!a) return [];
     const trash = trashOf(a.site);

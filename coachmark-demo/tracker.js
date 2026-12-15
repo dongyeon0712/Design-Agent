@@ -159,22 +159,26 @@
     const f = e.target.closest && e.target.closest('[data-f]'), box = f && f.closest('[data-tk]'); if (!f || !box) return;
     const k = box.dataset.tk, all = load(), it = all[k] || { status: 'todo' }, name = f.dataset.f;
     const o = reg[k] || { title: '' }, me = window.kdTeam && kdTeam.me && kdTeam.me();
+    const wasLive = it.status === 'live';
     if (name === 'status') {
       it.status = f.value;
       if (f.value === 'live' && !it.liveOn) it.liveOn = today();
       it.log = [...(it.log || []), { s: f.value, at: Date.now(), by: me ? me.name : '' }].slice(-30);
-      window.kdNotify && kdNotify('alerts', 'Status updated', `${o.title}: ${label(f.value)}`, '#/', 'View');
+      window.kdNotify && kdNotify('alerts', 'Status updated', `${o.title}: ${label(f.value)}${f.value === 'live' ? '. Moved to History' : wasLive ? '. Moved back to the queue' : ''}`, '#/', 'View');
     } else if (name === 'shipped') it.shipped = f.value;
     else if (name === 'liveOn') it.liveOn = f.value;
     else it.hyp = { ...(it.hyp || {}), [name]: name === 'target' ? (f.value === '' ? '' : num(f.value)) : f.value };
     all[k] = it; save(all); refresh(k);
+    if (wasLive !== (it.status === 'live')) window.dispatchEvent(new Event('kd-live-change'));
   });
   document.addEventListener('click', e => {
     const box = e.target.closest('[data-rollout]'); if (!box) return;
     const k = box.dataset.tk;
     if (e.target.closest('[data-tr-reset]')) {
       if (!confirm('Reset tracking for this problem? Its status, expected result and history will be cleared.')) return;
+      const wasLive = get(k).status === 'live';
       const all = load(); delete all[k]; save(all); refresh(k);
+      if (wasLive) window.dispatchEvent(new Event('kd-live-change'));
     } else if (e.target.closest('[data-clear-ship]')) {
       const all = load(); if (all[k]) { delete all[k].shipped; save(all); refresh(k); }
     }
