@@ -322,6 +322,7 @@
     return out.length ? '# Company knowledge base (entered in kae.do)\n\n' + out.join('\n') : '';
   }
   window.kdKb = {
+    personas: () => (data.personas || []).map(p => String(p.name || '').trim()).filter(Boolean),
     tree: () => JSON.parse(JSON.stringify(data.goals || [])),
     designLinks: () => Object.keys(LINKS).map(linkOf).filter(Boolean),
     missing,
