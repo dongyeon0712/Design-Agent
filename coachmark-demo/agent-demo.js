@@ -164,7 +164,10 @@
   const lc = t => { t = String(t || '').trim(); return t ? t.charAt(0).toLowerCase() + t.slice(1) : ''; };
   // The "Proposed solution" panel that opens under an issue row and pushes the table down
   function detailBox(a, cms, readonly, sticky) {
+    const g = !readonly && trackerOn() ? groupsOf(a).find(x => x.key === (cms[0].issueId || cms[0].id)) : null, opp = g && oppOf(a, g);
+    const tabs = opp ? `<div class="flex gap-5 px-4 pt-2 border-b border-gray-100" role="tablist">${[['solutions', 'Solutions'], ['rollout', 'Rollout and results']].map(([k, l], i) => `<button type="button" role="tab" data-dtab="${k}" aria-selected="${i === 0}" class="pb-2 text-sm whitespace-nowrap ${i === 0 ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500'}">${l}</button>`).join('')}</div>` : '';
     return `<div class="border border-gray-200 rounded bg-white" style="${sticky ? 'position: sticky; left: 16px; width: var(--qw, 100%);' : ''}">
+        ${tabs}<div data-pane="solutions">
         <p class="px-4 pt-3 text-sm text-gray-900" style="font-weight: 600;">Proposed solution${cms.length > 1 ? 's' : ''}</p>
         ${(cms[0].issueDetail || (cms[0].issue && cms[0].issue.length > 60 ? cms[0].issue : '')) ? `<p class="px-4 pt-1 text-xs text-gray-600"><span class="text-gray-400">The problem: </span>${esc(cms[0].issueDetail || cms[0].issue)}</p>` : ''}
         <p class="px-4 pb-2 text-xs text-gray-400">${readonly ? 'Restore this opportunity to generate a design.' : (cms.length > 1 ? 'Tick the ones you want to go with. ' : '') + 'The design appears after you generate.'}</p>
@@ -178,18 +181,27 @@
               <span class="block text-xs text-gray-500 mt-1.5"><i data-icon="map-pin inline -mt-0.5" s="11"></i> Where to put it: <span class="text-gray-800" style="font-weight: 500;">${esc(cm.page)}</span></span>
             </span></label>`).join('')}</div>
         ${readonly ? '' : `<div class="flex justify-end px-4 py-3 border-t border-gray-100"><button type="button" data-generate data-site="${esc(a.site)}" class="text-xs bg-blue-600 text-white rounded px-3 py-2 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-default"${cms.length === 1 ? '' : ' disabled'}>Generate + open in Studio</button></div>`}
+        </div>
+        ${opp ? `<div data-pane="rollout" class="hidden px-4 py-4">${kdTracker.rollout(opp)}</div>` : ''}
       </div>`;
   }
   const detailRow = (a, cms, colspan, readonly) => `<tr data-ai data-detail="${esc(cms.map(c => c.id).join(','))}" style="background: #fafcff;"><td colspan="${colspan}" class="px-4 pb-4 pt-1 border-b border-gray-100">${detailBox(a, cms, readonly, true)}</td></tr>`;
   document.addEventListener('change', e => {
     const d = e.target.closest && e.target.closest('[data-detail]');
-    if (d) d.querySelector('[data-generate]').disabled = !d.querySelector('input:checked');
+    if (d && d.querySelector('[data-generate]')) d.querySelector('[data-generate]').disabled = !d.querySelector('[data-pane="solutions"] input:checked');
   });
   document.addEventListener('click', e => {
+    const tab = e.target.closest('[data-dtab]');
+    if (tab) {
+      const box = tab.closest('[data-detail]') || tab.closest('.border');
+      box.querySelectorAll('[data-dtab]').forEach(b => { const on = b === tab; b.setAttribute('aria-selected', on); b.className = b.className.replace(/text-blue-600 border-b-2 border-blue-600|text-gray-500/, on ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500'); });
+      box.querySelectorAll('[data-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== tab.dataset.dtab));
+      return;
+    }
     const gen = e.target.closest('[data-generate]');
     if (gen) {
       const a = analysisFor(gen.dataset.site), d = gen.closest('[data-detail]');
-      const ids = d ? [...d.querySelectorAll('input:checked')].map(i => i.value) : [];
+      const ids = d ? [...d.querySelectorAll('[data-pane="solutions"] input:checked')].map(i => i.value) : [];
       if (!a || !ids.length) return;
       genSet(a.site, ids);
       location.hash = openLink(a.site, ids[0]);
@@ -223,8 +235,8 @@
   const markRestored = (site, keys) => { const all = jget(RESTORED_KEY); const r = all[site] || {}; keys.forEach(k => r[k] = Date.now()); all[site] = r; jset(RESTORED_KEY, all); };
   const unmarkRestored = (site, key) => { const all = jget(RESTORED_KEY); if (all[site]) { delete all[site][key]; jset(RESTORED_KEY, all); } };
   const SEV_ORDER = ['Critical', 'High', 'Medium', 'Low'];
-  const FILTER = { sev: '', loc: '', kpi: '' };
-  const FILTER_LABEL = { sev: 'priorities', loc: 'locations', kpi: 'KPIs' };
+  const FILTER = { sev: '', loc: '', kpi: '', st: '' };
+  const FILTER_LABEL = { sev: 'priorities', loc: 'locations', kpi: 'KPIs', st: 'statuses' };
 
   const groupsOf = a => {
     const groups = [];
@@ -234,9 +246,12 @@
       if (!g) groups.push(g = { key, cms: [] });
       g.cms.push(cm);
     });
-    groups.forEach(g => { const cm = g.cms[0]; g.cm = cm; g.sev = cm.severity || ''; g.loc = cm.issueLocation || cm.journey || ''; g.kpi = goalOf(cm); g.title = cm.issue && cm.issue.length <= 60 ? cm.issue : cm.name; g.detail = cm.issueDetail || (cm.issue && cm.issue.length > 60 ? cm.issue : ''); });
+    groups.forEach(g => { g.st = window.kdTracker ? kdTracker.label(kdTracker.status(a.site, g.key)) : ''; const cm = g.cms[0]; g.cm = cm; g.sev = cm.severity || ''; g.loc = cm.issueLocation || cm.journey || ''; g.kpi = goalOf(cm); g.title = cm.issue && cm.issue.length <= 60 ? cm.issue : cm.name; g.detail = cm.issueDetail || (cm.issue && cm.issue.length > 60 ? cm.issue : ''); });
     return groups;
   };
+
+  const oppOf = (a, g) => ({ site: a.site, key: g.key, title: g.title, kpi: g.kpi || '', expected: g.cm.expectedOutcome || '', solutions: g.cms.map(c => ({ id: c.id, name: c.name || c.id, page: c.page || '', how: c.suggestion || '', why: c.why || '' })) });
+  const trackerOn = () => !!window.kdTracker;
 
   // One table row for an issue. mode "dash" has View + delete; mode "trash" has a leading checkbox and a read-only View.
   const rowHtml = (a, g, mode, recent) => {
@@ -259,7 +274,8 @@
   const cardHtml = (a, g, recent) => {
     const cm = g.cm, conf = cm.confidence && Number.isFinite(+cm.confidence.percent) ? cm.confidence : null;
     const kpi = short(g.kpi);
-    return `<div data-ai data-card data-key="${esc(g.key)}" class="border border-gray-200 rounded hover:border-gray-300 transition-colors">
+    const opp = oppOf(a, g);
+    return `<div data-ai data-card data-key="${esc(g.key)}" data-tk="${esc(a.site + '|' + g.key)}" class="border border-gray-200 rounded hover:border-gray-300 transition-colors">
       <div class="flex flex-col lg:flex-row lg:items-center gap-3 p-4 cursor-pointer">
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-2 mb-1.5 flex-wrap">${sevPill(g.sev)}${g.loc ? `<span class="text-xs text-gray-500 border border-gray-100 rounded px-1.5 py-0.5">${esc(g.loc)}</span>` : ''}${recent ? '<span class="text-xs text-blue-600 bg-blue-50 border border-blue-100 rounded-full px-2">Recently restored</span>' : ''}</div>
@@ -271,17 +287,18 @@
             <p class="text-xs text-gray-400">Business impact</p>
             <p class="text-xs text-gray-800 leading-snug" style="font-weight: 500;" title="${esc(g.kpi)}">${kpi ? esc(kpi) : '—'}</p>
             ${cm.expectedOutcome ? `<p class="text-xs text-blue-600">Est. ${esc(cm.expectedOutcome)}</p>` : '<p class="text-xs text-gray-400">Lift not estimated</p>'}
+            <div data-actual>${trackerOn() ? kdTracker.actual(opp) : ''}</div>
           </div>
           <div class="px-3 py-2 border-l border-gray-200 text-center flex flex-col justify-center" style="min-width: 96px;" title="${esc(conf ? conf.basis : 'Scored only when your files report a measured result, such as an A/B test')}">
             <p class="text-xs text-gray-400">Confidence</p>
             <p class="${conf ? 'text-blue-600' : 'text-gray-300'}" style="font-weight: 700; font-size: 16px;">${conf ? Math.round(+conf.percent) + '%' : '—'}</p>
           </div>
         </div>
-        <div class="flex items-center gap-1.5 lg:shrink-0"><button type="button" data-view-menu="${g.cms.map(c => esc(c.id)).join(',')}" data-site="${esc(a.site)}" class="inline-flex items-center gap-1 text-xs border border-gray-200 bg-white rounded px-2.5 py-1.5 text-gray-700 hover:bg-gray-50" aria-expanded="false">${g.cms.length > 1 ? `${g.cms.length} solutions` : 'View'} <i data-icon="chevron-down" s="12"></i></button><button type="button" data-del="${esc(g.key)}" data-site="${esc(a.site)}" class="p-1.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50" aria-label="Delete: ${esc(g.title)}"><i data-icon="trash-2" s="14"></i></button></div>
+        <div class="flex items-center gap-1.5 flex-wrap lg:shrink-0">${trackerOn() ? kdTracker.chip(opp) : ''}<button type="button" data-view-menu="${g.cms.map(c => esc(c.id)).join(',')}" data-site="${esc(a.site)}" class="inline-flex items-center gap-1 text-xs border border-gray-200 bg-white rounded px-2.5 py-1.5 text-gray-700 hover:bg-gray-50" aria-expanded="false">${g.cms.length > 1 ? `${g.cms.length} solutions` : 'View'} <i data-icon="chevron-down" s="12"></i></button><button type="button" data-del="${esc(g.key)}" data-site="${esc(a.site)}" class="p-1.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50" aria-label="Delete: ${esc(g.title)}"><i data-icon="trash-2" s="14"></i></button></div>
       </div></div>`;
   };
 
-  const sel = (id, key, all, vals) => `<select id="${id}" data-qf="${key}" aria-label="Filter by ${key === 'sev' ? 'priority' : key === 'loc' ? 'location' : 'KPI impact'}" class="text-xs border border-gray-200 rounded px-2 py-1.5 text-gray-600 bg-white" style="max-width: 240px;"><option value="">${all}</option>${vals.map(v => `<option value="${esc(v)}"${FILTER[key] === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
+  const sel = (id, key, all, vals) => `<select id="${id}" data-qf="${key}" aria-label="Filter by ${key === 'sev' ? 'priority' : key === 'loc' ? 'location' : key === 'st' ? 'status' : 'KPI impact'}" class="text-xs border border-gray-200 rounded px-2 py-1.5 text-gray-600 bg-white" style="max-width: 240px;"><option value="">${all}</option>${vals.map(v => `<option value="${esc(v)}"${FILTER[key] === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
 
   function confirmBox({ title, body, yes, danger }) {
     return new Promise(resolve => {
@@ -311,16 +328,16 @@
     if (!a) { pill.classList.add('hidden'); bar && (bar.innerHTML = ''); renderTrash(); window.dispatchEvent(new Event('kd-opportunities')); return; }
     const trash = trashOf(a.site), recent = restoredKeys(a.site);
     const live = groupsOf(a).filter(g => !trash[g.key]);
-    ['sev', 'loc', 'kpi'].forEach(k => { if (FILTER[k] && !live.some(g => g[k] === FILTER[k])) FILTER[k] = ''; });
-    const shown = live.filter(g => ['sev', 'loc', 'kpi'].every(k => !FILTER[k] || g[k] === FILTER[k]));
+    ['sev', 'loc', 'kpi', 'st'].forEach(k => { if (FILTER[k] && !live.some(g => g[k] === FILTER[k])) FILTER[k] = ''; });
+    const shown = live.filter(g => ['sev', 'loc', 'kpi', 'st'].every(k => !FILTER[k] || g[k] === FILTER[k]));
     const nCm = live.reduce((n, g) => n + g.cms.length, 0);
     pill.textContent = `${live.length} issue${live.length === 1 ? '' : 's'} · ${nCm} suggestion${nCm === 1 ? '' : 's'}`;
     pill.classList.remove('hidden');
     const uniq = k => [...new Set(live.map(g => g[k]).filter(Boolean))];
     const sevs = uniq('sev').sort((x, y) => SEV_ORDER.indexOf(x) - SEV_ORDER.indexOf(y));
     const nTrash = Object.keys(trash).filter(k => groupsOf(a).some(g => g.key === k)).length;
-    const filtering = FILTER.sev || FILTER.loc || FILTER.kpi;
-    bar.innerHTML = `<i data-icon="funnel text-gray-400" s="13"></i>${sel('q-f-sev', 'sev', 'All priorities', sevs)}${sel('q-f-loc', 'loc', 'All locations', uniq('loc'))}${sel('q-f-kpi', 'kpi', 'All KPI impacts', uniq('kpi'))}
+    const filtering = FILTER.sev || FILTER.loc || FILTER.kpi || FILTER.st;
+    bar.innerHTML = `<i data-icon="funnel text-gray-400" s="13"></i>${sel('q-f-sev', 'sev', 'All priorities', sevs)}${sel('q-f-loc', 'loc', 'All locations', uniq('loc'))}${sel('q-f-kpi', 'kpi', 'All KPI impacts', uniq('kpi'))}${window.kdTracker ? sel('q-f-st', 'st', 'All statuses', uniq('st')) : ''}
       ${filtering ? '<button type="button" data-qf-clear class="text-xs text-blue-600 hover:underline">Clear filters</button>' : ''}
       <span class="text-xs text-gray-400 ml-auto" aria-live="polite">Showing ${shown.length} of ${live.length}</span>
       <a href="#/trash" class="text-xs text-gray-500 hover:text-gray-800 inline-flex items-center gap-1"><i data-icon="trash-2" s="12"></i>Trash${nTrash ? ` (${nTrash})` : ''}</a>`;
@@ -363,7 +380,7 @@
   });
   document.addEventListener('click', async e => {
     if (e.target.closest('[data-qf-clear]')) {
-      FILTER.sev = FILTER.loc = FILTER.kpi = '';
+      FILTER.sev = FILTER.loc = FILTER.kpi = FILTER.st = '';
       const a = analysisFor(domainOf(store.get() || '')); if (a) renderLive(a.site);
       return;
     }
