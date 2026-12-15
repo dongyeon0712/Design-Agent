@@ -308,7 +308,7 @@
     $$('#live-rows [data-ai]').forEach(r => r.remove());
     const a = domain && analysisFor(domain);
     const pill = $('#live-ai-pill'), bar = $('#q-filters');
-    if (!a) { pill.classList.add('hidden'); bar && (bar.innerHTML = ''); renderTrash(); return; }
+    if (!a) { pill.classList.add('hidden'); bar && (bar.innerHTML = ''); renderTrash(); window.dispatchEvent(new Event('kd-opportunities')); return; }
     const trash = trashOf(a.site), recent = restoredKeys(a.site);
     const live = groupsOf(a).filter(g => !trash[g.key]);
     ['sev', 'loc', 'kpi'].forEach(k => { if (FILTER[k] && !live.some(g => g[k] === FILTER[k])) FILTER[k] = ''; });
@@ -329,6 +329,7 @@
     $('#live-rows').insertAdjacentHTML('afterbegin', rows);
     icons();
     renderTrash();
+    window.dispatchEvent(new Event('kd-opportunities'));
   }
 
   function renderTrash() {
@@ -655,6 +656,12 @@
   }
 
   /* ---------- Coach Mark Studio lives in studio.js ---------- */
+  // For the Impact tracker on the Dashboard: the opportunities shown now (not in the Trash)
+  window.kdOpportunities = () => {
+    const a = analysisFor(domainOf(store.get() || '')); if (!a) return [];
+    const trash = trashOf(a.site);
+    return groupsOf(a).filter(g => !trash[g.key]).map(g => ({ site: a.site, key: g.key, title: g.title, kpi: g.kpi || '', expected: g.cm.expectedOutcome || '' }));
+  };
   window.kdCtx = { $, $$, esc, icons, analysisFor, openLink, sevPill, studioList, httpUrl, confirmBox };
   const openCM = (site, id) => { if (window.kdStudio) window.kdStudio.open(site, id); else window.kdPendingOpen = [site, id]; };
 

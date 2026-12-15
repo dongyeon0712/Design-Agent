@@ -193,6 +193,8 @@
         <div id="q-filters" class="px-4 py-3 border-b border-gray-100 flex flex-wrap items-center gap-2"></div>
         <div id="live-rows" class="p-4 space-y-3"></div>
       </div>
+      <!-- Impact tracker: rollout status and before/after results (tracker.js) -->
+      <div id="tracker-card" class="hidden"></div>
     </div>
 
     <!-- Right rail -->
@@ -804,6 +806,7 @@ $$('[data-acc]').forEach(b => b.addEventListener('click', () => {
 <script src="platform.js"></script>
 <script src="kb.js"></script>
 <script src="analytics.js"></script>
+<script src="tracker.js"></script>
 <script src="admin.js"></script>
 <script src="workspace.js"></script>
 <script src="agent-demo.js"></script>

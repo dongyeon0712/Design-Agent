@@ -59,7 +59,9 @@
   // For agent-demo.js: the metrics files as CSV text, to send to the agent with Review with AI
   const csvCell = v => /[",\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
   window.kdMetricsFiles = () => files.map(f => ({ name: f.name, csv: [f.headers.join(','), ...f.rows.map(r => f.headers.map(h => csvCell(r[h] ?? '')).join(','))].join('\n') + '\n' }));
-  const changed = () => { save(files); renderList(); renderAnalytics(); renderDashboard(); };
+  // Real files only (never the sample), for the Impact tracker
+  window.kdMetricData = () => files.map(f => ({ name: f.name, headers: f.headers, rows: f.rows }));
+  const changed = () => { save(files); renderList(); renderAnalytics(); renderDashboard(); window.dispatchEvent(new Event('kd-metrics')); };
 
   /* ---------- Knowledge Base → Company metrics upload ---------- */
   const box = $('#metrics-upload');

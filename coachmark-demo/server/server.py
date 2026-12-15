@@ -317,7 +317,7 @@ MAX_TEAM_BODY = 8 * 1024 * 1024
 MAX_SHARED_VALUE = 3 * 1024 * 1024
 # only these pieces of the page's saved work are shared
 SHARED_KEYS = {"kae.product", "kae.kb-v1", "kae.generated-v1", "kae.trash-v1", "kae.restored-v1",
-               "kae.variants-v1", "kae.workspace-v1", "kd-metrics-v1", "kae.notifications-v1", "kae.platform-v1"}
+               "kae.variants-v1", "kae.workspace-v1", "kd-metrics-v1", "kae.notifications-v1", "kae.platform-v1", "kae.tracker-v1"}
 EMAIL_RE = re.compile(r"^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$")
 
 
@@ -342,7 +342,8 @@ ROLES = ("Admin", "Product Manager", "Product Designer", "UX Writer", "Developer
 # what each shared piece is called in the audit log
 SHARED_NAMES = {"kae.product": "Website address", "kae.kb-v1": "Knowledge Base", "kae.generated-v1": "AI suggestions",
                 "kae.trash-v1": "Trash", "kae.restored-v1": "Restored suggestions", "kae.variants-v1": "Coach mark designs",
-                "kae.workspace-v1": "Workspace", "kd-metrics-v1": "Analytics files", "kae.platform-v1": "Platform Setup"}
+                "kae.workspace-v1": "Workspace", "kd-metrics-v1": "Analytics files", "kae.platform-v1": "Platform Setup",
+                "kae.tracker-v1": "Impact tracker"}
 
 
 def audit(c, who, kind, action, target=""):
