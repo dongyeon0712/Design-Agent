@@ -29,7 +29,7 @@
   const doc = o => get(keyOf(o)).doc || {};
   const money = d => d.actual ? `${esc(d.actual)}${d.unit ? ' ' + esc(d.unit) : ''}` : '';
   const actual = o => { const d = doc(o); return d.actual ? `<p class="text-xs text-blue-600" style="font-weight: 500;">Actual: ${money(d)}</p>` : ''; };
-  const recordBtn = o => `<button type="button" data-rec-toggle="${esc(keyOf(o))}" aria-expanded="${recOpen.has(keyOf(o))}" class="text-sm text-gray-700 border border-gray-200 rounded px-3 py-1.5 bg-white hover:bg-gray-50">Results record</button>`;
+  const recordBtn = o => `<button type="button" data-rec-toggle="${esc(keyOf(o))}" aria-expanded="${recOpen.has(keyOf(o))}" class="inline-flex items-center gap-1 text-xs border border-gray-200 bg-white rounded px-2.5 py-1.5 text-gray-700 hover:bg-gray-50 [&[aria-expanded=true]_svg]:rotate-180" aria-haspopup="true">Results record <i data-icon="chevron-down" s="12"></i></button>`;
   const recOpen = new Set();
   const field = (name, label, val, kind, ph) => `<label class="block text-xs text-gray-500">${label}${kind === 'area'
     ? `<textarea data-rf="${name}" rows="3" placeholder="${esc(ph || '')}" class="mt-1 w-full text-sm border border-gray-200 rounded px-2 py-2 bg-white text-gray-800">${esc(val || '')}</textarea>`
