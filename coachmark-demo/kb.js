@@ -56,7 +56,10 @@
       ['Returns and support', 'Order history → Start return → Contact support'],
     ].map(([name, steps]) => s({ name, steps })),
     design: { link: '' },
-    compliance: ['HIPAA', 'SOC 2 Type II', 'GDPR', 'ISO 27001'].map(name => ({ name, status: '', date: '', note: '' })),
+    // Example statuses, made up to show the shape. They are never sent to the AI until someone edits them.
+    compliance: [['HIPAA', 'Does not apply', '', 'Not a healthcare company'], ['SOC 2 Type II', 'In progress', '2027-03-31', 'Audit window opens in Q1'],
+      ['GDPR', 'In progress', '2027-01-31', 'Cookie consent and data requests being set up'], ['ISO 27001', 'Required, not started', '', 'Planned after SOC 2']]
+      .map(([name, status, date, note]) => ({ name, status, date, note, sample: true })),
     ai: { model: 'default', creativity: 'balanced', depth: 'standard', format: 'structured', saved: false },
   });
 
@@ -84,6 +87,14 @@
     if (!Array.isArray(data.goals) || !data.goals.some(untouched)) return;
     const fresh = DEF().goals; let put = false;
     data.goals = data.goals.flatMap(g => untouched(g) ? (put ? [] : (put = true, fresh)) : [g]);
+  })();
+  // Older saves: fill the example numbers and compliance into entries that are still blank (what the team typed is never overwritten)
+  (() => {
+    const fresh = DEF(), byName = {};
+    const walk = (list, f) => (list || []).forEach(x => { f(x); ['kpis', 'metrics', 'guardrails'].forEach(c => walk(x[c], f)); });
+    walk(fresh.goals, x => { byName[x.name] = x; });
+    walk(data.goals, x => { const e = byName[x.name]; if (e && x.sample !== undefined) { if (!x.baseline && !x.target) { x.baseline = e.baseline; x.target = e.target; } } });
+    if (Array.isArray(data.compliance) && data.compliance.every(c => !c.status && !c.date && !c.note && !c.sample)) data.compliance = fresh.compliance;
   })();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
 
@@ -214,7 +225,7 @@
   /* ---------- Governance and AI settings ---------- */
   function governance() {
     const comp = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${data.compliance.map((c, i) => `<div class="border border-gray-200 rounded p-3 space-y-2">
-      <div class="flex items-center gap-2">${ic(c.status === 'Certified' ? 'shield-check' : 'shield', 14, c.status === 'Certified' ? 'text-blue-600' : 'text-gray-400')}<span class="text-sm text-gray-800" style="font-weight:600;">${esc(c.name)}</span></div>
+      <div class="flex items-center gap-2">${ic(c.status === 'Certified' ? 'shield-check' : 'shield', 14, c.status === 'Certified' ? 'text-blue-600' : 'text-gray-400')}<span class="text-sm text-gray-800" style="font-weight:600;">${esc(c.name)}</span>${sampleChip(c)}</div>
       ${field('Status', `compliance.${i}.status`, c.status, { aria: c.name + ' status', options: [...none('Not set'), ...same(['Certified', 'In progress', 'Required, not started', 'Does not apply'])] })}
       <div class="grid grid-cols-2 gap-2">${field('Date', `compliance.${i}.date`, c.date, { type: 'date', aria: c.name + ' date' })}${field('Note', `compliance.${i}.note`, c.note, { aria: c.name + ' note' })}</div></div>`).join('')}</div>`;
     const ai = data.ai;
@@ -305,7 +316,7 @@
       own(data.goals).flatMap(g => [`- North Star: ${g.name}${g.target ? `, target ${g.target}` : ''}${g.period ? `, by ${g.period}` : ''}`, ...tree(g.kpis, 0)]));
     sec('Personas', own(data.personas).map(p => `- ${p.name} (${p.users || 'number unknown'} users, ${p.platform}): ${p.about}`));
     sec('User journeys', own(data.journeys).map(j => `- ${j.name}: ${j.steps}`));
-    sec('Compliance', data.compliance.filter(c => c.status || c.note).map(c => `- ${c.name}: ${c.status || 'not set'} ${c.date} ${c.note}`));
+    sec('Compliance', data.compliance.filter(c => !c.sample && (c.status || c.note)).map(c => `- ${c.name}: ${c.status || 'not set'} ${c.date} ${c.note}`));
     return out.length ? '# Company knowledge base (entered in kae.do)\n\n' + out.join('\n') : '';
   }
   window.kdKb = {
