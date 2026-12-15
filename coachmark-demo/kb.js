@@ -11,8 +11,36 @@
 
   const DEF = () => ({
     // North Star → KPIs → metrics → guardrails. Only the North Star is required.
+    // Example numbers for a checkout-focused online store. They are made up to show the shape, and are never sent to the AI.
     goals: [s({ name: 'Raise checkout completion', target: '+5%', period: 'Q1 2027', kpis: [
-      s({ name: 'Checkout conversion rate', metrics: [s({ name: 'Add-to-cart rate', guardrails: [s({ name: 'Error rate' }), s({ name: 'Page load time' })] })] }),
+      s({ name: 'Checkout conversion rate', baseline: '2.8%', target: '3.4%', metrics: [
+        s({ name: 'Add-to-cart rate', baseline: '8.5%', target: '10%', guardrails: [
+          s({ name: 'Page load time (p75)', baseline: '2.1 s', target: 'Under 2.5 s' }),
+          s({ name: 'Checkout error rate', baseline: '0.6%', target: 'Under 1%' }),
+          s({ name: 'Mobile bounce rate', baseline: '41%', target: 'Under 45%' }),
+          s({ name: 'Return rate', baseline: '5.2%', target: 'Under 6%' }),
+          s({ name: 'Support tickets per 1,000 orders', baseline: '9', target: 'Under 12' }),
+        ] }),
+        s({ name: 'Cart-to-checkout start rate', baseline: '48%', target: '55%', guardrails: [
+          s({ name: 'Average order value', baseline: '$85', target: 'At least $82' }),
+          s({ name: 'Payment failure rate', baseline: '1.8%', target: 'Under 2.5%' }),
+          s({ name: 'Time on the cart page', baseline: '70 s', target: 'Under 90 s' }),
+        ] }),
+      ] }),
+      s({ name: 'Checkout abandonment rate', baseline: '71%', target: '64%', metrics: [
+        s({ name: 'Shipping step drop-off', baseline: '18%', target: '12%', guardrails: [
+          s({ name: 'Address error rate', baseline: '2.4%', target: 'Under 3%' }),
+          s({ name: 'Delivery promise accuracy', baseline: '97.8%', target: 'At least 97%' }),
+          s({ name: 'Shipping step completion time', baseline: '52 s', target: 'Under 60 s' }),
+          s({ name: 'Shipping cost complaints per 1,000 orders', baseline: '3', target: 'Under 5' }),
+        ] }),
+        s({ name: 'Payment step drop-off', baseline: '14%', target: '10%', guardrails: [
+          s({ name: 'Chargeback rate', baseline: '0.3%', target: 'Under 0.5%' }),
+          s({ name: 'Refund rate', baseline: '3.1%', target: 'Under 4%' }),
+          s({ name: 'Payment page error rate', baseline: '0.7%', target: 'Under 1%' }),
+          s({ name: 'Failed card retries per order', baseline: '0.12', target: 'Under 0.2' }),
+        ] }),
+      ] }),
     ] })],
     personas: [
       s({ name: 'First-Time Buyers', users: '8,700', about: 'Making a first purchase within 7 days of signing up.', platform: 'Phone and computer' }),
@@ -94,6 +122,9 @@
         <div class="flex items-center gap-2">
           ${titled(level.label, `<input data-f="${path}.${i}.name" value="${esc(x.name)}" placeholder="${level.hint}" class="${inputCls} py-2">`, 'flex-1')}
           ${sampleChip(x)}${iconBtn(`data-del="${path}.${x.id}"`, 'trash-2', `Delete ${level.label} ${x.name}`)}</div>
+        <div class="grid grid-cols-2 gap-2 mt-1.5 max-w-md">
+          ${titled('Now', `<input data-f="${path}.${i}.baseline" value="${esc(x.baseline || '')}" placeholder="Today’s number" class="${inputCls} py-2">`)}
+          ${titled(depth === 2 ? 'Limit' : 'Goal', `<input data-f="${path}.${i}.target" value="${esc(x.target || '')}" placeholder="${depth === 2 ? 'Must stay within' : 'Number to reach'}" class="${inputCls} py-2">`)}</div>
         ${next ? `<div class="pl-2.5 sm:pl-3 sm:ml-6 border-l-2 border-gray-100 mt-1.5">${branch(x[next.key] || [], `${path}.${i}.${next.key}`, depth + 1, sampleParent)}</div>` : ''}</div>`).join('');
     return `<div class="space-y-1.5">${rows}${sampleParent ? '' : addChild(path, level.label)}</div>`;
   }
@@ -260,7 +291,7 @@
     const sec = (title, lines) => { if (lines.length) out.push(`## ${title}\n${lines.join('\n')}\n`); };
     const tree = (items, depth) => own(items || []).flatMap(x => {
       const next = LEVELS[depth + 1];
-      return [`${'  '.repeat(depth + 1)}- ${LEVELS[depth].label}: ${x.name}`, ...(next ? tree(x[next.key], depth + 1) : [])];
+      return [`${'  '.repeat(depth + 1)}- ${LEVELS[depth].label}: ${x.name}${x.baseline || x.target ? ` (${x.baseline ? 'now ' + x.baseline : ''}${x.baseline && x.target ? ', ' : ''}${x.target ? (depth === 2 ? 'limit ' : 'goal ') + x.target : ''})` : ''}`, ...(next ? tree(x[next.key], depth + 1) : [])];
     });
     sec('North Star goals (with their KPIs, metrics and guardrails; guardrails must not get worse)',
       own(data.goals).flatMap(g => [`- North Star: ${g.name}${g.target ? `, target ${g.target}` : ''}${g.period ? `, by ${g.period}` : ''}`, ...tree(g.kpis, 0)]));
