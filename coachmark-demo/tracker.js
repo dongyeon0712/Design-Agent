@@ -98,18 +98,22 @@
   const reg = {};
   const get = k => load()[k] || { status: 'todo' };
   const CHIP_ON = 'text-blue-600 bg-blue-50 border-blue-100', CHIP_OFF = 'text-gray-600 bg-white border-gray-200';
+  const statusOptions = it => STATUS.map(([v, l]) => `<option value="${v}"${v === (it.status || 'todo') ? ' selected' : ''}>${v === 'live' && it.liveOn ? 'Live since ' + esc(day(it.liveOn)) : l}</option>`).join('');
+  const shipped = o => { const s = (o.solutions || []).find(x => x.id === get(keyOf(o)).shipped); return s ? s.name : ''; };
   const chip = o => {
     const k = keyOf(o); reg[k] = o;
     const s = get(k).status || 'todo';
-    return `<select data-f="status" data-tk="${esc(k)}" aria-label="Status of: ${esc(o.title)}" class="text-xs rounded-full px-2.5 py-1.5 border ${s === 'live' ? CHIP_ON : CHIP_OFF}">${STATUS.map(([v, l]) => `<option value="${v}"${v === s ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+    return `<select data-f="status" data-tk="${esc(k)}" aria-label="Status of: ${esc(o.title)}" class="text-xs rounded-full px-2.5 py-1.5 border ${s === 'live' ? CHIP_ON : CHIP_OFF}">${statusOptions(get(k))}</select>`;
   };
-  // the measured result, only when your files hold enough days either side of the day it went live
-  const actual = o => {
-    const it = get(keyOf(o)), r = compare(it);
-    if (r.state !== 'done' || r.change == null) return '';
-    const h = it.hyp || {};
-    return `<p class="text-xs ${r.verdict === 'wrong' ? 'text-gray-700' : 'text-blue-600'}" style="font-weight: 500;">Actual: ${r.change > 0 ? '+' : ''}${fmt(r.change)}% (${r.n} days)</p>`
-      + (h.target !== '' && h.target != null ? `<p class="text-xs text-gray-400">Expected: ${h.dir === 'down' ? 'down' : 'up'} ${esc(h.target)}%</p>` : '');
+  // The lines under "Business impact": what you expect, then what your files show once it is live
+  const impact = o => {
+    const it = get(keyOf(o)), h = it.hyp || {}, r = compare(it);
+    const mine = h.target !== '' && h.target != null && h.metric;
+    const expected = mine ? `<p class="text-xs text-gray-400">Expected: ${h.dir === 'down' ? 'down' : 'up'} ${esc(h.target)}%</p>`
+      : o.expected ? `<p class="text-xs text-blue-600">Est. ${esc(o.expected)}</p>` : '<p class="text-xs text-gray-400">Lift not estimated</p>';
+    const real = r.state === 'done' && r.change != null
+      ? `<p class="text-xs ${r.verdict === 'wrong' ? 'text-gray-700' : 'text-blue-600'}" style="font-weight: 500;">Actual: ${r.change < 0 ? 'down' : 'up'} ${Math.abs(r.change).toFixed(1)}% (${r.n} days)</p>` : '';
+    return expected + real;
   };
   function rollout(o) {
     const k = keyOf(o); reg[k] = o;
@@ -149,7 +153,9 @@
       if (card.dataset.tk !== k) return;
       const sel = card.querySelector('select[data-f="status"]');
       if (sel) { const live = (get(k).status || 'todo') === 'live'; sel.value = get(k).status || 'todo'; sel.className = sel.className.replace(CHIP_ON, '').replace(CHIP_OFF, '').trim() + ' ' + (live ? CHIP_ON : CHIP_OFF); }
-      const a = card.querySelector('[data-actual]'); if (a) a.innerHTML = actual(o);
+      const a = card.querySelector('[data-actual]'); if (a) a.innerHTML = impact(o);
+      const sh = card.querySelector('[data-shipped]'); if (sh) sh.innerHTML = shipped(o) ? ' · Shipped: ' + esc(shipped(o)) : '';
+      if (sel) sel.innerHTML = statusOptions(get(k));
       const p = card.querySelector('[data-rollout]'); if (p) p.outerHTML = rollout(o);
     });
   }
@@ -184,5 +190,5 @@
     }
   });
   window.addEventListener('kd-metrics', refreshAll);
-  window.kdTracker = { chip, actual, rollout, label, status: (site, key) => get(site + '|' + key).status || 'todo' };
+  window.kdTracker = { chip, impact, shipped, rollout, label, status: (site, key) => get(site + '|' + key).status || 'todo' };
 })();
