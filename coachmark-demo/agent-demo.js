@@ -65,7 +65,7 @@
       return {
         id: str(cm.id, 20).replace(/[^\w-]/g, '') || 'CM',
         // one problem can have several solutions: they share an issueId and show together in the Opportunity Queue
-        issueId: str(cm.issueId, 20).replace(/[^\w-]/g, ''), issue: str(cm.issue, 200), issueDetail: str(cm.issueDetail, 300), issueLocation: str(cm.issueLocation, 80), kpi: str(cm.kpi, 120),
+        issueId: str(cm.issueId, 20).replace(/[^\w-]/g, ''), kpiRef: str(cm.kpiRef, 20).replace(/[^\w-]/g, ''), issue: str(cm.issue, 200), issueDetail: str(cm.issueDetail, 300), issueLocation: str(cm.issueLocation, 80), kpi: str(cm.kpi, 120),
         expectedOutcome: str(cm.expectedOutcome, 120), affected: str(cm.affected, 60),
         confidence: cm.confidence && cm.confidence.kind === 'measured' && Number.isFinite(+cm.confidence.percent) && str(cm.confidence.basis, 200) ? { percent: num(cm.confidence.percent, 0, 100), basis: str(cm.confidence.basis, 200) } : null,
         // pictures of the real page on each device (only from the agent computer)
@@ -259,6 +259,7 @@
   const groupsOf = a => {
     const groups = [];
     a.interventions.forEach(cm => {
+      if (cm.kpiRef) return; // designs for a KPI live in the KPI section, not in the Opportunity Queue
       const key = cm.issueId || cm.id;
       let g = groups.find(x => x.key === key);
       if (!g) groups.push(g = { key, cms: [] });
@@ -776,7 +777,7 @@
     const trash = trashOf(a.site);
     return groupsOf(a).filter(g => !trash[g.key]).map(g => ({ site: a.site, key: g.key, title: g.title, kpi: g.kpi || '', expected: g.cm.expectedOutcome || '', solutions: g.cms.map(c => ({ id: c.id, name: c.name || c.id, page: c.page || '', how: c.suggestion || '', why: c.why || '' })) }));
   };
-  window.kdCtx = { $, $$, esc, icons, analysisFor, openLink, sevPill, studioList, httpUrl, confirmBox };
+  window.kdCtx = { $, $$, esc, icons, analysisFor, openLink, sevPill, studioList, httpUrl, confirmBox, agent, adopt, genSet, domainOf, store };
   const openCM = (site, id) => { if (window.kdStudio) window.kdStudio.open(site, id); else window.kdPendingOpen = [site, id]; };
 
   /* ---------- Routing + start-up ---------- */
@@ -784,6 +785,7 @@
     const [key, q] = location.hash.replace(/^#\/?/, '').split('?');
     if (key !== 'studio' || !q) return;
     const p = new URLSearchParams(q);
+    if (!p.get('site')) return;
     openCM(p.get('site'), p.get('cm'));
   }
   window.addEventListener('hashchange', fromHash);

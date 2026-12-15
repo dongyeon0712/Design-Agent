@@ -9,7 +9,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const AGENT = String(window.KAE_AGENT_URL || '').trim().replace(/\/+$/, '');
   const SHARED = new Set(['kae.product', 'kae.kb-v1', 'kae.generated-v1', 'kae.trash-v1', 'kae.restored-v1',
-    'kae.variants-v1', 'kae.workspace-v1', 'kd-metrics-v1', 'kae.notifications-v1', 'kae.platform-v1', 'kae.tracker-v1', 'kae.access-v1']);
+    'kae.variants-v1', 'kae.workspace-v1', 'kd-metrics-v1', 'kae.notifications-v1', 'kae.platform-v1', 'kae.tracker-v1', 'kae.access-v1', 'kae.kpicase-v1']);
   const SESSION = 'kae.team-session', META = 'kae.team-meta', NOTICE = 'kae.team-notice';
   const set0 = Storage.prototype.setItem, rm0 = Storage.prototype.removeItem;
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };

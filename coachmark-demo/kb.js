@@ -322,6 +322,7 @@
     return out.length ? '# Company knowledge base (entered in kae.do)\n\n' + out.join('\n') : '';
   }
   window.kdKb = {
+    tree: () => JSON.parse(JSON.stringify(data.goals || [])),
     designLinks: () => Object.keys(LINKS).map(linkOf).filter(Boolean),
     missing,
     file() { const t = markdown(); return t ? new File([t], 'kae-knowledge-base.md', { type: 'text/markdown' }) : null; },
