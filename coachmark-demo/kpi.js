@@ -70,8 +70,8 @@
             <p class="text-sm text-gray-900 mt-1" style="font-weight: 600;">${esc(it.name)}</p>
             <p class="text-xs text-gray-600 mt-0.5">${numbers(it)} · <span class="text-gray-500">${esc(howFar(it))}</span></p>
             ${it.path.filter(Boolean).length ? `<p class="text-xs text-gray-400 mt-0.5 break-words">${esc(it.path.filter(Boolean).join(' › '))}</p>` : ''}
+            <button type="button" data-kpi-toggle="${esc(it.key)}" aria-expanded="${openKey === it.key}" class="text-xs ${openKey === it.key ? 'bg-gray-100 border border-gray-200 text-gray-800' : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-gray-300'} rounded px-3 py-2 inline-flex items-center gap-1.5 mt-3">${openKey === it.key ? 'Close' : n ? 'View designs' : 'Write problem statement'} <i data-icon="${openKey === it.key ? 'chevron-up' : 'chevron-down'}" s="12"></i></button>
           </div>
-          <button type="button" data-kpi-toggle="${esc(it.key)}" aria-expanded="${openKey === it.key}" class="text-xs ${openKey === it.key ? 'bg-gray-100 border border-gray-200 text-gray-800' : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-gray-300'} rounded px-3 py-2 inline-flex items-center gap-1.5 flex-shrink-0">${openKey === it.key ? 'Close' : n ? 'View designs' : 'Write problem statement'} <i data-icon="${openKey === it.key ? 'chevron-up' : 'chevron-down'}" s="12"></i></button>
           ${openKey === it.key ? `<div class="w-full">${panelHtml(it)}</div>` : ''}</li>`; }).join('')}</ul>
       ${list.length > 5 ? `<div class="px-4 pb-4"><button type="button" data-kpi-more class="text-xs text-blue-600 hover:underline">${showAll ? 'Show fewer' : `Show all ${list.length}`}</button></div>` : ''}`;
     icons();
