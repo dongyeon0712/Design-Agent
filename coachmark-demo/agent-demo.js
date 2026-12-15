@@ -287,7 +287,7 @@
             <p class="${conf ? 'text-blue-600' : 'text-gray-300'}" style="font-weight: 700; font-size: 16px;">${conf ? Math.round(+conf.percent) + '%' : '—'}</p>
           </div>
         </div>
-      </div>${trackerOn() && g.st === 'Live' ? kdTracker.record(opp) : ''}</div>`;
+      </div>${trackerOn() && g.st === 'Live' ? kdTracker.glance(opp) + kdTracker.record(opp) : ''}</div>`;
   };
 
   const sel = (id, key, all, vals) => `<select id="${id}" data-qf="${key}" aria-label="Filter by ${key === 'sev' ? 'priority' : key === 'loc' ? 'location' : key === 'st' ? 'status' : 'KPI impact'}" class="text-xs border border-gray-200 rounded px-2 py-1.5 text-gray-600 bg-white" style="max-width: 240px;"><option value="">${all}</option>${vals.map(v => `<option value="${esc(v)}"${FILTER[key] === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`;

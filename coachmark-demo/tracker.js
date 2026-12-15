@@ -34,6 +34,21 @@
   const field = (name, label, val, kind, ph) => `<label class="block text-xs text-gray-500">${label}${kind === 'area'
     ? `<textarea data-rf="${name}" rows="3" placeholder="${esc(ph || '')}" class="mt-1 w-full text-sm border border-gray-200 rounded px-2 py-2 bg-white text-gray-800">${esc(val || '')}</textarea>`
     : `<input data-rf="${name}" type="${kind}" value="${esc(val || '')}" placeholder="${esc(ph || '')}" class="mt-1 w-full text-sm border border-gray-200 rounded px-2 py-2 bg-white text-gray-800">`}</label>`;
+  // the same facts as the form, in one line of tiles, for when the form is closed
+  const glance = o => {
+    const k = keyOf(o), d = doc(o), it = get(k), has = d.actual || d.hypothesis || d.source || d.notes;
+    const period = d.from || d.to ? [d.from, d.to].filter(Boolean).map(x => esc(day(x))).join(' to ') : '';
+    const tile = (l, v, hot) => `<div class="border border-gray-200 rounded px-3 py-2 bg-gray-50 min-w-0"><p class="text-xs text-gray-400">${l}</p><p class="text-sm ${hot ? 'text-blue-600' : 'text-gray-800'} break-words" style="font-weight: 500;">${v}</p></div>`;
+    return `<div data-glance data-tk="${esc(k)}" class="${has && !recOpen.has(k) ? '' : 'hidden '}border-t border-gray-100 px-4 py-3 space-y-2">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        ${tile('AI predicted', o.expected ? 'Est. ' + esc(o.expected) : 'No estimate', false)}
+        ${tile('Actual result', d.actual ? money(d) : 'Not recorded yet', !!d.actual)}
+        ${tile('Measured', period || (it.liveOn ? 'Live since ' + esc(day(it.liveOn)) : '—'), false)}
+      </div>
+      ${d.hypothesis ? `<p class="text-xs text-gray-500"><span class="text-gray-400">Hypothesis:</span> ${esc(d.hypothesis)}</p>` : ''}
+      ${d.source ? `<p class="text-xs text-gray-500"><span class="text-gray-400">Source:</span> ${esc(d.source)}</p>` : ''}
+    </div>`;
+  };
   const record = o => {
     const k = keyOf(o), d = doc(o), it = get(k), pred = o.expected ? 'Est. ' + esc(o.expected) : 'No estimate from the AI';
     return `<div data-rec data-tk="${esc(k)}" class="${recOpen.has(k) ? '' : 'hidden '}border-t border-gray-100 px-4 py-4 space-y-4 cursor-default">
@@ -60,6 +75,7 @@
     if (!p) return;
     const open = p.classList.toggle('hidden') === false; b.setAttribute('aria-expanded', open);
     open ? recOpen.add(k) : recOpen.delete(k);
+    const gl = card.querySelector('[data-glance]'); if (gl && reg[k]) gl.outerHTML = glance(reg[k]);
   });
   document.addEventListener('change', e => {
     const f = e.target.closest && e.target.closest('[data-rf]'), box = f && f.closest('[data-rec]'); if (!f || !box) return;
@@ -68,6 +84,7 @@
     all[k] = it; save(all);
     const msg = box.querySelector('[data-rec-msg]'); if (msg) msg.textContent = 'Saved';
     const card = box.closest('[data-card]'), a = card && card.querySelector('[data-actual]');
+    const gl = card && card.querySelector('[data-glance]'); if (gl && reg[k]) gl.outerHTML = glance(reg[k]);
     if (a && reg[k]) a.innerHTML = actual(reg[k]);
     const tiles = box.querySelectorAll('.bg-gray-50 p:last-child'); if (tiles[1]) { const d = it.doc; tiles[1].textContent = d.actual ? money(d).replace(/&amp;/g, '&') : 'Not recorded yet'; tiles[1].className = 'text-sm ' + (d.actual ? 'text-blue-600' : 'text-gray-400'); }
   });
@@ -84,5 +101,5 @@
     f.innerHTML = options(it);
     if (bucket(prev) !== bucket(f.value)) window.dispatchEvent(new Event('kd-live-change'));
   });
-  window.kdTracker = { chip, actual, record, recordBtn, label, status: (site, key) => get(site + '|' + key).status || 'todo' };
+  window.kdTracker = { chip, actual, glance, record, recordBtn, label, status: (site, key) => get(site + '|' + key).status || 'todo' };
 })();
