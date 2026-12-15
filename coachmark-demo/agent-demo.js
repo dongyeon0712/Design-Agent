@@ -165,7 +165,7 @@
   // The "Proposed solution" panel that opens under an issue row and pushes the table down
   function detailBox(a, cms, readonly, sticky) {
     const g = !readonly && trackerOn() ? groupsOf(a).find(x => x.key === (cms[0].issueId || cms[0].id)) : null, opp = g && oppOf(a, g);
-    const tabs = opp ? `<div class="flex gap-5 px-4 pt-2 border-b border-gray-100" role="tablist">${[['solutions', 'Solutions'], ['rollout', 'Rollout and results']].map(([k, l], i) => `<button type="button" role="tab" data-dtab="${k}" aria-selected="${i === 0}" class="pb-2 text-sm whitespace-nowrap ${i === 0 ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500'}">${l}</button>`).join('')}</div>` : '';
+    const tabs = '';
     return `<div class="border border-gray-200 rounded bg-white" style="${sticky ? 'position: sticky; left: 16px; width: var(--qw, 100%);' : ''}">
         ${tabs}<div data-pane="solutions">
         <p class="px-4 pt-3 text-sm text-gray-900" style="font-weight: 600;">Proposed solution${cms.length > 1 ? 's' : ''}</p>
@@ -182,7 +182,7 @@
             </span></label>`).join('')}</div>
         ${readonly ? '' : `<div class="flex justify-end px-4 py-3 border-t border-gray-100"><button type="button" data-generate data-site="${esc(a.site)}" class="text-xs bg-blue-600 text-white rounded px-3 py-2 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-default"${cms.length === 1 ? '' : ' disabled'}>Generate + open in Studio</button></div>`}
         </div>
-        ${opp ? `<div data-pane="rollout" class="hidden px-4 py-4">${kdTracker.rollout(opp)}</div>` : ''}
+
       </div>`;
   }
   const detailRow = (a, cms, colspan, readonly) => `<tr data-ai data-detail="${esc(cms.map(c => c.id).join(','))}" style="background: #fafcff;"><td colspan="${colspan}" class="px-4 pb-4 pt-1 border-b border-gray-100">${detailBox(a, cms, readonly, true)}</td></tr>`;
