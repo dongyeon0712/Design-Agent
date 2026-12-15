@@ -96,9 +96,10 @@
       interventions: ivs,
       // earlier recommendations for a problem whose scope was changed, newest last
       scopeHistory: Object.fromEntries(Object.entries(r.scopeHistory && typeof r.scopeHistory === 'object' ? r.scopeHistory : {}).slice(0, 30).map(([k, v]) => [str(k, 20).replace(/[^\w-]/g, ''), list(v, h => ({
-        at: num(h && h.at, 0, 8.64e15, 0), by: str(h && h.by, 80), title: str(h && h.title, 100), scopeNote: str(h && h.scopeNote, 400),
+        at: num(h && h.at, 0, 8.64e15, 0), by: str(h && h.by, 80), full: !!(h && Array.isArray(h.interventions) && h.interventions.length), title: str(h && h.title, 100), scopeNote: str(h && h.scopeNote, 400),
         solutions: list(h && h.solutions, x => ({ name: str(x && x.name, 80), page: str(x && x.page, 80), suggestion: str(x && x.suggestion, 600), why: str(x && x.why, 600) }), 6),
       }), 20)])),
+      scopeFrom: Object.fromEntries(Object.entries(r.scopeFrom && typeof r.scopeFrom === 'object' ? r.scopeFrom : {}).slice(0, 30).map(([k, v]) => [str(k, 20).replace(/[^\w-]/g, ''), num(v, 0, 99, 0)])),
       scopeNotes: Object.fromEntries(Object.entries(r.scopeNotes && typeof r.scopeNotes === 'object' ? r.scopeNotes : {}).slice(0, 30).map(([k, v]) => [str(k, 20).replace(/[^\w-]/g, ''), str(v, 400)])),
       knowledge: list(r.knowledge, k => ({ category: str(k && k.category, 40), item: str(k && k.item, 120), detail: str(k && k.detail, 400), source: str(k && k.source, 120) }), 40),
       painPoints: list(r.painPoints, p => ({ title: str(p && p.title, 120), where: str(p && p.where, 80), detail: str(p && p.detail, 400), source: str(p && p.source, 120), kind: ['recording', 'metrics', 'site'].includes(p && p.kind) ? p.kind : 'site' }), 12),
@@ -172,14 +173,18 @@
   // When the scope of a problem was changed: what the AI says about its evidence, and the recommendations from before
   const keyOfCms = cms => cms[0].issueId || cms[0].id;
   const scopeNote = (a, cms) => { const n = (a.scopeNotes || {})[keyOfCms(cms)]; return n ? `<p class="mx-4 mb-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2"><span style="font-weight: 600;">About this scope: </span>${esc(n)}</p>` : ''; };
+  const when = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+  // Every version of a problem: v0 is the first one the AI wrote, the highest number is the one in use
   const trailHtml = (a, cms) => {
-    const trail = ((a.scopeHistory || {})[keyOfCms(cms)] || []).slice().reverse();
-    if (!trail.length) return '';
-    return `<details class="border-t border-gray-100 px-4 py-3"><summary class="text-xs text-gray-700 cursor-pointer" style="font-weight: 600;">Earlier recommendations (${trail.length})</summary>
-      <div class="mt-2 space-y-3">${trail.map(h => `<div class="border border-gray-100 rounded px-3 py-2 bg-gray-50">
-        <p class="text-xs text-gray-500">Before the scope changed: <span class="text-gray-800" style="font-weight: 500;">“${esc(h.title)}”</span>${h.at ? ' · ' + esc(new Date(h.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) : ''}${h.by ? ' · changed by ' + esc(h.by) : ''}</p>
-        ${h.scopeNote ? `<p class="text-xs text-gray-500 mt-1">${esc(h.scopeNote)}</p>` : ''}
-        <ul class="mt-1.5 space-y-1.5">${h.solutions.map(s => `<li class="text-xs text-gray-700"><span style="font-weight: 500;">${esc(s.name)}</span>${s.page ? `<span class="text-gray-400"> · ${esc(s.page)}</span>` : ''}${s.suggestion ? `<span class="block text-gray-600">${esc(s.suggestion)}</span>` : ''}${s.why ? `<span class="block text-gray-500">${esc(s.why)}</span>` : ''}</li>`).join('')}</ul></div>`).join('')}</div></details>`;
+    const key = keyOfCms(cms), past = (a.scopeHistory || {})[key] || [];
+    if (!past.length) return '';
+    const cur = past.length, from = (a.scopeFrom || {})[key], busy = scoping[a.site + '|' + key] && scoping[a.site + '|' + key].state === 'wait';
+    const sol = s => `<li class="text-xs text-gray-700"><span style="font-weight: 500;">${esc(s.name)}</span>${s.page ? `<span class="text-gray-400"> · ${esc(s.page)}</span>` : ''}${s.suggestion ? `<span class="block text-gray-600">${esc(s.suggestion)}</span>` : ''}${s.why ? `<span class="block text-gray-500">${esc(s.why)}</span>` : ''}</li>`;
+    const rows = past.map((h, i) => `<details class="border border-gray-100 rounded bg-gray-50"><summary class="px-3 py-2 text-xs text-gray-700 cursor-pointer"><span style="font-weight: 600;">v${i}</span> · “${esc(h.title)}”<span class="text-gray-400">${h.at ? ' · replaced ' + esc(when(h.at)) : ''}${h.by ? ' by ' + esc(h.by) : ''}</span></summary>
+        <div class="px-3 pb-3">${h.scopeNote ? `<p class="text-xs text-gray-500">${esc(h.scopeNote)}</p>` : ''}<ul class="mt-1.5 space-y-1.5">${h.solutions.map(sol).join('')}</ul>
+        <div class="mt-2 flex items-center gap-2 flex-wrap"><button type="button" data-scope-restore="${i}" data-key="${esc(key)}" data-site="${esc(a.site)}" ${busy ? 'disabled' : ''} class="text-xs bg-white border border-gray-200 rounded px-3 py-1.5 text-gray-800 hover:bg-gray-50 disabled:opacity-50">Go back to v${i}</button>${h.full ? '' : '<span class="text-xs text-gray-400">Saved before screenshots were kept, so only the words come back.</span>'}</div></div></details>`).reverse().join('');
+    return `<details class="border-t border-gray-100 px-4 py-3"><summary class="text-xs text-gray-700 cursor-pointer" style="font-weight: 600;">Version history · you’re on v${cur}${from !== undefined ? ` (v${from} brought back)` : ''}</summary>
+      <div class="mt-2 space-y-2"><p class="text-xs text-gray-500">v${cur} is what’s shown above. Going back to an earlier version keeps the one you leave, so nothing is lost.</p>${rows}</div></details>`;
   };
   function detailBox(a, cms, readonly, sticky) {
     return `<div class="border border-gray-200 rounded bg-white" style="${sticky ? 'position: sticky; left: 16px; width: var(--qw, 100%);' : ''}">
@@ -294,7 +299,7 @@
     if (sc && sc.state === 'edit') return `<form data-scope-form="${esc(g.key)}" data-site="${esc(a.site)}" class="space-y-1.5 mb-1"><label class="block text-xs text-gray-500">Who or what is this problem about?<input name="t" maxlength="60" value="${esc(sc.value ?? g.title)}" class="mt-1 w-full text-sm border border-gray-200 rounded px-2 py-2 bg-white text-gray-800"></label>
       <p class="text-xs text-gray-400">The AI writes new recommendations for this scope using the evidence it already has. The current ones are kept under Earlier recommendations.</p>
       <div class="flex gap-2"><button type="submit" class="text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700">Update recommendations</button><button type="button" data-scope-cancel="${esc(g.key)}" class="text-xs text-gray-600 border border-gray-200 rounded px-3 py-1.5 bg-white hover:bg-gray-50">Cancel</button></div></form>`;
-    const note = sc && sc.state === 'wait' ? `<p class="text-xs text-blue-600 mt-1" role="status">${sc.adding ? 'Writing another solution.' : 'Writing new recommendations for this scope.'} This takes a few minutes, and you can keep using kae.do.${sc.msg ? ' ' + esc(sc.msg) : ''}</p>`
+    const note = sc && sc.state === 'wait' ? `<p class="text-xs text-blue-600 mt-1" role="status">${sc.restoring ? 'Going back to the earlier version.' : (sc.adding ? 'Writing another solution.' : 'Writing new recommendations for this scope.') + ' This takes a few minutes, and you can keep using kae.do.'}${sc.msg ? ' ' + esc(sc.msg) : ''}</p>`
       : sc && sc.state === 'error' ? `<p class="text-xs text-gray-700 mt-1" role="status">${esc(sc.msg)} Your current recommendations are unchanged.</p>` : '';
     return `<p class="text-sm text-gray-900 flex items-start gap-1.5" style="font-weight: 600;"><span data-title-text>${esc(g.title)}</span>${canScope(a) && !(sc && sc.state === 'wait') ? `<button type="button" data-scope-edit="${esc(g.key)}" data-site="${esc(a.site)}" aria-label="Change who this problem is about: ${esc(g.title)}" title="Change who this is about" class="mt-0.5 p-0.5 rounded text-gray-400 hover:text-blue-600 hover:bg-blue-50"><i data-icon="pencil" s="12"></i></button>` : ''}</p>${note}`;
   };
@@ -326,6 +331,15 @@
     scoping[id] = { state: 'error', msg: why || (r.status === 0 ? 'Couldn’t reach the agent computer.' : r.status === 404 ? 'The agent computer needs an update before it can do this.' : 'That didn’t work.') };
     redraw(site);
   });
+  async function startRestore(site, key, version) {
+    const id = site + '|' + key;
+    scoping[id] = { state: 'wait', restoring: true }; redraw(site);
+    const r = await agent('/rescope', { method: 'POST', body: JSON.stringify({ site, issueId: key, mode: 'restore', version }) });
+    if (r.status === 200 && r.body.result && adopt(r.body.result)) { delete scoping[id]; return redraw(site); }
+    const why = { sign_in: 'Sign in to do this.', busy: 'An AI job is running for this site. Try again when it finishes.', no_such_problem: 'That version can’t be found anymore.' }[r.body.error];
+    scoping[id] = { state: 'error', msg: why || (r.status === 0 ? 'Couldn’t reach the agent computer.' : r.status === 404 ? 'The agent computer needs an update before it can do this.' : 'That didn’t work.') };
+    redraw(site);
+  }
   async function startAdd(site, key) {
     const id = site + '|' + key;
     scoping[id] = { state: 'wait', adding: true }; redraw(site);
@@ -336,6 +350,8 @@
     redraw(site);
   }
   document.addEventListener('click', e => {
+    const rs = e.target.closest('[data-scope-restore]');
+    if (rs) { startRestore(rs.dataset.site, rs.dataset.key, +rs.dataset.scopeRestore); return; }
     const more = e.target.closest('[data-scope-add]');
     if (more) { startAdd(more.dataset.site, more.dataset.scopeAdd); return; }
     const ed = e.target.closest('[data-scope-edit]');

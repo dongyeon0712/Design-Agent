@@ -763,6 +763,54 @@ def run_rescope(job):
     return "done", None, merged
 
 
+def apply_restore(data, iid, k, by):
+    """Make an earlier version current again. The version being left is kept as a new version, so nothing is lost."""
+    if not valid_review(data):
+        return None
+    hist = data.get("scopeHistory") if isinstance(data.get("scopeHistory"), dict) else {}
+    trail = hist.get(iid) if isinstance(hist.get(iid), list) else []
+    if not isinstance(k, int) or not 0 <= k < len(trail) or not isinstance(trail[k], dict):
+        return None
+    ivs = data["interventions"]
+    pos = [i for i, iv in enumerate(ivs) if isinstance(iv, dict) and (iv.get("issueId") or iv.get("id")) == iid]
+    if not pos:
+        return None
+    olds = [ivs[i] for i in pos]
+    notes = data.get("scopeNotes") if isinstance(data.get("scopeNotes"), dict) else {}
+    entry = trail[k]
+    trail = list(trail) + [{"at": int(time.time() * 1000), "by": by[:80], "title": str(olds[0].get("issue") or olds[0].get("name") or "")[:100],
+                            "scopeNote": str(notes.get(iid, ""))[:400], "interventions": json.loads(json.dumps(olds)),
+                            "solutions": [{"name": str(o.get("name", ""))[:80], "page": str(o.get("page", ""))[:80], "suggestion": str(o.get("suggestion", ""))[:600],
+                                           "why": str(o.get("why", ""))[:600]} for o in olds]}]
+    hist[iid] = trail[-20:]
+    base = olds[0]
+    taken = {iv.get("id") for i, iv in enumerate(ivs) if isinstance(iv, dict) and i not in pos}
+    fresh = []
+    full = entry.get("interventions") if isinstance(entry.get("interventions"), list) else None
+    if full:
+        src = [dict(x) for x in full if isinstance(x, dict)]
+    else:  # saved before full copies were kept: only the words can come back
+        src = [{"name": x.get("name", ""), "page": x.get("page", ""), "suggestion": x.get("suggestion", ""), "why": x.get("why", "")}
+               for x in entry.get("solutions", []) if isinstance(x, dict)]
+    for n, nv in enumerate(src):
+        cid = str(nv.get("id") or f"{iid}-V{k}-{n + 1}")
+        while cid in taken:
+            cid += "x"
+        taken.add(cid)
+        nv.update({"id": cid, "issueId": iid, "issue": str(entry.get("title") or base.get("issue", ""))[:100], "issueDetail": nv.get("issueDetail") or base.get("issueDetail", "")})
+        for f in ("severity", "issueLocation", "kpi", "journey"):
+            nv.setdefault(f, base.get(f, ""))
+        fresh.append(nv)
+    if not fresh:
+        return None
+    notes[iid] = str(entry.get("scopeNote") or "")[:400]
+    out = dict(data)
+    out["interventions"] = ivs[:pos[0]] + fresh + [iv for i, iv in enumerate(ivs) if i >= pos[0] and i not in pos]
+    out["scopeHistory"], out["scopeNotes"] = hist, notes
+    out["scopeFrom"] = {**(data.get("scopeFrom") or {}), iid: k}
+    return out
+
+
 def apply_add(data, iid, new):
     """Put one more solution under a problem, after its others. Nothing else changes."""
     if not valid_review(data):
@@ -799,7 +847,7 @@ def apply_rescope(data, iid, scope, new, by):
     notes = data.get("scopeNotes") if isinstance(data.get("scopeNotes"), dict) else {}
     trail = hist.get(iid) if isinstance(hist.get(iid), list) else []
     trail.append({"at": int(time.time() * 1000), "by": by[:80], "title": str(olds[0].get("issue") or olds[0].get("name") or "")[:100],
-                  "scopeNote": str(notes.get(iid, ""))[:400],
+                  "scopeNote": str(notes.get(iid, ""))[:400], "interventions": json.loads(json.dumps(olds)),
                   "solutions": [{"name": str(o.get("name", ""))[:80], "page": str(o.get("page", ""))[:80], "suggestion": str(o.get("suggestion", ""))[:600],
                                  "why": str(o.get("why", ""))[:600]} for o in olds]})
     hist[iid] = trail[-20:]
@@ -823,6 +871,7 @@ def apply_rescope(data, iid, scope, new, by):
         return None
     notes[iid] = str(new.get("scopeNote") or "")[:400]
     out = dict(data)
+    out["scopeFrom"] = {k: v for k, v in (data.get("scopeFrom") or {}).items() if k != iid}
     out["interventions"] = ivs[:pos[0]] + fresh + [iv for i, iv in enumerate(ivs) if i >= pos[0] and i not in pos]
     out["scopeHistory"], out["scopeNotes"] = hist, notes
     return out
@@ -1215,9 +1264,27 @@ class Handler(http.server.BaseHTTPRequestHandler):
         site = normalize_site(body.get("site") if isinstance(body.get("site"), str) else "")
         iid = body.get("issueId") if isinstance(body.get("issueId"), str) else ""
         scope = " ".join(re.sub(r"[\x00-\x1f\x7f]", " ", str(body.get("title") or "")).split())[:60]
-        mode = "add" if body.get("mode") == "add" else "scope"
+        mode = body.get("mode") if body.get("mode") in ("add", "restore") else "scope"
         if not site or not re.match(r"^[\w-]{1,20}$", iid) or (mode == "scope" and len(scope) < 3):
             return self.send_json(400, {"error": "bad_request"})
+        if mode == "restore":
+            ver = body.get("version")
+            if not isinstance(ver, int) or isinstance(ver, bool):
+                return self.send_json(400, {"error": "bad_request"})
+            with lock:
+                if any(j["site"] == site and j["status"] in ("queued", "running") for j in jobs.values()):
+                    return self.send_json(409, {"error": "busy"})
+                with team_db() as c:
+                    row = c.execute("SELECT name FROM members WHERE email=?", (email,)).fetchone()
+                    who = row[0] if row else ""
+                    merged = apply_restore(read_result(site), iid, ver, who)
+                    if not merged:
+                        return self.send_json(404, {"error": "no_such_problem"})
+                    with open(result_path(site), "w") as f:
+                        json.dump(merged, f, ensure_ascii=False, indent=1)
+                    audit(c, who or email, "change", "Went back to an earlier version of a problem", f"{site}: v{ver}")
+                    c.commit()
+            return self.send_json(200, {"result": rewrite_shots(merged, site, self.base_url())})
         data = read_result(site)
         mine = [iv for iv in (data or {}).get("interventions", []) if isinstance(iv, dict) and (iv.get("issueId") or iv.get("id")) == iid] if valid_review(data) else []
         if not mine:
