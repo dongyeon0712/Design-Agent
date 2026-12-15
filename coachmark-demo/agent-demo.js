@@ -200,7 +200,7 @@
     }
     let btn = e.target.closest('[data-view-menu]');
     // a click anywhere on a card's text opens it too
-    if (!btn && !e.target.closest('a, button, input, label, select, [data-detail]')) btn = e.target.closest('[data-card]')?.querySelector('[data-view-menu]');
+    if (!btn && !e.target.closest('a, button, input, label, select, textarea, [data-detail], [data-rec]')) btn = e.target.closest('[data-card]')?.querySelector('[data-view-menu]');
     if (!btn) return;
     const card = btn.closest('[data-card]'), tr = !card && btn.closest('tr');
     const open = card ? card.querySelector('[data-detail]') : tr.nextElementSibling?.dataset.detail === btn.dataset.viewMenu && tr.nextElementSibling;
@@ -273,21 +273,21 @@
           <div class="flex items-center gap-2 mb-1.5 flex-wrap">${sevPill(g.sev)}${g.loc ? `<span class="text-xs text-gray-500 border border-gray-100 rounded px-1.5 py-0.5">${esc(g.loc)}</span>` : ''}${recent ? '<span class="text-xs text-blue-600 bg-blue-50 border border-blue-100 rounded-full px-2">Recently restored</span>' : ''}</div>
           <p class="text-sm text-gray-900" style="font-weight: 600;">${esc(g.title)}</p>
           <p class="text-xs text-gray-400 mt-1 flex items-center gap-1.5 flex-wrap"><i data-icon="users" s="12"></i><span>${cm.affected ? esc(cm.affected) : '<span title="Your files don’t say how many people hit this">People affected: —</span>'}</span></p>
-          <div class="flex items-center gap-1.5 flex-wrap mt-3">${trackerOn() ? kdTracker.chip(opp) : ''}<button type="button" data-view-menu="${g.cms.map(c => esc(c.id)).join(',')}" data-site="${esc(a.site)}" class="inline-flex items-center gap-1 text-xs border border-gray-200 bg-white rounded px-2.5 py-1.5 text-gray-700 hover:bg-gray-50" aria-expanded="false">${g.cms.length > 1 ? `${g.cms.length} solutions` : 'View'} <i data-icon="chevron-down" s="12"></i></button><button type="button" data-del="${esc(g.key)}" data-site="${esc(a.site)}" class="p-1.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50" aria-label="Delete: ${esc(g.title)}"><i data-icon="trash-2" s="14"></i></button></div>
+          <div class="flex items-center gap-1.5 flex-wrap mt-3">${trackerOn() ? kdTracker.chip(opp) : ''}${trackerOn() && g.st === 'Live' ? kdTracker.recordBtn(opp) : ''}<button type="button" data-view-menu="${g.cms.map(c => esc(c.id)).join(',')}" data-site="${esc(a.site)}" class="inline-flex items-center gap-1 text-xs border border-gray-200 bg-white rounded px-2.5 py-1.5 text-gray-700 hover:bg-gray-50" aria-expanded="false">${g.cms.length > 1 ? `${g.cms.length} solutions` : 'View'} <i data-icon="chevron-down" s="12"></i></button><button type="button" data-del="${esc(g.key)}" data-site="${esc(a.site)}" class="p-1.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50" aria-label="Delete: ${esc(g.title)}"><i data-icon="trash-2" s="14"></i></button></div>
         </div>
         <div class="flex items-stretch border border-gray-200 rounded bg-gray-50 lg:shrink-0">
           <div class="px-3 py-2 flex-1 lg:text-right" style="max-width: 320px;">
             <p class="text-xs text-gray-400">Business impact</p>
             <p class="text-xs text-gray-800 leading-snug" style="font-weight: 500;" title="${esc(g.kpi)}">${kpi ? esc(kpi) : '—'}</p>
             ${cm.expectedOutcome ? `<p class="text-xs text-blue-600">Est. ${esc(cm.expectedOutcome)}</p>` : '<p class="text-xs text-gray-400">Lift not estimated</p>'}
+            <div data-actual>${trackerOn() ? kdTracker.actual(opp) : ''}</div>
           </div>
           <div class="px-3 py-2 border-l border-gray-200 text-center flex flex-col justify-center" style="min-width: 96px;" title="${esc(conf ? conf.basis : 'Scored only when your files report a measured result, such as an A/B test')}">
             <p class="text-xs text-gray-400">Confidence</p>
             <p class="${conf ? 'text-blue-600' : 'text-gray-300'}" style="font-weight: 700; font-size: 16px;">${conf ? Math.round(+conf.percent) + '%' : '—'}</p>
           </div>
         </div>
-        
-      </div></div>`;
+      </div>${trackerOn() && g.st === 'Live' ? kdTracker.record(opp) : ''}</div>`;
   };
 
   const sel = (id, key, all, vals) => `<select id="${id}" data-qf="${key}" aria-label="Filter by ${key === 'sev' ? 'priority' : key === 'loc' ? 'location' : key === 'st' ? 'status' : 'KPI impact'}" class="text-xs border border-gray-200 rounded px-2 py-1.5 text-gray-600 bg-white" style="max-width: 240px;"><option value="">${all}</option>${vals.map(v => `<option value="${esc(v)}"${FILTER[key] === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
