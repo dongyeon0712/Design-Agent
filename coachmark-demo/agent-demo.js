@@ -94,6 +94,12 @@
       documents: list(r.documents, d => ({ name: str(d && d.name, 60), from: str(d && d.from, 40), used: str(d && d.used, 200) }), 8),
       style: { source: str(s.source, 200), bg: color(s.bg, '#FFFFFF'), text: color(s.text, '#111827'), muted: color(s.muted, '#6B7280'), accent: color(s.accent, '#2563EB'), font: fontOf(s.font), radius: radiusOf(s.radius) },
       interventions: ivs,
+      // earlier recommendations for a problem whose scope was changed, newest last
+      scopeHistory: Object.fromEntries(Object.entries(r.scopeHistory && typeof r.scopeHistory === 'object' ? r.scopeHistory : {}).slice(0, 30).map(([k, v]) => [str(k, 20).replace(/[^\w-]/g, ''), list(v, h => ({
+        at: num(h && h.at, 0, 8.64e15, 0), by: str(h && h.by, 80), title: str(h && h.title, 100), scopeNote: str(h && h.scopeNote, 400),
+        solutions: list(h && h.solutions, x => ({ name: str(x && x.name, 80), page: str(x && x.page, 80), suggestion: str(x && x.suggestion, 600), why: str(x && x.why, 600) }), 6),
+      }), 20)])),
+      scopeNotes: Object.fromEntries(Object.entries(r.scopeNotes && typeof r.scopeNotes === 'object' ? r.scopeNotes : {}).slice(0, 30).map(([k, v]) => [str(k, 20).replace(/[^\w-]/g, ''), str(v, 400)])),
       knowledge: list(r.knowledge, k => ({ category: str(k && k.category, 40), item: str(k && k.item, 120), detail: str(k && k.detail, 400), source: str(k && k.source, 120) }), 40),
       painPoints: list(r.painPoints, p => ({ title: str(p && p.title, 120), where: str(p && p.where, 80), detail: str(p && p.detail, 400), source: str(p && p.source, 120), kind: ['recording', 'metrics', 'site'].includes(p && p.kind) ? p.kind : 'site' }), 12),
       inputsRead: list(r.inputsRead, x => ({ name: str(x && x.name, 120), kind: str(x && x.kind, 30), status: str(x && x.status, 30), note: str(x && x.note, 200) }), 40),
@@ -163,11 +169,24 @@
   const closeMenu = () => {};
   const lc = t => { t = String(t || '').trim(); return t ? t.charAt(0).toLowerCase() + t.slice(1) : ''; };
   // The "Proposed solution" panel that opens under an issue row and pushes the table down
+  // When the scope of a problem was changed: what the AI says about its evidence, and the recommendations from before
+  const keyOfCms = cms => cms[0].issueId || cms[0].id;
+  const scopeNote = (a, cms) => { const n = (a.scopeNotes || {})[keyOfCms(cms)]; return n ? `<p class="mx-4 mb-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2"><span style="font-weight: 600;">About this scope: </span>${esc(n)}</p>` : ''; };
+  const trailHtml = (a, cms) => {
+    const trail = ((a.scopeHistory || {})[keyOfCms(cms)] || []).slice().reverse();
+    if (!trail.length) return '';
+    return `<details class="border-t border-gray-100 px-4 py-3"><summary class="text-xs text-gray-700 cursor-pointer" style="font-weight: 600;">Earlier recommendations (${trail.length})</summary>
+      <div class="mt-2 space-y-3">${trail.map(h => `<div class="border border-gray-100 rounded px-3 py-2 bg-gray-50">
+        <p class="text-xs text-gray-500">Before the scope changed: <span class="text-gray-800" style="font-weight: 500;">“${esc(h.title)}”</span>${h.at ? ' · ' + esc(new Date(h.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) : ''}${h.by ? ' · changed by ' + esc(h.by) : ''}</p>
+        ${h.scopeNote ? `<p class="text-xs text-gray-500 mt-1">${esc(h.scopeNote)}</p>` : ''}
+        <ul class="mt-1.5 space-y-1.5">${h.solutions.map(s => `<li class="text-xs text-gray-700"><span style="font-weight: 500;">${esc(s.name)}</span>${s.page ? `<span class="text-gray-400"> · ${esc(s.page)}</span>` : ''}${s.suggestion ? `<span class="block text-gray-600">${esc(s.suggestion)}</span>` : ''}${s.why ? `<span class="block text-gray-500">${esc(s.why)}</span>` : ''}</li>`).join('')}</ul></div>`).join('')}</div></details>`;
+  };
   function detailBox(a, cms, readonly, sticky) {
     return `<div class="border border-gray-200 rounded bg-white" style="${sticky ? 'position: sticky; left: 16px; width: var(--qw, 100%);' : ''}">
         <div data-pane="solutions">
         <p class="px-4 pt-3 text-sm text-gray-900" style="font-weight: 600;">Proposed solution${cms.length > 1 ? 's' : ''}</p>
         ${(cms[0].issueDetail || (cms[0].issue && cms[0].issue.length > 60 ? cms[0].issue : '')) ? `<p class="px-4 pt-1 text-xs text-gray-600"><span class="text-gray-400">The problem: </span>${esc(cms[0].issueDetail || cms[0].issue)}</p>` : ''}
+        ${scopeNote(a, cms)}
         <p class="px-4 pb-2 text-xs text-gray-400">${readonly ? 'Restore this opportunity to generate a design.' : (cms.length > 1 ? 'Tick the ones you want to go with. ' : '') + 'The design appears after you generate.'}</p>
         <div class="divide-y divide-gray-50">${cms.map(cm => `
           <label class="flex items-start gap-3 px-4 py-3 ${cms.length === 1 || readonly ? '' : 'hover:bg-blue-50 cursor-pointer'}">
@@ -179,6 +198,7 @@
               <span class="block text-xs text-gray-500 mt-1.5"><i data-icon="map-pin inline -mt-0.5" s="11"></i> Where to put it: <span class="text-gray-800" style="font-weight: 500;">${esc(cm.page)}</span></span>
             </span></label>`).join('')}</div>
         ${readonly ? '' : `<div class="flex justify-end px-4 py-3 border-t border-gray-100"><button type="button" data-generate data-site="${esc(a.site)}" class="text-xs bg-blue-600 text-white rounded px-3 py-2 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-default"${cms.length === 1 ? '' : ' disabled'}>Generate + open in Studio</button></div>`}
+        ${trailHtml(a, cms)}
         </div>
 
       </div>`;
@@ -200,7 +220,7 @@
     }
     let btn = e.target.closest('[data-view-menu]');
     // a click anywhere on a card's text opens it too
-    if (!btn && !e.target.closest('a, button, input, label, select, textarea, [data-detail], [data-rec]')) btn = e.target.closest('[data-card]')?.querySelector('[data-view-menu]');
+    if (!btn && !e.target.closest('a, button, input, label, select, textarea, form, [data-detail], [data-rec]')) btn = e.target.closest('[data-card]')?.querySelector('[data-view-menu]');
     if (!btn) return;
     const card = btn.closest('[data-card]'), tr = !card && btn.closest('tr');
     const open = card ? card.querySelector('[data-detail]') : tr.nextElementSibling?.dataset.detail === btn.dataset.viewMenu && tr.nextElementSibling;
@@ -263,6 +283,54 @@
 
   // Dashboard card: what is wrong on the left, business impact and confidence on the right
   const short = t => String(t || '').split(/[(;:]/)[0].trim();
+  /* ---------- Change who a problem is about ---------- */
+  const SCOPE_KEY = 'kae.rescope-v1';
+  const scoping = {}; // site|key -> {state: 'edit' | 'wait' | 'error', msg}
+  const scopeJobs = { get() { try { return JSON.parse(localStorage.getItem(SCOPE_KEY) || '{}') || {}; } catch (e) { return {}; } }, set(v) { try { localStorage.setItem(SCOPE_KEY, JSON.stringify(v)); } catch (e) {} } };
+  const canScope = a => !!(a.live && AGENT_URL && window.kdTeam && kdTeam.signedIn());
+  const titleHtml = (a, g) => {
+    const sc = scoping[a.site + '|' + g.key];
+    if (sc && sc.state === 'edit') return `<form data-scope-form="${esc(g.key)}" data-site="${esc(a.site)}" class="space-y-1.5 mb-1"><label class="block text-xs text-gray-500">Who or what is this problem about?<input name="t" maxlength="60" value="${esc(sc.value ?? g.title)}" class="mt-1 w-full text-sm border border-gray-200 rounded px-2 py-2 bg-white text-gray-800"></label>
+      <p class="text-xs text-gray-400">The AI writes new recommendations for this scope using the evidence it already has. The current ones are kept under Earlier recommendations.</p>
+      <div class="flex gap-2"><button type="submit" class="text-xs bg-blue-600 text-white rounded px-3 py-1.5 hover:bg-blue-700">Update recommendations</button><button type="button" data-scope-cancel="${esc(g.key)}" class="text-xs text-gray-600 border border-gray-200 rounded px-3 py-1.5 bg-white hover:bg-gray-50">Cancel</button></div></form>`;
+    const note = sc && sc.state === 'wait' ? `<p class="text-xs text-blue-600 mt-1" role="status">Writing new recommendations for this scope. This takes a few minutes, and you can keep using kae.do.${sc.msg ? ' ' + esc(sc.msg) : ''}</p>`
+      : sc && sc.state === 'error' ? `<p class="text-xs text-gray-700 mt-1" role="status">${esc(sc.msg)} Your current recommendations are unchanged.</p>` : '';
+    return `<p class="text-sm text-gray-900 flex items-start gap-1.5" style="font-weight: 600;"><span data-title-text>${esc(g.title)}</span>${canScope(a) && !(sc && sc.state === 'wait') ? `<button type="button" data-scope-edit="${esc(g.key)}" data-site="${esc(a.site)}" aria-label="Change who this problem is about: ${esc(g.title)}" title="Change who this is about" class="mt-0.5 p-0.5 rounded text-gray-400 hover:text-blue-600 hover:bg-blue-50"><i data-icon="pencil" s="12"></i></button>` : ''}</p>${note}`;
+  };
+  const redraw = site => { const a = analysisFor(site); if (a) renderLive(a.site); };
+  async function pollScope(site, key, jobId) {
+    const r = await agent('/review/' + encodeURIComponent(jobId));
+    const id = site + '|' + key;
+    if (r.status === 404) { delete scoping[id]; const j = scopeJobs.get(); delete j[id]; scopeJobs.set(j); scoping[id] = { state: 'error', msg: 'The agent computer lost this update.' }; return redraw(site); }
+    if (r.status !== 200 || !r.body) return setTimeout(() => pollScope(site, key, jobId), 15000);
+    const b = r.body;
+    if (b.status === 'queued' || b.status === 'running') { if (scoping[id]) scoping[id].msg = ''; return setTimeout(() => pollScope(site, key, jobId), 5000); }
+    const j = scopeJobs.get(); delete j[id]; scopeJobs.set(j);
+    if (b.status === 'done' && b.result && adopt(b.result)) { delete scoping[id]; window.kdNotify && kdNotify('alerts', 'Recommendations updated', 'New recommendations are ready, and the earlier ones are kept.', '#/', 'View'); }
+    else scoping[id] = { state: 'error', msg: str(b.reason, 200) || 'The update didn’t finish.' };
+    redraw(site);
+  }
+  const resumeScoping = () => { const j = scopeJobs.get(); Object.entries(j).forEach(([id, v]) => { const [site, key] = id.split('|'); if (v && v.jobId && !scoping[id]) { scoping[id] = { state: 'wait' }; redraw(site); pollScope(site, key, v.jobId); } }); };
+  document.addEventListener('submit', async e => {
+    const f = e.target.closest && e.target.closest('[data-scope-form]'); if (!f) return;
+    e.preventDefault();
+    const site = f.dataset.site, key = f.dataset.scopeForm, id = site + '|' + key, title = f.t.value.replace(/\s+/g, ' ').trim();
+    const g = groupsOf(analysisFor(site)).find(x => x.key === key);
+    if (title.length < 3) { scoping[id].value = title; scoping[id].msg = ''; return; }
+    if (g && title === g.title) { delete scoping[id]; return redraw(site); }
+    scoping[id] = { state: 'wait' }; redraw(site);
+    const r = await agent('/rescope', { method: 'POST', body: JSON.stringify({ site, issueId: key, title }) });
+    if (r.status === 202 && r.body.jobId) { const j = scopeJobs.get(); j[id] = { jobId: String(r.body.jobId) }; scopeJobs.set(j); return pollScope(site, key, String(r.body.jobId)); }
+    const why = { sign_in: 'Sign in to change this.', busy: 'Another review or update is running. Try again when it finishes.', daily_limit: 'The daily limit of AI runs is reached. Try again tomorrow.', queue_full: 'The agent computer is busy. Try again later.', not_found: 'That problem isn’t in the saved review anymore.', bad_request: 'Use 3 to 60 characters.' }[r.body.error];
+    scoping[id] = { state: 'error', msg: why || (r.status === 0 ? 'Couldn’t reach the agent computer.' : r.status === 404 ? 'The agent computer needs an update before it can do this.' : 'That didn’t work.') };
+    redraw(site);
+  });
+  document.addEventListener('click', e => {
+    const ed = e.target.closest('[data-scope-edit]');
+    if (ed) { scoping[ed.dataset.site + '|' + ed.dataset.scopeEdit] = { state: 'edit' }; redraw(ed.dataset.site); setTimeout(() => document.querySelector(`[data-scope-form="${ed.dataset.scopeEdit}"] input`)?.focus()); return; }
+    const cn = e.target.closest('[data-scope-cancel]');
+    if (cn) { const a = analysisFor(domainOf(store.get() || '')); if (a) { delete scoping[a.site + '|' + cn.dataset.scopeCancel]; redraw(a.site); } }
+  });
   const cardHtml = (a, g, recent) => {
     const cm = g.cm, conf = cm.confidence && Number.isFinite(+cm.confidence.percent) ? cm.confidence : null;
     const kpi = short(g.kpi);
@@ -271,7 +339,7 @@
       <div class="flex flex-col lg:flex-row lg:items-center gap-3 p-4 cursor-pointer">
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-2 mb-1.5 flex-wrap">${sevPill(g.sev)}${g.loc ? `<span class="text-xs text-gray-500 border border-gray-100 rounded px-1.5 py-0.5">${esc(g.loc)}</span>` : ''}${recent ? '<span class="text-xs text-blue-600 bg-blue-50 border border-blue-100 rounded-full px-2">Recently restored</span>' : ''}</div>
-          <p class="text-sm text-gray-900" style="font-weight: 600;">${esc(g.title)}</p>
+          ${titleHtml(a, g)}
           <p class="text-xs text-gray-400 mt-1 flex items-center gap-1.5 flex-wrap"><i data-icon="users" s="12"></i><span>${cm.affected ? esc(cm.affected) : '<span title="Your files don’t say how many people hit this">People affected: —</span>'}</span></p>
           <div class="flex items-center gap-1.5 flex-wrap mt-3">${trackerOn() ? kdTracker.chip(opp) : ''}${trackerOn() && g.st === 'Live' ? kdTracker.recordBtn(opp) : ''}<button type="button" data-view-menu="${g.cms.map(c => esc(c.id)).join(',')}" data-site="${esc(a.site)}" class="inline-flex items-center gap-1 text-xs border border-gray-200 bg-white rounded px-2.5 py-1.5 text-gray-700 hover:bg-gray-50" aria-expanded="false">${g.cms.length > 1 ? `${g.cms.length} solutions` : 'View'} <i data-icon="chevron-down" s="12"></i></button><button type="button" data-del="${esc(g.key)}" data-site="${esc(a.site)}" class="p-1.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50" aria-label="Delete: ${esc(g.title)}"><i data-icon="trash-2" s="14"></i></button></div>
         </div>
@@ -314,6 +382,7 @@
   }
 
   function renderLive(domain) {
+    setTimeout(resumeScoping);
     $$('#live-rows [data-ai]').forEach(r => r.remove());
     const a = domain && analysisFor(domain);
     const pill = $('#live-ai-pill'), bar = $('#q-filters');
