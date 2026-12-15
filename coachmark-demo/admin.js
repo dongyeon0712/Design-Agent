@@ -15,6 +15,7 @@
     ['Growth Manager', 'Analytics, experiments and campaign review.'],
   ];
   const TABS = [['users', 'Users'], ['roles', 'Roles'], ['audit', 'Audit Logs'], ['keys', 'API Keys'], ['sso', 'SSO'], ['spaces', 'Workspaces']];
+  const openRoles = new Set();
   let tab = 'users', q = '', roleFilter = '', kind = '', days = 30, message = '';
 
   const team = () => window.kdTeam;
@@ -53,8 +54,19 @@
       <ul data-rows>${rows()}</ul>
       <div class="mt-3">${note(canManage() ? 'Send teammates the invite link and the team password. Someone you remove is signed out, but can join again while they know the password, so change it on the agent computer too.' : 'Only an Admin can change roles or remove people.')}</div>`,
 
-    roles: () => `<ul class="space-y-2">${ROLES.map(([r, about]) => { const n = members().filter(m => m.role === r).length; return `<li class="border border-gray-200 rounded px-4 py-3 flex items-center justify-between gap-3 flex-wrap"><span class="min-w-0"><span class="block text-sm text-gray-900" style="font-weight: 600;">${r}</span><span class="block text-xs text-gray-500">${about}</span></span><span class="text-xs text-gray-400">${me() ? `${n} ${n === 1 ? 'person' : 'people'}` : ''}</span></li>`; }).join('')}</ul>
-      <div class="mt-3">${note('Only Admin changes what someone can do today. The other roles are labels, described here so your team agrees on who does what. The planned permissions are in <a href="#/platform-setup" class="text-blue-600 hover:underline">Platform Setup → Permissions</a>.')}</div>`,
+    roles: () => { const A = window.kdAccess, edit = canManage();
+      return `<p class="text-xs text-gray-500 mb-3">Choose what each role can do on each page. <b>Hidden</b> removes the page for them, <b>View only</b> lets them look but not change anything, and <b>Can edit</b> lets them do everything. Admin can always do everything.</p>
+      <ul class="space-y-2">${ROLES.map(([r, about]) => {
+        const n = members().filter(m => m.role === r).length, adm = r === 'Admin';
+        const lv = A.PAGES.map(([p]) => A.level(r, p)), c = k => lv.filter(x => x === k).length;
+        return `<li><details data-r="${esc(r)}" class="border border-gray-200 rounded"${openRoles.has(r) ? ' open' : ''}>
+          <summary class="px-4 py-3 cursor-pointer flex items-center justify-between gap-3 flex-wrap"><span class="min-w-0"><span class="block text-sm text-gray-900" style="font-weight: 600;">${r}</span><span class="block text-xs text-gray-500">${about}</span></span>
+            <span class="text-xs text-gray-400">${adm ? 'Everything' : `Edit ${c('edit')} · View ${c('view')} · Hidden ${c('none')}`}${me() ? ` · ${n} ${n === 1 ? 'person' : 'people'}` : ''}</span></summary>
+          <div class="border-t border-gray-100 px-4 py-3 space-y-2">${A.PAGES.map(([p, label]) => `<label class="flex items-center justify-between gap-3 text-sm text-gray-700"><span>${label}</span>
+            ${adm ? '<span class="text-xs text-gray-400">Can edit</span>' : `<select data-access="${esc(r)}|${p}" aria-label="${esc(label)} for ${esc(r)}" class="${inputCls} py-1.5 text-xs"${edit ? '' : ' disabled'}>${A.LEVELS.map(([v, l]) => `<option value="${v}"${A.level(r, p) === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`}</label>`).join('')}
+            <p class="text-xs text-gray-400">Administration is only for Admin.</p>
+            ${!adm && edit && !A.isDefault(r) ? `<button type="button" data-access-reset="${esc(r)}" class="text-xs text-blue-600 hover:underline">Back to the suggested access</button>` : ''}</div></details></li>`; }).join('')}</ul>
+      <div class="mt-3">${note(edit ? 'This changes what people see in kae.do. It does not lock the files kept on the agent computer.' : 'Only an Admin can change this.')}</div>`; },
 
     audit: () => {
       if (!me()) return signIn('the activity log');
@@ -80,6 +92,7 @@
     },
   };
 
+  const keepOpen = () => { openRoles.clear(); root.querySelectorAll('details[open][data-r]').forEach(x => openRoles.add(x.dataset.r)); };
   function draw() {
     const held = document.activeElement && root.contains(document.activeElement) && document.activeElement.matches('[data-search]');
     root.innerHTML = `<div><h1 class="text-gray-900" style="font-size: 22px; font-weight: 600;">Administration</h1><p class="text-sm text-gray-400 mt-0.5">User management, access control, audit logs</p></div>
@@ -100,6 +113,7 @@
     const b = e.target.closest('button'); if (!b) return;
     const d = b.dataset;
     if (d.adtab) { tab = d.adtab; message = ''; draw(); root.querySelector(`[data-adtab="${tab}"]`).focus(); }
+    else if (d.accessReset) { kdAccess.reset(d.accessReset); keepOpen(); draw(); }
     else if (d.remove) { if (confirm(`Remove ${d.name} from the team?`)) change({ email: d.remove, remove: true }, `${d.name} was removed.`); }
     else if (d.invite !== undefined) {
       const link = location.origin + location.pathname + '#/signup';
@@ -110,7 +124,8 @@
   });
   root.addEventListener('change', e => {
     const t = e.target;
-    if (t.dataset.role) change({ email: t.dataset.role, role: t.value }, 'Role changed.');
+    if (t.dataset.access) { const [r, p] = t.dataset.access.split('|'); kdAccess.setLevel(r, p, t.value); message = ''; keepOpen(); draw(); }
+    else if (t.dataset.role) change({ email: t.dataset.role, role: t.value }, 'Role changed.');
     else if (t.matches('[data-filter]')) { roleFilter = t.value; root.querySelector('[data-rows]').innerHTML = rows(); }
     else if (t.matches('[data-kind]')) { kind = t.value; draw(); }
     else if (t.matches('[data-days]')) { days = Number(t.value); draw(); }
