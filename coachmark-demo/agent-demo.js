@@ -320,8 +320,9 @@
     if (!a) { pill.classList.add('hidden'); bar && (bar.innerHTML = ''); renderTrash(); window.dispatchEvent(new Event('kd-opportunities')); return; }
     const trash = trashOf(a.site), recent = restoredKeys(a.site);
     const every = groupsOf(a).filter(g => !trash[g.key]);
-    const hist = every.filter(g => g.st === 'Live'), queue = every.filter(g => g.st !== 'Live');
-    const live = VIEW === 'history' ? hist : queue;
+    const IN_PROGRESS = ['In design', 'In development'];
+    const hist = every.filter(g => g.st === 'Live'), prog = every.filter(g => IN_PROGRESS.includes(g.st)), queue = every.filter(g => g.st !== 'Live' && !IN_PROGRESS.includes(g.st));
+    const live = VIEW === 'history' ? hist : VIEW === 'progress' ? prog : queue;
     ['sev', 'loc', 'kpi', 'st'].forEach(k => { if (FILTER[k] && !live.some(g => g[k] === FILTER[k])) FILTER[k] = ''; });
     const shown = live.filter(g => ['sev', 'loc', 'kpi', 'st'].every(k => !FILTER[k] || g[k] === FILTER[k]));
     const nCm = live.reduce((n, g) => n + g.cms.length, 0);
@@ -332,12 +333,12 @@
     const nTrash = Object.keys(trash).filter(k => groupsOf(a).some(g => g.key === k)).length;
     const filtering = FILTER.sev || FILTER.loc || FILTER.kpi || FILTER.st;
     const tabBtn = (k, l, n) => `<button type="button" role="tab" data-qview="${k}" aria-selected="${VIEW === k}" class="pb-2 text-sm whitespace-nowrap ${VIEW === k ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-800'}">${l} <span class="text-xs ${VIEW === k ? 'text-blue-600' : 'text-gray-400'}">${n}</span></button>`;
-    bar.innerHTML = `${window.kdTracker ? `<div role="tablist" class="flex gap-5 w-full border-b border-gray-100 -mx-0.5 px-0.5 mb-1">${tabBtn('queue', 'Queue', queue.length)}${tabBtn('history', 'History', hist.length)}</div>` : ''}<i data-icon="funnel text-gray-400" s="13"></i>${sel('q-f-sev', 'sev', 'All priorities', sevs)}${sel('q-f-loc', 'loc', 'All locations', uniq('loc'))}${sel('q-f-kpi', 'kpi', 'All KPI impacts', uniq('kpi'))}${window.kdTracker ? sel('q-f-st', 'st', 'All statuses', uniq('st')) : ''}
+    bar.innerHTML = `${window.kdTracker ? `<div role="tablist" class="flex gap-5 w-full border-b border-gray-100 -mx-0.5 px-0.5 mb-1">${tabBtn('queue', 'Queue', queue.length)}${tabBtn('progress', 'In progress', prog.length)}${tabBtn('history', 'History', hist.length)}</div>` : ''}<i data-icon="funnel text-gray-400" s="13"></i>${sel('q-f-sev', 'sev', 'All priorities', sevs)}${sel('q-f-loc', 'loc', 'All locations', uniq('loc'))}${sel('q-f-kpi', 'kpi', 'All KPI impacts', uniq('kpi'))}${window.kdTracker ? sel('q-f-st', 'st', 'All statuses', uniq('st')) : ''}
       ${filtering ? '<button type="button" data-qf-clear class="text-xs text-blue-600 hover:underline">Clear filters</button>' : ''}
       <span class="text-xs text-gray-400 ml-auto" aria-live="polite">Showing ${shown.length} of ${live.length}</span>
       <a href="#/trash" class="text-xs text-gray-500 hover:text-gray-800 inline-flex items-center gap-1"><i data-icon="trash-2" s="12"></i>Trash${nTrash ? ` (${nTrash})` : ''}</a>`;
     const rows = shown.length ? shown.map(g => cardHtml(a, g, recent.includes(g.key))).join('')
-      : `<p data-ai class="px-4 py-8 text-center text-sm text-gray-400">${live.length ? 'No opportunities match these filters.' : VIEW === 'history' ? 'Nothing has gone live yet. When your team sets a card to Live, it moves here with its results.' : hist.length ? 'Everything in your queue has gone live. See History.' : 'Every opportunity is in the Trash.'}</p>`;
+      : `<p data-ai class="px-4 py-8 text-center text-sm text-gray-400">${live.length ? 'No opportunities match these filters.' : VIEW === 'progress' ? 'Nothing is in progress. Set a card to In design or In development and it moves here.' : VIEW === 'history' ? 'Nothing has gone live yet. When your team sets a card to Live, it moves here with its results.' : hist.length || prog.length ? 'Nothing is waiting in the queue. See In progress and History.' : 'Every opportunity is in the Trash.'}</p>`;
     $('#live-rows').insertAdjacentHTML('afterbegin', rows);
     icons();
     renderTrash();

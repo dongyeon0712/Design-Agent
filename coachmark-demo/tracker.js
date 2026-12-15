@@ -11,6 +11,7 @@
   const label = s => (STATUS.find(x => x[0] === s) || STATUS[0])[1];
   const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } };
   const save = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} };
+  const bucket = s => s === 'live' ? 'h' : s === 'design' || s === 'build' ? 'p' : 'q';
   const keyOf = o => o.site + '|' + o.key;
   const get = k => load()[k] || { status: 'todo' };
   const reg = {};
@@ -25,15 +26,15 @@
   document.addEventListener('change', e => {
     const f = e.target.closest && e.target.closest('select[data-f="status"]'); if (!f) return;
     const k = f.dataset.tk, all = load(), it = all[k] || { status: 'todo' };
-    const o = reg[k] || { title: '' }, me = window.kdTeam && kdTeam.me && kdTeam.me(), wasLive = it.status === 'live';
+    const o = reg[k] || { title: '' }, me = window.kdTeam && kdTeam.me && kdTeam.me(), wasLive = it.status === 'live', prev = it.status || 'todo';
     it.status = f.value;
     if (f.value === 'live' && !wasLive) it.liveOn = today();
     it.log = [...(it.log || []), { s: f.value, at: Date.now(), by: me ? me.name : '' }].slice(-30);
-    window.kdNotify && kdNotify('alerts', 'Status updated', `${o.title}: ${label(f.value)}${f.value === 'live' ? '. Moved to History' : wasLive ? '. Moved back to the queue' : ''}`, '#/', 'View');
+    window.kdNotify && kdNotify('alerts', 'Status updated', `${o.title}: ${label(f.value)}${f.value === 'live' ? '. Moved to History' : ['design', 'build'].includes(f.value) ? '. Moved to In progress' : wasLive ? '. Moved back to the queue' : ''}`, '#/', 'View');
     all[k] = it; save(all);
     f.className = f.className.replace(CHIP_ON, '').replace(CHIP_OFF, '').trim() + ' ' + (f.value === 'live' ? CHIP_ON : CHIP_OFF);
     f.innerHTML = options(it);
-    if (wasLive !== (f.value === 'live')) window.dispatchEvent(new Event('kd-live-change'));
+    if (bucket(prev) !== bucket(f.value)) window.dispatchEvent(new Event('kd-live-change'));
   });
   window.kdTracker = { chip, label, status: (site, key) => get(site + '|' + key).status || 'todo' };
 })();
