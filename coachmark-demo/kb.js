@@ -83,7 +83,9 @@
   // An unedited example North Star saved by an earlier visit is swapped for the current example, so everyone sees the newest one.
   // Anything the company has edited or added is left alone.
   (() => {
-    const untouched = x => x.sample && ['kpis', 'metrics', 'guardrails'].every(c => (x[c] || []).every(untouched));
+    // untouched = still the example, or an empty shell left behind (no name anywhere in it)
+    const empty = x => !String(x.name || '').trim() && ['kpis', 'metrics', 'guardrails'].every(c => (x[c] || []).every(empty));
+    const untouched = x => (x.sample && ['kpis', 'metrics', 'guardrails'].every(c => (x[c] || []).every(untouched))) || empty(x);
     if (!Array.isArray(data.goals) || !data.goals.some(untouched)) return;
     const fresh = DEF().goals; let put = false;
     data.goals = data.goals.flatMap(g => untouched(g) ? (put ? [] : (put = true, fresh)) : [g]);
