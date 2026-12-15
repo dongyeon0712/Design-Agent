@@ -77,6 +77,14 @@
     data.goals = goals.length ? goals : DEF().goals;
     delete data.kpis;
   })();
+  // An unedited example North Star saved by an earlier visit is swapped for the current example, so everyone sees the newest one.
+  // Anything the company has edited or added is left alone.
+  (() => {
+    const untouched = x => x.sample && ['kpis', 'metrics', 'guardrails'].every(c => (x[c] || []).every(untouched));
+    if (!Array.isArray(data.goals) || !data.goals.some(untouched)) return;
+    const fresh = DEF().goals; let put = false;
+    data.goals = data.goals.flatMap(g => untouched(g) ? (put ? [] : (put = true, fresh)) : [g]);
+  })();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
 
   /* ---------- Small pieces ---------- */
