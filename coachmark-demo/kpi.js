@@ -1,6 +1,6 @@
 /* Underperforming KPIs, metrics and guardrails.
    The numbers come only from what the team typed under Knowledge Base → Business (Now, Goal, Limit).
-   The Dashboard lists the ones that are behind; "Take to Studio" opens a problem statement for one of them,
+   The Dashboard lists the ones that are behind; each one opens a problem statement box right on the Dashboard,
    and then the AI writes coach mark designs for that case, which open in the Studio like any other. */
 (() => {
   const C = window.kdCtx, kb = window.kdKb;
@@ -52,7 +52,7 @@
   const designsOf = it => { const a = analysisFor(siteNow()); return a ? a.interventions.filter(c => c.kpiRef === it.key) : []; };
 
   /* ---------- Dashboard section ---------- */
-  let showAll = false;
+  let showAll = false, openKey = '';
   function renderCard() {
     const box = $('#kpi-card'); if (!box) return;
     const list = items();
@@ -62,7 +62,7 @@
     box.innerHTML = `<div class="flex items-center justify-between gap-2 flex-wrap px-4 py-3 border-b border-gray-200">
         <div class="flex items-center gap-2 flex-wrap"><i data-icon="target text-blue-600" s="15"></i><span class="text-sm text-gray-900" style="font-weight: 600;">Goals that need attention</span><span class="text-xs text-blue-600 bg-blue-50 rounded-full px-2 py-0.5">${list.length}</span></div>
         <a href="#/knowledge-base?tab=business" class="text-xs text-blue-600 hover:underline">Edit numbers in Knowledge Base →</a></div>
-      <p class="px-4 pt-3 text-xs text-gray-500">Numbers your team tracks that are behind their target. Pick the one to fix first: in the Studio you write the problem statement, then the AI designs coach marks for it.</p>
+      <p class="px-4 pt-3 text-xs text-gray-500">Numbers your team tracks that are behind their target. Pick the one to fix first: write the problem statement right here, then the AI designs coach marks for it.</p>
       <ul class="p-4 space-y-2">${shown.map(it => { const n = designsOf(it).length, c = cases[it.key];
         return `<li class="border border-gray-200 rounded px-3 py-3 flex items-start gap-3 flex-wrap">
           <div class="flex-1 min-w-0" style="min-width: 220px;">
@@ -71,13 +71,18 @@
             <p class="text-xs text-gray-600 mt-0.5">${numbers(it)} · <span class="text-gray-500">${esc(howFar(it))}</span></p>
             ${it.path.filter(Boolean).length ? `<p class="text-xs text-gray-400 mt-0.5 break-words">${esc(it.path.filter(Boolean).join(' › '))}</p>` : ''}
           </div>
-          <a href="#/studio?kpi=${encodeURIComponent(it.key)}" class="text-xs bg-blue-600 text-white rounded px-3 py-2 hover:bg-blue-700 inline-flex items-center gap-1.5 flex-shrink-0">Take to Studio <i data-icon="arrow-right" s="12"></i></a></li>`; }).join('')}</ul>
+          <button type="button" data-kpi-toggle="${esc(it.key)}" aria-expanded="${openKey === it.key}" class="text-xs ${openKey === it.key ? 'bg-white border border-gray-200 text-gray-800 hover:bg-gray-50' : 'bg-blue-600 text-white hover:bg-blue-700'} rounded px-3 py-2 inline-flex items-center gap-1.5 flex-shrink-0">${openKey === it.key ? 'Close' : n ? 'View designs' : 'Write problem statement'} <i data-icon="${openKey === it.key ? 'chevron-up' : 'chevron-down'}" s="12"></i></button>
+          ${openKey === it.key ? `<div class="w-full">${panelHtml(it)}</div>` : ''}</li>`; }).join('')}</ul>
       ${list.length > 5 ? `<div class="px-4 pb-4"><button type="button" data-kpi-more class="text-xs text-blue-600 hover:underline">${showAll ? 'Show fewer' : `Show all ${list.length}`}</button></div>` : ''}`;
     icons();
   }
-  document.addEventListener('click', e => { if (e.target.closest('[data-kpi-more]')) { showAll = !showAll; renderCard(); } });
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-kpi-more]')) { showAll = !showAll; renderCard(); return; }
+    const t = e.target.closest('[data-kpi-toggle]');
+    if (t) { openKey = openKey === t.dataset.kpiToggle ? '' : t.dataset.kpiToggle; renderCard(); }
+  });
 
-  /* ---------- Problem statement page in the Studio ---------- */
+  /* ---------- Problem statement and designs, inside the row ---------- */
   const busy = {}; // key -> {state:'wait'|'error', msg}
   const draftOf = it => it.kind === 'gap' ? `Move ${it.name} from ${it.now} to ${it.goal}${it.period ? ' by ' + it.period : ''}.` : it.kind === 'breach' ? `Bring ${it.name} back within its limit of ${it.goal} (it is ${it.now} now).` : `Keep ${it.name} within its limit of ${it.goal} (it is ${it.now} now).`;
   const caseOf = it => {
@@ -92,47 +97,31 @@
   };
   const canDesign = () => { const a = analysisFor(siteNow()); return !!(a && a.live && window.kdTeam && kdTeam.signedIn()); };
 
-  function renderPage() {
-    const root = $('#kpi-page'); if (!root) return;
-    const key = new URLSearchParams(location.hash.split('?')[1] || '').get('kpi'); if (!key) return;
-    const it = items().find(x => x.key === key);
-    const back = '<a href="#/" class="text-xs text-blue-600 hover:underline inline-flex items-center gap-1"><i data-icon="arrow-left" s="12"></i> Back to the Dashboard</a>';
-    if (!it) { root.innerHTML = `${back}<div class="bg-white border border-gray-200 rounded px-4 py-6 text-sm text-gray-600">This one isn’t behind its goal anymore, or it was renamed in the Knowledge Base.</div>`; icons(); return; }
-    const c = caseOf(it), ds = designsOf(it), b = busy[key], site = siteNow(), a = analysisFor(site);
-    const input = 'w-full text-sm border border-gray-200 rounded px-3 py-2 bg-white text-gray-800';
-    const field = (label, body, hint) => `<label class="block"><span class="text-xs text-gray-600" style="font-weight: 600;">${label}</span>${hint ? `<span class="block text-xs text-gray-400">${hint}</span>` : ''}<div class="mt-1">${body}</div></label>`;
-    root.innerHTML = `${back}
-      <div><p class="text-xs text-gray-500">Problem statement</p><h1 class="text-gray-900">${esc(it.name)}</h1></div>
-      <div class="bg-white border border-gray-200 rounded px-4 py-3">
-        <div class="flex items-center gap-2 flex-wrap"><span class="text-xs text-gray-500 border border-gray-100 rounded px-1.5 py-0.5">${it.level}</span>${chip(it)}${it.sample ? '<span class="text-xs text-gray-400">Example numbers from the Knowledge Base</span>' : ''}</div>
-        <p class="text-sm text-gray-800 mt-2">${numbers(it)}</p><p class="text-xs text-gray-500 mt-0.5">${esc(howFar(it))}${it.path.filter(Boolean).length ? ' · ' + esc(it.path.filter(Boolean).join(' › ')) : ''}</p>
-        ${it.guardrails.length ? `<p class="text-xs text-gray-600 mt-3" style="font-weight: 600;">Guardrails to protect</p><ul class="mt-1 space-y-0.5">${it.guardrails.map(g => `<li class="text-xs text-gray-600">${esc(g.name)} <span class="text-gray-400">· now ${esc(g.now)}, limit ${esc(g.limit)}</span></li>`).join('')}</ul>` : ''}
+  function panelHtml(it) {
+    const key = it.key, c = caseOf(it), ds = designsOf(it), b = busy[key], a = analysisFor(siteNow());
+    const off = canDesign() && !(b && b.state === 'wait') ? '' : 'disabled';
+    return `<div class="mt-3 pt-3 border-t border-gray-100 space-y-3">
+      <label class="block"><span class="text-xs text-gray-700" style="font-weight: 600;">Problem statement</span>
+        <span class="block text-xs text-gray-400">Say who it affects, where and what you want to change. The AI designs around exactly what you write. This is a draft from your numbers: change it freely.</span>
+        <textarea data-kc="statement" rows="3" maxlength="400" class="mt-1 w-full text-sm border border-gray-200 rounded px-3 py-2 bg-white text-gray-800">${esc(c.statement)}</textarea></label>
+      ${it.guardrails.length ? `<p class="text-xs text-gray-500"><span style="font-weight: 600;">Guardrails the designs must protect: </span>${esc(it.guardrails.map(g => `${g.name} (${g.limit})`).join(', '))}</p>` : ''}
+      ${!(a && a.live) ? '<p class="text-xs text-gray-500">The AI writes designs from a live review of your product, which comes from the agent computer. Set up your Primary Product in Settings first. Your statement is saved either way.</p>' : !canDesign() ? '<p class="text-xs text-gray-500">Sign in to ask the AI for designs.</p>' : ''}
+      <div class="flex items-center gap-2 flex-wrap">
+        <button type="button" data-kpi-go="${esc(key)}" ${off} class="text-xs bg-blue-600 text-white rounded px-3 py-2 hover:bg-blue-700 disabled:opacity-50">${ds.length ? 'Generate new designs from this statement' : 'Generate designs'}</button>
+        ${ds.length ? `<button type="button" data-kpi-more-design="${esc(key)}" ${off} class="text-xs border border-gray-200 bg-white rounded px-3 py-2 text-gray-800 hover:bg-gray-50 disabled:opacity-50">Suggest another design</button>` : ''}
       </div>
-      <div class="bg-white border border-gray-200 rounded px-4 py-4 space-y-3">
-        <div><p class="text-sm text-gray-900" style="font-weight: 600;">1. Write the problem statement</p><p class="text-xs text-gray-500 mt-0.5">Say who it affects, where and what you want to change. The AI designs around exactly what you write. This is a draft from your numbers: change it freely.</p></div>
-        <textarea data-kc="statement" rows="4" maxlength="400" aria-label="Problem statement" class="${input}">${esc(c.statement)}</textarea>
-      </div>
-      <div class="bg-white border border-gray-200 rounded px-4 py-4 space-y-3">
-        <p class="text-sm text-gray-900" style="font-weight: 600;">2. Get designs</p>
-        ${!(a && a.live) ? '<p class="text-xs text-gray-500">The AI writes designs from a live review of your product, which comes from the agent computer. Set up your Primary Product in Settings first. Your statement is saved either way.</p>'
-          : !canDesign() ? '<p class="text-xs text-gray-500">Sign in to ask the AI for designs.</p>' : ''}
-        <div class="flex items-center gap-2 flex-wrap">
-          <button type="button" data-kpi-go="${esc(key)}" ${canDesign() && !(b && b.state === 'wait') ? '' : 'disabled'} class="text-xs bg-blue-600 text-white rounded px-3 py-2 hover:bg-blue-700 disabled:opacity-50">${ds.length ? 'Write new designs for the changed statement' : 'Suggest designs'}</button>
-          ${ds.length ? `<button type="button" data-kpi-more-design="${esc(key)}" ${canDesign() && !(b && b.state === 'wait') ? '' : 'disabled'} class="text-xs border border-gray-200 bg-white rounded px-3 py-2 text-gray-800 hover:bg-gray-50 disabled:opacity-50">Suggest another design</button>` : ''}
-        </div>
-        ${b && b.state === 'wait' ? '<p class="text-xs text-blue-600" role="status">The AI is writing designs for your problem statement. This takes a few minutes, and you can leave this page.</p>' : b && b.state === 'error' ? `<p class="text-xs text-gray-700" role="status">${esc(b.msg)}</p>` : ''}
-        ${ds.length ? `<div class="border border-gray-200 rounded" data-kpi-designs>
-          <p class="px-3 pt-3 text-xs text-gray-500">Tick the designs you want to work on. In the Studio you can change each one and make variants (P0, P1, P2).</p>
-          ${((a.scopeNotes || {})[key]) ? `<p class="mx-3 mt-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2"><span style="font-weight: 600;">About the evidence: </span>${esc(a.scopeNotes[key])}</p>` : ''}
-          <div class="divide-y divide-gray-50">${ds.map(cm => `<label class="flex items-start gap-3 px-3 py-3 hover:bg-blue-50 cursor-pointer"><input type="checkbox" value="${esc(cm.id)}" class="mt-1 flex-shrink-0"><span class="min-w-0 text-sm text-gray-800 leading-snug"><span class="block" style="font-weight: 500;">${esc(cm.name)}</span>${cm.suggestion ? `<span class="block text-xs text-gray-600 mt-1">${esc(cm.suggestion)}</span>` : ''}${cm.why ? `<span class="block text-xs text-gray-500 mt-0.5">${esc(cm.why)}</span>` : ''}${cm.page ? `<span class="block text-xs text-gray-500 mt-1">Where to put it: <span class="text-gray-800" style="font-weight: 500;">${esc(cm.page)}</span></span>` : ''}</span></label>`).join('')}</div>
-          <div class="flex justify-end px-3 py-3 border-t border-gray-100"><button type="button" data-kpi-open="${esc(key)}" disabled class="text-xs bg-blue-600 text-white rounded px-4 py-2 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">Generate + open in Studio</button></div></div>` : ''}
-      </div>`;
-    icons();
+      ${b && b.state === 'wait' ? '<p class="text-xs text-blue-600" role="status">The AI is writing designs for your problem statement. This takes a few minutes, and you can keep using kae.do.</p>' : b && b.state === 'error' ? `<p class="text-xs text-gray-700" role="status">${esc(b.msg)}</p>` : ''}
+      ${ds.length ? `<div class="border border-gray-200 rounded" data-kpi-designs>
+        <p class="px-3 pt-3 text-xs text-gray-500">Tick the designs you want to work on. In the Studio you can change each one and make variants (P0, P1, P2).</p>
+        ${((a.scopeNotes || {})[key]) ? `<p class="mx-3 mt-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2"><span style="font-weight: 600;">About the evidence: </span>${esc(a.scopeNotes[key])}</p>` : ''}
+        <div class="divide-y divide-gray-50">${ds.map(cm => `<label class="flex items-start gap-3 px-3 py-3 hover:bg-blue-50 cursor-pointer"><input type="checkbox" value="${esc(cm.id)}" class="mt-1 flex-shrink-0"><span class="min-w-0 text-sm text-gray-800 leading-snug"><span class="block" style="font-weight: 500;">${esc(cm.name)}</span>${cm.suggestion ? `<span class="block text-xs text-gray-600 mt-1">${esc(cm.suggestion)}</span>` : ''}${cm.why ? `<span class="block text-xs text-gray-500 mt-0.5">${esc(cm.why)}</span>` : ''}${cm.page ? `<span class="block text-xs text-gray-500 mt-1">Where to put it: <span class="text-gray-800" style="font-weight: 500;">${esc(cm.page)}</span></span>` : ''}</span></label>`).join('')}</div>
+        <div class="flex justify-end px-3 py-3 border-t border-gray-100"><button type="button" data-kpi-open="${esc(key)}" disabled class="text-xs bg-blue-600 text-white rounded px-4 py-2 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">Generate + open in Studio</button></div></div>` : ''}
+    </div>`;
   }
 
   document.addEventListener('input', e => {
     const f = e.target.closest && e.target.closest('[data-kc]'); if (!f) return;
-    const key = new URLSearchParams(location.hash.split('?')[1] || '').get('kpi'), it = items().find(x => x.key === key); if (!it) return;
+    const it = items().find(x => x.key === openKey); if (!it) return;
     saveCase(it, { [f.dataset.kc]: f.value });
   });
   document.addEventListener('change', e => {
@@ -146,7 +135,7 @@
     if (r.status !== 200 || !r.body) return setTimeout(() => poll(key, jobId), 15000);
     if (r.body.status === 'queued' || r.body.status === 'running') return setTimeout(() => poll(key, jobId), 5000);
     const j = jget(JOB_KEY); delete j[key]; jset(JOB_KEY, j);
-    if (r.body.status === 'done' && r.body.result && adopt(r.body.result)) { delete busy[key]; window.kdNotify && kdNotify('alerts', 'Designs ready', 'The AI wrote designs for your problem statement.', '#/studio?kpi=' + encodeURIComponent(key), 'Open'); }
+    if (r.body.status === 'done' && r.body.result && adopt(r.body.result)) { delete busy[key]; window.kdNotify && kdNotify('alerts', 'Designs ready', 'The AI wrote designs for your problem statement.', '#/', 'View'); }
     else busy[key] = { state: 'error', msg: String(r.body.reason || 'The AI didn’t finish. Try again.').slice(0, 200) };
     refresh();
   }
@@ -174,8 +163,7 @@
       genSet(a.site, ids); location.hash = openLink(a.site, ids[0]);
     }
   });
-  const onPage = () => /^#\/?studio\?.*\bkpi=/.test(location.hash);
-  function refresh() { renderCard(); if (onPage()) renderPage(); }
+  function refresh() { renderCard(); }
   window.addEventListener('hashchange', refresh);
   window.addEventListener('kd-live-change', refresh);
   Object.entries(jget(JOB_KEY)).forEach(([k, v]) => { if (v && v.jobId) { busy[k] = { state: 'wait' }; poll(k, v.jobId); } });

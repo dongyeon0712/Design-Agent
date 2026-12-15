@@ -255,10 +255,6 @@
   </div></div>
 </section>
 
-<section data-page="studio-kpi" class="hidden">
-<div id="kpi-page" class="p-6 max-w-3xl mx-auto space-y-4"></div>
-</section>
-
 <section data-page="studio" class="hidden h-full">
 <div class="flex h-full overflow-hidden" id="studio-root">
   <!-- Left: design suggestions -->
@@ -734,8 +730,8 @@ function route() {
   const page = titles[key] ? key : 'dashboard';
   const query = new URLSearchParams(location.hash.split('?')[1] || '');
   // Studio shows a suggestion only when one is opened (…?site=…); otherwise its empty state
-  if (page === 'studio' && !query.get('site') && !query.get('kpi') && window.kdStudioLink && window.kdStudioLink()) { location.replace(window.kdStudioLink()); return; }
-  const shown = page === 'studio' && query.get('kpi') ? 'studio-kpi' : page === 'studio' && !query.get('site') ? 'studio-empty' : page;
+  if (page === 'studio' && !query.get('site') && window.kdStudioLink && window.kdStudioLink()) { location.replace(window.kdStudioLink()); return; }
+  const shown = page === 'studio' && !query.get('site') ? 'studio-empty' : page;
   $$('section[data-page]').forEach(s => s.classList.toggle('hidden', s.dataset.page !== shown));
   if (page === 'settings' && query.get('tab')) $(`[data-tab="set:${query.get('tab')}"]`)?.click();
   // after the tab handlers below are in place, also on first load
