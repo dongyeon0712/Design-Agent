@@ -60,9 +60,9 @@
     box.classList.remove('hidden');
     const shown = showAll ? list : list.slice(0, 5), cases = jget(CASE_KEY);
     box.innerHTML = `<div class="flex items-center justify-between gap-2 flex-wrap px-4 py-3 border-b border-gray-200">
-        <div class="flex items-center gap-2 flex-wrap"><i data-icon="target text-blue-600" s="15"></i><span class="text-sm text-gray-900" style="font-weight: 600;">Underperforming KPIs, metrics and guardrails</span><span class="text-xs text-blue-600 bg-blue-50 rounded-full px-2 py-0.5">${list.length}</span></div>
+        <div class="flex items-center gap-2 flex-wrap"><i data-icon="target text-blue-600" s="15"></i><span class="text-sm text-gray-900" style="font-weight: 600;">Goals that need attention</span><span class="text-xs text-blue-600 bg-blue-50 rounded-full px-2 py-0.5">${list.length}</span></div>
         <a href="#/knowledge-base?tab=business" class="text-xs text-blue-600 hover:underline">Edit numbers in Knowledge Base →</a></div>
-      <p class="px-4 pt-3 text-xs text-gray-500">Pick the one you need to fix first. You write the business case in the Studio, then the AI designs coach marks for it. These come from the Now, Goal and Limit numbers in your Knowledge Base.</p>
+      <p class="px-4 pt-3 text-xs text-gray-500">Numbers your team tracks that are behind their target. Pick the one to fix first: you write the reason in the Studio, then the AI designs coach marks for it.</p>
       <ul class="p-4 space-y-2">${shown.map(it => { const n = designsOf(it).length, c = cases[it.key];
         return `<li class="border border-gray-200 rounded px-3 py-3 flex items-start gap-3 flex-wrap">
           <div class="flex-1 min-w-0" style="min-width: 220px;">
